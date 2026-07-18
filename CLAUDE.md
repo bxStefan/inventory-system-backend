@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+PHP 8.2 / Slim 4 REST API backend for a warehouse/inventory management system (companies → rooms → items, tasks assigned to teams/workers, QR-code scanning, Firebase file storage, email notifications). The React frontend lives in a separate repo (`@cofi333/inventory-system-frontend`).
+
+## Commands
+
+```bash
+composer install                 # install dependencies (vendor/ is gitignored)
+cd public && php -S localhost:8000   # run dev server — index.php uses paths relative to public/, so cwd must be public/
+vendor/bin/phpunit                   # run all tests (config: phpunit.xml, suite dir tests/Unit)
+vendor/bin/phpunit --filter testName tests/Unit/TokenUtilityTest.php   # run a single test
+```
+
+There is no lint/static-analysis tooling configured (no phpcs/phpstan in composer.json).
+
+Environment config is a `.env` file at the repo root (copy from `.env.example`) plus a `firebase.json` service-account file (gitignored) required by `Utilities\FirebaseUtility`. Key vars: `DB_*` (PDO/MySQL), `EMAIL_*` (SMTP via PHPMailer), `JWT_SECRET`, `MAIN_URL_BE`/`MAIN_URL_FE` (also used for CORS), `IS_DEV` (toggles verbose error responses), `BUCKET_URL`/`PROJECT_ID`/`LOCAL_STORAGE_URL` (Firebase).
+
+`bin/build.sh` packages a production build into `../build/`: it copies `app public src templates .env .htaccess composer.json composer.lock firebase.json`, runs `composer install --no-dev`, then rewrites DB/URL values in the copied `.env` using a sibling `bin/build-vars.sh` (gitignored, not in repo — must be created locally with `NEW_DB_USER`, `NEW_DB_PASSWD`, `NEW_URL_FE`, `NEW_URL_BE`, `NEW_LOCAL_STORAGE_URL` and matching `ENV_*` key-name vars).
+
+Swagger/OpenAPI docs are generated from PHPDoc annotations on `WebAPIController` methods by hitting `GET /getDoc`, which regenerates `public/swagger/openapi.json` via `zircote/swagger-php`'s `Generator::scan(['../src'])`. The Swagger UI is served statically from `public/swagger/`.
+
+## Architecture
+
+**Request flow:** Apache rewrites everything to `public/index.php` (root `.htaccess` → `public/.htaccess`). `index.php` wires up, in order: PHP-DI container (populated by `$serviceProviders` from `app/config/config.php`) → Slim app → middleware stack → routes → `$app->run()`.
+
+**Middleware pipeline** (`app/middleware/*.php`, applied in this order in `public/index.php`):
+1. `base.php` — body parsing, `BasePathMiddleware`, routing middleware
+2. `cors.php` — `tuupola/cors-middleware`, origin restricted to `MAIN_URL_FE`
+3. `authorization.php` — `tuupola/jwt-auth`, gated by `$authPath`/`$ignorePath` arrays defined in `app/config/config.php` (path-prefix based: everything under an `$authPath` entry requires a JWT unless it also matches `$ignorePath`, e.g. login/register/reset-password endpoints)
+4. `error.php` — registers a PHP error handler that converts errors to exceptions, plus a Slim default exception handler (`app/config/error-handlers.php`) that returns full exception details (type/message/file/line) when `IS_DEV` is truthy, or a generic 500 otherwise
+
+**Layering — every feature follows the same 4-layer pattern**, one class per layer per domain (Users, Companies, Rooms, Items, QRCodes, Teams, Tasks, Logs, Admins, Firebase):
+- `app/config/routes.php` maps every HTTP route to a method on the single `Controllers\WebAPIController` (`src/Controllers/WebAPIController.php`, ~2600 lines) — there is no per-domain controller; all OpenAPI annotations also live here as PHPDoc blocks above each method.
+- `WebAPIController` has one `*Services` dependency injected per domain (constructor-injected, auto-wired by PHP-DI) and each method just extracts request data and delegates to the matching service.
+- `Services\*Services` (`src/Services/`) hold business logic: input validation (via `Utilities\ValidatorUtility`, a `Valitron\Validator` wrapper), orchestration across repositories, and shaping the response array (`{status, message, description, ...}` — no custom Response DTOs).
+- `Repositories\*Repository` (`src/Repositories/`) hold raw SQL via PDO, one method per query. Every repository takes a `Controllers\DatabaseController` in its constructor and calls `$this->dbConn->openConnection()` to get a fresh PDO connection per call (`src/Controllers/DatabaseController.php` — reads `DB_*` env vars, no connection pooling/reuse).
+
+Add a new endpoint by: adding a route in `app/config/routes.php` → adding a method (+ OpenAPI annotation) on `WebAPIController` → adding the logic to the relevant `*Services` class → adding the query to the relevant `*Repository` class.
+
+**Dependency injection:** `app/config/config.php` defines `$serviceProviders` (currently just `Providers\FirebaseServiceProvider`), each implementing `Interfaces\ServiceProviderInterface` (`register(ContainerInterface)` + `boot()`). Providers are used only for services needing custom construction (e.g. `FirebaseUtility` needs a `firebase.json` service account path); everything else is autowired by PHP-DI via constructor type-hints. Namespaces map 1:1 to `src/*` directories via PSR-4 in `composer.json` (`Controllers\`, `Interfaces\`, `Models\`, `Providers\`, `Repositories\`, `Services\`, `Utilities\`).
+
+**Cross-cutting utilities** (`src/Utilities/`):
+- `ValidatorUtility` — per-endpoint validation methods (`validateNewUserData`, `validateNewRoom`, ...), returns `true` or a `{status: 400, ...}` error array
+- `TokenUtility` — random tokens (password reset/activation) and JWT issuing (`firebase/php-jwt`); JWT payload differs for `role === "admin"` vs regular users
+- `MailUtility` — PHPMailer SMTP wrapper; HTML templates live in `templates/email/*.html` (activation, password reset, task assignment/reminder, ban notice, team notice) and `templates/reports/TaskReport.html` (rendered via `dompdf`)
+- `FirebaseUtility` — wraps `kreait/firebase-php` Storage bucket access, used by `FirebaseServices`/`FirebaseRepository` for file upload/download
+- `HelperUtility` — small path-normalization helper
+
+**Auth model:** two separate principal types — regular users (`workers`, logged in via `/api/Users/loginUser`) and `Admins` (separate login endpoint/repository/service) — distinguished in the JWT payload by `role`. There is no role-based middleware beyond the JWT-required/ignored path lists; per-role checks happen inside individual service methods where needed.
+
+**Testing:** only `tests/Unit/TokenUtilityTest.php` exists today. Repositories talk to a live MySQL database with no test doubles/fixtures set up, so most Service/Repository logic is currently untested — bear this in mind when asked to "run the tests," since it won't exercise most of the codebase.

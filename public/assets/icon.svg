@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Inventory management system icon">
+  <circle cx="100" cy="100" r="94" fill="#242B31" />
+
+  <polyline points="60,124 80,110 100,96 120,80 140,64"
+            fill="none" stroke="#FFFFFF" stroke-width="4"
+            stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="60" cy="124" r="5" fill="#FFFFFF" />
+  <circle cx="80" cy="110" r="5" fill="#FFFFFF" />
+  <circle cx="100" cy="96" r="5" fill="#FFFFFF" />
+  <circle cx="120" cy="80" r="5" fill="#FFFFFF" />
+  <circle cx="140" cy="64" r="5" fill="#FFFFFF" />
+
+  <rect x="53" y="130" width="14" height="20" rx="2" fill="#FFFFFF" />
+  <rect x="73" y="118" width="14" height="32" rx="2" fill="#FFFFFF" />
+  <rect x="93" y="106" width="14" height="44" rx="2" fill="#FFFFFF" />
+  <rect x="113" y="94" width="14" height="56" rx="2" fill="#FFFFFF" />
+  <rect x="133" y="82" width="14" height="68" rx="2" fill="#FFFFFF" />
+</svg>
