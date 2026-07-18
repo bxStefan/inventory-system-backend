@@ -76,21 +76,37 @@ Install dependencies with Composer
 
 To run this project, copy `.env.example` to `.env` at the repo root and fill in the following variables. You will also need a Firebase `firebase.json` service-account file in the project root (gitignored, required by `Utilities\FirebaseUtility`).
 
-Database:
+**Database:**
 
-`DB_DRIVER` `DB_HOST` `DB_USER` `DB_PASSWORD` `DB_NAME` `DB_CHARSET`
+- `DB_DRIVER`
+- `DB_HOST`
+- `DB_USER`
+- `DB_PASSWORD`
+- `DB_NAME`
+- `DB_CHARSET`
 
-Email (SMTP via PHPMailer):
+**Email (SMTP via PHPMailer):**
 
-`EMAIL_SMTP_SECURE` `EMAIL_USERNAME` `EMAIL_PASSWORD` `EMAIL_HOST` `EMAIL_PORT` `EMAIL_FROM` `EMAIL_FROM_USR`
+- `EMAIL_SMTP_SECURE`
+- `EMAIL_USERNAME`
+- `EMAIL_PASSWORD`
+- `EMAIL_HOST`
+- `EMAIL_PORT`
+- `EMAIL_FROM`
+- `EMAIL_FROM_USR`
 
-Environment / auth:
+**Environment / auth:**
 
-`IS_DEV` `MAIN_URL_BE` `MAIN_URL_FE` `JWT_SECRET`
+- `IS_DEV`
+- `MAIN_URL_BE`
+- `MAIN_URL_FE`
+- `JWT_SECRET`
 
-Firebase & storage:
+**Firebase & storage:**
 
-`BUCKET_URL` `PROJECT_ID` `LOCAL_STORAGE_URL`
+- `BUCKET_URL`
+- `PROJECT_ID`
+- `LOCAL_STORAGE_URL`
 
 ## Run Locally
 
