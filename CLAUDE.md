@@ -31,7 +31,7 @@ Environment config is a `.env` file at the repo root (copy from `.env.example`) 
 
 `bin/build.sh` packages a production build into `build/` at the repo root (gitignored). It must be run from inside `bin/` (`cd bin && ./build.sh`) because it does a cwd-relative `cd ../`. It copies `app public src templates .env .htaccess composer.json composer.lock firebase.json`, runs `composer install --no-dev`, then rewrites DB/URL values in the copied `.env` using `bin/build-vars.sh` (gitignored — create it by copying `bin/example.build-vars.sh`, which documents the `ENV_*` key-name vars and `NEW_*` value vars).
 
-Swagger/OpenAPI docs are generated from PHPDoc annotations on `WebAPIController` methods by hitting `GET /getDoc`, which regenerates `public/swagger/openapi.json` via `zircote/swagger-php`'s `Generator::scan(['../src'])`. The Swagger UI is served statically from `public/swagger/`.
+Swagger/OpenAPI docs are generated from PHPDoc annotations on `WebAPIController` methods by hitting `GET /getDoc`, which regenerates `public/swagger/openapi.json` via `zircote/swagger-php`'s `Generator::scan(['../src'])`. The Swagger UI is served statically from `public/swagger/` (vendored `swagger-ui-dist`, currently 5.36.0). `swagger-initializer.js` is project code, not upstream: it adds an endpoint search plugin (matches path, method, summary, description, operationId, tag) and a plugin that shows request duration for error responses too (upstream only times 2xx). When upgrading Swagger UI, copy the new dist files but keep `swagger-initializer.js`, and bump the `?v=` cache keys in `index.html`. Every operation annotation is expected to have both `summary=` and `description=`.
 
 ## Architecture
 
