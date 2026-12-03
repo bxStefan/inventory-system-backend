@@ -250,7 +250,7 @@
 			}
 			else if (currentPath === "/swagger") {
 				this.classList.add("nav-item-active");
-				let resp = await generateDocs(baseURLBE + "/getDoc");
+				let resp = await generateDocs(baseURLBE + "/generate-docs");
 				let decodedResp = await resp.json();
 				console.log(decodedResp);
 				iFrame.setAttribute("src", baseURLBE + currentPath);

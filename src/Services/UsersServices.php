@@ -69,7 +69,7 @@ class UsersServices
 			$user_email = $newUserData['email'];
 			$token = $newUserData['exp_token'];
 			$linkBase = str_contains($_ENV['MAIN_URL_BE'], "/") ? $_ENV['MAIN_URL_BE'] : $_ENV['MAIN_URL'] . "/";
-			$link = $linkBase . "api/Users/activateUserAccount/$token";
+			$link = $linkBase . "api/auth/activate/$token";
 
 			$sendActMail = $this->sendConfirmationEmail($user_name, $link, "Activate your account", $user_email);
 			if ($sendActMail === 'OK') {

@@ -121,7 +121,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/FirebaseStorage/getFileByName/{dir}/{fileName}",
+	 *     path="/api/files/{dir}/{file_name}",
 	 *     operationId="getFileByName",
 	 *     summary="Get a stored file by name",
 	 *     description="Returns the public URL, size and content type of one file in the Firebase storage bucket. Pass the directory the file is in (for example userPictures) together with the file name. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
@@ -135,7 +135,7 @@ class WebAPIController
 	 *         )
 	 *     ),
 	 *     @OA\Parameter(
-	 *         name="fileName",
+	 *         name="file_name",
 	 *         in="path",
 	 *         required=true,
 	 *         @OA\Schema(
@@ -149,7 +149,7 @@ class WebAPIController
 	public function getFileByName(Request $request, Response $response, array $args): Response
 	{
 		$dir = (string)$args['dir'];
-		$fileName = (string)$args['fileName'];
+		$fileName = (string)$args['file_name'];
 		$resp = $this->firebaseServices->getFileByName($dir, $fileName);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -158,7 +158,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/FirebaseStorage/getAllFilesByDir/{dir}",
+	 *     path="/api/files/{dir}",
 	 *     operationId="getAllFilesByDir",
 	 *     summary="List files in a storage directory",
 	 *     description="Returns the public URL, size and content type of every file in a Firebase storage directory, for example userPictures. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
@@ -187,7 +187,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *   path="/api/FirebaseStorage/uploadFile",
+	 *   path="/api/files",
 	 *   operationId="uploadFile",
 	 *   summary="Upload a file to storage",
 	 *   description="Uploads a file to the Firebase storage bucket and saves its record (path, picture type, MIME type) to the database. Returns the file's public URL, name and new file id.",
@@ -254,7 +254,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Delete(
-	 *     path="/api/FirebaseStorage/deleteFile/{dir}/{fileName}",
+	 *     path="/api/files/{dir}/{file_name}",
 	 *     operationId="deleteFile",
 	 *     summary="Delete a file from storage",
 	 *     description="Deletes a file from the Firebase storage bucket. Returns 400 if the file does not exist. The file's database record is not removed. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
@@ -269,7 +269,7 @@ class WebAPIController
 	 *     ),
 	 *     @OA\Parameter(
 	 *         in="path",
-	 *         name="fileName",
+	 *         name="file_name",
 	 *         required=true,
 	 *         @OA\Schema(
 	 *             type="string",
@@ -285,7 +285,7 @@ class WebAPIController
 	public function deleteFile(Request $request, Response $response, array $args): Response
 	{
 		$dir = (string)$args['dir'];
-		$fileName = (string)$args['fileName'];
+		$fileName = (string)$args['file_name'];
 		$resp = $this->firebaseServices->deleteFileFromStorage($dir, $fileName);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -293,14 +293,14 @@ class WebAPIController
 	}
 
 	/**
-	 * @OA\Get(
-	 *     path="/api/FirebaseStorage/downloadFile/{remoteDir}/{fileName}/{destinationDir}",
+	 * @OA\Post(
+	 *     path="/api/files/{dir}/{file_name}/download/{destination_dir}",
 	 *     operationId="downloadFile",
 	 *     summary="Download a stored file to the server",
 	 *     description="Copies a file from the Firebase storage bucket to a directory on the API server's own disk. The file is not sent back to the caller. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
 	 *     tags={"FirebaseStorage"},
 	 *     @OA\Parameter(
-	 *         name="remoteDir",
+	 *         name="dir",
 	 *         in="path",
 	 *         required=true,
 	 *         @OA\Schema(
@@ -308,7 +308,7 @@ class WebAPIController
 	 *         )
 	 *     ),
 	 *     @OA\Parameter(
-	 *         name="fileName",
+	 *         name="file_name",
 	 *         in="path",
 	 *         required=true,
 	 *         @OA\Schema(
@@ -316,7 +316,7 @@ class WebAPIController
 	 *         )
 	 *      ),
 	 *      @OA\Parameter(
-	 *          name="destinationDir",
+	 *          name="destination_dir",
 	 *          in="path",
 	 *          required=true,
 	 *          @OA\Schema(
@@ -329,9 +329,9 @@ class WebAPIController
 	 */
 	public function downloadFile(Request $request, Response $response, array $args): Response
 	{
-		$remoteDir = (string)$args['remoteDir'];
-		$fileName = (string)$args['fileName'];
-		$destinationDir = (string)$args['destinationDir'];
+		$remoteDir = (string)$args['dir'];
+		$fileName = (string)$args['file_name'];
+		$destinationDir = (string)$args['destination_dir'];
 		$resp = $this->firebaseServices->downloadFile($remoteDir, $fileName, $destinationDir);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -343,7 +343,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Logs/logAccess",
+	 *     path="/api/logs/access",
 	 *     operationId="logAccess",
 	 *     summary="Record a login attempt",
 	 *     description="Public. Saves an access-log entry: device type and user agent are detected from the request, plus IP address, referer, worker id, a success flag and an optional note. loginUser already logs every attempt, so call this only for attempts made elsewhere.",
@@ -384,7 +384,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Logs/getAllLogs",
+	 *     path="/api/logs",
 	 *     operationId="getAllLogs",
 	 *     summary="List access logs",
 	 *     description="Returns every recorded login attempt from the access log.",
@@ -406,7 +406,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Users/createUser",
+	 *     path="/api/users",
 	 *     operationId="createUser",
 	 *     summary="Create a user (admin)",
 	 *     description="Admin endpoint. Creates a user account with a temporary password and emails the user a link to set their own password (see changeTempPassword). Returns 403 if the email is already taken.",
@@ -458,7 +458,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Users/getAllUsers",
+	 *     path="/api/users",
 	 *     operationId="getAllUsers",
 	 *     summary="List all users (admin)",
 	 *     description="Admin endpoint. Returns every user with their company and account status.",
@@ -477,7 +477,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Users/getUserInfo/{worker_id}",
+	 *     path="/api/users/{worker_id}",
 	 *     operationId="getSingleUser",
 	 *     summary="Get a user's profile",
 	 *     description="Returns the user's profile together with the list of companies. Returns 404 if the user does not exist.",
@@ -504,7 +504,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Users/registerUser",
+	 *     path="/api/auth/register",
 	 *     operationId="registerUser",
 	 *     summary="Register a new account",
 	 *     description="Public. Creates an inactive worker account and emails an activation link that is valid for one hour. Returns 403 if the email is already taken.",
@@ -563,7 +563,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Users/loginUser",
+	 *     path="/api/auth/login",
 	 *     operationId="loginUser",
 	 *     summary="Log in as a worker or employer",
 	 *     description="Public. Checks email and password and returns a JWT to send as the bearer token on protected endpoints. Returns 401 for wrong credentials and 403 if the account is not activated. Every attempt is written to the access log.",
@@ -615,7 +615,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Users/sendPasswordResetEmail",
+	 *     path="/api/auth/forgot-password",
 	 *     operationId="sendPasswordResetEmail",
 	 *     summary="Send a password reset email",
 	 *     description="Public. Emails the user a link to the frontend's change-password page with a reset token valid for one hour. Returns 404 if no user has that email.",
@@ -657,7 +657,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Users/activateUserAccount/{token}",
+	 *     path="/api/auth/activate/{token}",
 	 *     operationId="activateUserAccount",
 	 *     summary="Activate an account from the email link",
 	 *     description="Public. Opened from the activation email: activates the account if the token is still valid, otherwise deletes the expired registration, then redirects (302) to the frontend login page with the result. Do not run it from Swagger, since the response is a redirect.",
@@ -685,11 +685,20 @@ class WebAPIController
 
 	/**
 	 * @OA\Put(
-	 *     path="/api/Users/updateUser",
+	 *     path="/api/users/{worker_id}/profile",
 	 *     operationId="updateUser",
 	 *     summary="Update own profile",
 	 *     description="Updates the logged-in user's personal data and returns the updated user.",
 	 *     tags={"Users"},
+	 *     @OA\Parameter(
+	 *         name="worker_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over worker_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="Update user informations",
 	 *         @OA\MediaType(
@@ -721,9 +730,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function updateUserData(Request $request, Response $response): Response
+	public function updateUserData(Request $request, Response $response, array $args): Response
 	{
 		$requestBody = (array)$request->getParsedBody();
+		$requestBody['worker_id'] = (int)$args['worker_id'];
 		$updatedUser = $this->userServices->updateUserData($requestBody);
 		$response->getBody()->write(json_encode($updatedUser));
 		return $response
@@ -732,7 +742,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *   path="/api/Users/uploadUserPicture/{worker_id}",
+	 *   path="/api/users/{worker_id}/pictures",
 	 *   operationId="uploadUserPicture",
 	 *   summary="Upload a profile picture",
 	 *   description="Uploads a profile picture to Firebase storage (userPictures/) and links it to the user. Any previous picture is deleted from storage and the database. Send the image as the multipart form field user_image.",
@@ -779,7 +789,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Delete(
-	 *     path="/api/Users/deleteUserPicture/{worker_id}/{userPicture}",
+	 *     path="/api/users/{worker_id}/pictures/{picture_name}",
 	 *     operationId="deleteUserPicture",
 	 *     summary="Delete a profile picture",
 	 *     description="Permanently deletes the user's profile picture from Firebase storage and the database. Returns 404 if the picture was not found.",
@@ -794,7 +804,7 @@ class WebAPIController
 	 *     ),
 	 *     @OA\Parameter(
 	 *         in="path",
-	 *         name="userPicture",
+	 *         name="picture_name",
 	 *         required=true,
 	 *         @OA\Schema(
 	 *             type="string",
@@ -810,7 +820,7 @@ class WebAPIController
 	public function deleteUserPicture(Request $request, Response $response, array $args): Response
 	{
 		$worker_id = (int)$args['worker_id'];
-		$userPicture = (string)$args['userPicture'];
+		$userPicture = (string)$args['picture_name'];
 		$resp = $this->userServices->deleteUserPicture($worker_id, $userPicture);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -819,7 +829,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Users/resetPassword",
+	 *     path="/api/auth/reset-password",
 	 *     operationId="resetPassword",
 	 *     summary="Reset password with an emailed token",
 	 *     description="Public. Sets a new password using the token from the password reset email. Returns 404 if the token is invalid or no longer active.",
@@ -860,12 +870,21 @@ class WebAPIController
 	}
 
 	/**
-	 * @OA\Post(
-	 *     path="/api/Users/setNewPassword",
+	 * @OA\Put(
+	 *     path="/api/users/{worker_id}/password",
 	 *     operationId="setNewPassword",
 	 *     summary="Change password",
 	 *     description="Changes the user's password after checking the current one. Returns 401 if the current password is wrong and 404 if the user does not exist.",
 	 *     tags={"Users"},
+	 *     @OA\Parameter(
+	 *         name="worker_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over worker_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="This endpoint servers as a option for loged user to reset password",
 	 *         @OA\MediaType(
@@ -897,9 +916,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function setNewPassword(Request $request, Response $response): Response
+	public function setNewPassword(Request $request, Response $response, array $args): Response
 	{
 		$requestBody = (array)$request->getParsedBody();
+		$requestBody['worker_id'] = (int)$args['worker_id'];
 		$resp = $this->userServices->setNewPassword($requestBody);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -908,7 +928,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Put(
-	 *     path="/api/Users/changeTempPassword",
+	 *     path="/api/auth/temp-password",
 	 *     operationId="changeTempPassword",
 	 *     summary="Replace a temporary password",
 	 *     description="Public. For accounts created by an admin: replaces the temporary password from the invitation email with a new one and activates the account.",
@@ -954,8 +974,8 @@ class WebAPIController
 	}
 
 	/**
-	 * @OA\Delete(
-	 *     path="/api/Users/banUser/{worker_id}",
+	 * @OA\Post(
+	 *     path="/api/users/{worker_id}/ban",
 	 *     operationId="banUser",
 	 *     summary="Ban a user (admin)",
 	 *     description="Admin endpoint. Deactivates the user's account so they can no longer log in, and emails them a ban notice. The account is kept; revokeUserAccess restores it.",
@@ -990,8 +1010,8 @@ class WebAPIController
 	}
 
 	/**
-	 * @OA\Put(
-	 *     path="/api/Users/revokeUserAccess/{worker_id}",
+	 * @OA\Post(
+	 *     path="/api/users/{worker_id}/unban",
 	 *     operationId="revokeUserAccess",
 	 *     summary="Lift a user's ban (admin)",
 	 *     description="Admin endpoint. Reactivates the account of a banned user.",
@@ -1028,11 +1048,20 @@ class WebAPIController
 
 	/**
 	 * @OA\Put(
-	 *     path="/api/Users/updateUserByAdmin",
+	 *     path="/api/users/{worker_id}",
 	 *     operationId="updateUserByAdmin",
 	 *     summary="Update a user (admin)",
 	 *     description="Admin endpoint. Updates another user's account information.",
 	 *     tags={"Users"},
+	 *     @OA\Parameter(
+	 *         name="worker_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over worker_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="New company information",
 	 *         @OA\MediaType(
@@ -1078,9 +1107,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function updateUserByAdmin(Request $request, Response $response): Response
+	public function updateUserByAdmin(Request $request, Response $response, array $args): Response
 	{
 		$requestBody = (array)$request->getParsedBody();
+		$requestBody['worker_id'] = (int)$args['worker_id'];
 		$resp = $this->userServices->updateUserByAdmin($requestBody);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -1088,8 +1118,8 @@ class WebAPIController
 	}
 
 	/**
-	 * @OA\Get(
-	 *     path="/api/Users/enrollUserToTask/{worker_id}/{task_id}",
+	 * @OA\Put(
+	 *     path="/api/users/{worker_id}/current-task/{task_id}",
 	 *     operationId="enrollUserToTask",
 	 *     summary="Enroll a worker in a task",
 	 *     description="Assigns the worker to the task and emails them about it. A worker can be in only one task at a time; if they already are, nothing changes and the response says so.",
@@ -1125,8 +1155,8 @@ class WebAPIController
 	}
 
 	/**
-	 * @OA\Get(
-	 *     path="/api/Users/removeUserFromTask/{worker_id}",
+	 * @OA\Delete(
+	 *     path="/api/users/{worker_id}/current-task",
 	 *     operationId="removeUserFromTask",
 	 *     summary="Remove a worker from their task",
 	 *     description="Clears the worker's current task assignment.",
@@ -1157,7 +1187,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Companies/addCompany",
+	 *     path="/api/companies",
 	 *     operationId="addCompany",
 	 *     summary="Add a company",
 	 *     description="Creates a new company.",
@@ -1209,7 +1239,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Companies/getAllCompanies",
+	 *     path="/api/companies",
 	 *     operationId="getAllCompanies",
 	 *     summary="List all companies",
 	 *     description="Returns every company, including deactivated ones.",
@@ -1228,7 +1258,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Companies/getCompanyById/{company_id}",
+	 *     path="/api/companies/{company_id}",
 	 *     operationId="getCompanyById",
 	 *     summary="Get a company by id",
 	 *     description="Not implemented yet: the endpoint reads company_id but currently returns an empty response body.",
@@ -1252,11 +1282,20 @@ class WebAPIController
 
 	/**
 	 * @OA\Put(
-	 *     path="/api/Companies/updateCompany",
+	 *     path="/api/companies/{company_id}",
 	 *     operationId="updateCompany",
 	 *     summary="Update a company",
 	 *     description="Updates a company's details.",
 	 *     tags={"Companies"},
+	 *     @OA\Parameter(
+	 *         name="company_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over company_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="Update company information",
 	 *         @OA\MediaType(
@@ -1298,9 +1337,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function updateCompany(Request $request, Response $response): Response
+	public function updateCompany(Request $request, Response $response, array $args): Response
 	{
 		$newCompanyData = (array)$request->getParsedBody();
+		$newCompanyData['company_id'] = (int)$args['company_id'];
 		$resp = $this->companyServices->updateCompany($newCompanyData);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -1309,7 +1349,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Delete(
-	 *     path="/api/Companies/deleteCompany/{company_id}",
+	 *     path="/api/companies/{company_id}",
 	 *     operationId="deleteCompany",
 	 *     summary="Deactivate a company",
 	 *     description="Soft delete: marks the company inactive and keeps its data. restoreCompany brings it back.",
@@ -1341,8 +1381,8 @@ class WebAPIController
 	}
 
 	/**
-	 * @OA\Put(
-	 *     path="/api/Companies/restoreCompany/{company_id}",
+	 * @OA\Post(
+	 *     path="/api/companies/{company_id}/restore",
 	 *     operationId="restoreCompany",
 	 *     summary="Restore a deactivated company (admin)",
 	 *     description="Admin endpoint. Reactivates a company that was deactivated with deleteCompany.",
@@ -1382,7 +1422,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Rooms/addRoom",
+	 *     path="/api/rooms",
 	 *     operationId="addRoom",
 	 *     summary="Add a room",
 	 *     description="Creates a room in a company.",
@@ -1435,7 +1475,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Rooms/getAllRooms",
+	 *     path="/api/rooms",
 	 *     operationId="getAllRooms",
 	 *     summary="List all rooms",
 	 *     description="Returns every room across all companies.",
@@ -1454,7 +1494,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Rooms/getAllRoomsByCompanyId/{company_id}",
+	 *     path="/api/companies/{company_id}/rooms",
 	 *     operationId="getAllRoomsByCompanyId",
 	 *     summary="List a company's rooms",
 	 *     description="Returns all rooms that belong to the given company.",
@@ -1482,7 +1522,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Delete(
-	 *     path="/api/Rooms/deleteRoom/{room_id}",
+	 *     path="/api/rooms/{room_id}",
 	 *     operationId="deleteRoom",
 	 *     summary="Delete a room",
 	 *     description="Marks the room inactive and permanently deletes all of its tasks, including their scanned items. Workers enrolled in those tasks are unassigned. Use checkRoomForActiveTasks first.",
@@ -1519,11 +1559,20 @@ class WebAPIController
 
 	/**
 	 * @OA\Put(
-	 *     path="/api/Rooms/updateRoom",
+	 *     path="/api/rooms/{room_id}",
 	 *     operationId="updateRoom",
 	 *     summary="Update a room",
 	 *     description="Updates a room's details. Returns 404 if the room was not found.",
 	 *     tags={"Rooms"},
+	 *     @OA\Parameter(
+	 *         name="room_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over room_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="Update room information",
 	 *         @OA\MediaType(
@@ -1565,9 +1614,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function updateRoom(Request $request, Response $response): Response
+	public function updateRoom(Request $request, Response $response, array $args): Response
 	{
 		$requestBody = (array)$request->getParsedBody();
+		$requestBody['room_id'] = (int)$args['room_id'];
 		$resp = $this->roomServices->updateRoom($requestBody);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -1576,7 +1626,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Rooms/checkRoomForActiveTasks/{room_id}",
+	 *     path="/api/rooms/{room_id}/has-active-tasks",
 	 *     operationId="checkRoomForActiveTasks",
 	 *     summary="Check a room for active tasks",
 	 *     description="Returns doesHaveActiveTasks: true if the room has at least one active task. Use it before deleting a room.",
@@ -1607,7 +1657,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Items/getItemsByRoom/{room_id}",
+	 *     path="/api/rooms/{room_id}/items",
 	 *     operationId="getItemsByRoom",
 	 *     summary="List items in a room",
 	 *     description="Returns all items in the given room.",
@@ -1635,7 +1685,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Items/createNewItems",
+	 *     path="/api/items",
 	 *     operationId="createNewItems",
 	 *     summary="Create items, optionally with QR codes",
 	 *     description="Creates one or more items in a room. When item_quantity is above 1, names are built from name_pattern plus a random suffix and serial numbers get an index appended. When with_qrcodes is true, a QR code is generated for each item and uploaded to Firebase storage under qrCodes/(room name)/.",
@@ -1714,11 +1764,20 @@ class WebAPIController
 
 	/**
 	 * @OA\Put(
-	 *     path="/api/Items/updateItem",
+	 *     path="/api/items/{item_id}",
 	 *     operationId="updateItem",
 	 *     summary="Update an item",
 	 *     description="Updates an item's details. Returns 404 if the item was not found.",
 	 *     tags={"Items"},
+	 *     @OA\Parameter(
+	 *         name="item_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over item_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="Update item information",
 	 *         @OA\MediaType(
@@ -1755,9 +1814,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function updateItem(Request $request, Response $response): Response
+	public function updateItem(Request $request, Response $response, array $args): Response
 	{
 		$requestBody = (array)$request->getParsedBody();
+		$requestBody['item_id'] = (int)$args['item_id'];
 		$resp = $this->itemServices->updateItem($requestBody);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -1766,7 +1826,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Delete(
-	 *     path="/api/Items/deleteItem/{item_id}",
+	 *     path="/api/items/{item_id}",
 	 *     operationId="deleteItem",
 	 *     summary="Delete an item",
 	 *     description="Permanently deletes the item and its QR code (database record and Firebase file). Returns 400 if the item does not exist or its room has an active inventory task.",
@@ -1807,11 +1867,20 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Items/scanItem",
+	 *     path="/api/items/{item_id}/scan",
 	 *     operationId="scanItem",
 	 *     summary="Submit a scanned item",
 	 *     description="Records an item as scanned within a task, with an optional note and photo. Send multipart form data; an image in the field item_image is uploaded to Firebase storage (reports/). Call checkScannedQRCode first.",
 	 *     tags={"Items"},
+	 *     @OA\Parameter(
+	 *         name="item_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over item_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="Insert scanned item",
 	 *         @OA\MediaType(
@@ -1863,9 +1932,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function scanItem(Request $request, Response $response): Response
+	public function scanItem(Request $request, Response $response, array $args): Response
 	{
 		$requestBody = (array)$request->getParsedBody();
+		$requestBody['item_id'] = (int)$args['item_id'];
 		$requestFiles = $request->getUploadedFiles();
 		$resp = $this->itemServices->scanItem($requestBody, $requestFiles);
 		$response->getBody()->write(json_encode($resp));
@@ -1878,7 +1948,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/QRCodes/generateQRCodes",
+	 *     path="/api/qr-codes",
 	 *     operationId="generateQRCodes",
 	 *     summary="Generate QR codes for items",
 	 *     description="Generates a PNG QR code for each given item (encoding room_id, item_id and item_name) and uploads it to Firebase storage under qrCodes/(saveToDir). With forSingleItem true the code is attached to the item right away; otherwise the generated codes are returned.",
@@ -1964,40 +2034,42 @@ class WebAPIController
 	}
 
 	/**
-	 * @OA\Post(
-	 *     path="/api/QRCodes/checkScannedQRCode",
+	 * @OA\Get(
+	 *     path="/api/qr-codes/scan-check",
 	 *     operationId="checkScannedQRCode",
 	 *     summary="Check whether a scan is allowed",
 	 *     description="Validates a QR scan before the item form is shown: the worker must be enrolled in the given task, the room must be active, the task must not be finished and the item must not already be scanned in it. Returns 200 if the scan is allowed, otherwise 403 (401 for an inactive room) with the reason.",
 	 *     tags={"QRCodes"},
-	 *     @OA\RequestBody(
-	 *         description="Check scanned qr code brefore saving scanned item",
-	 *     	   required=true,
-	 *     	   @OA\MediaType(
-	 *             mediaType="application/json",
-	 *             @OA\Schema(
-	 *                 type="object",
-	 *     		       @OA\Property(
-	 *     		           property="worker_id",
-	 *     			       type="integer",
-	 *     				   example=0,
-	 *     		       ),
-	 *     			   @OA\Property(
-	 *     			       property="room_id",
-	 * 					   type="integer",
-	 *     				   example=0
-	 *     			   ),
-	 *     			   @OA\Property(
-	 *     			       property="task_id",
-	 *                     type="integer",
-	 *     				   example=0
-	 *     			   ),
-	 *          	   @OA\Property(
-	 *                     property="item_id",
-	 *                     type="integer",
-	 *                     example=0
-	 *                 ),
-	 *             )
+	 *     @OA\Parameter(
+	 *         name="worker_id",
+	 *         in="query",
+	 *         required=true,
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
+	 *     @OA\Parameter(
+	 *         name="room_id",
+	 *         in="query",
+	 *         required=true,
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
+	 *     @OA\Parameter(
+	 *         name="task_id",
+	 *         in="query",
+	 *         required=true,
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
+	 *     @OA\Parameter(
+	 *         name="item_id",
+	 *         in="query",
+	 *         required=true,
+	 *         @OA\Schema(
+	 *             type="integer"
 	 *         )
 	 *     ),
 	 *     @OA\Response(
@@ -2013,7 +2085,7 @@ class WebAPIController
 	 */
 	public function checkScannedQRCode(Request $request, Response $response): Response
 	{
-		$reqBody = (array)$request->getParsedBody();
+		$reqBody = $request->getQueryParams();
 		$resp = $this->qrCodesServices->checkScannedQRCode($reqBody);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -2025,7 +2097,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Teams/getActiveWorkersInCompany/{company_id}",
+	 *     path="/api/companies/{company_id}/active-workers",
 	 *     operationId="getActiveWorkersInCompany",
 	 *     summary="List active workers in a company",
 	 *     description="Returns the company's active accounts with the worker role, with contact details and profile picture. Use it to pick team members.",
@@ -2053,7 +2125,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Teams/getAllTeamsInCompany/{company_id}",
+	 *     path="/api/companies/{company_id}/teams",
 	 *     operationId="getAllTeams",
 	 *     summary="List a company's teams",
 	 *     description="Returns all teams in the given company.",
@@ -2081,7 +2153,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Teams/getTeamMembers/{team_id}",
+	 *     path="/api/teams/{team_id}/members",
 	 *     operationId="getTeamMembers",
 	 *     summary="List a team's members",
 	 *     description="Returns the members of the given team.",
@@ -2109,7 +2181,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Teams/createNewTeam",
+	 *     path="/api/teams",
 	 *     operationId="createNewTeam",
 	 *     summary="Create a team",
 	 *     description="Creates a team in a company and adds the given workers to it. Fails if a team with the same name already exists; workers already in the team are skipped.",
@@ -2170,11 +2242,20 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Teams/addTeamMembers",
+	 *     path="/api/teams/{team_id}/members",
 	 *     operationId="addTeamMembers",
 	 *     summary="Add members to a team",
 	 *     description="Adds workers to an existing team. A team can have at most 5 members; returns 400 if the request would exceed that.",
 	 *     tags={"Teams"},
+	 *     @OA\Parameter(
+	 *         name="team_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over team_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="Add new workers to exsisting team",
 	 *         required=true,
@@ -2210,9 +2291,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function addTeamMembers(Request $request, Response $response): Response
+	public function addTeamMembers(Request $request, Response $response, array $args): Response
 	{
 		$requestBody = (array)$request->getParsedBody();
+		$requestBody['team_id'] = (int)$args['team_id'];
 		$resp = $this->teamsServices->addTeamMembers($requestBody);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -2221,7 +2303,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Delete(
-	 *     path="/api/Teams/removeTeamMemberFromTeam/{team_id}/{team_member_id}",
+	 *     path="/api/teams/{team_id}/members/{team_member_id}",
 	 *     operationId="removeTeamMemberFromTeam",
 	 *     summary="Remove a member from a team",
 	 *     description="Removes one member from the team. Returns 404 if the member was not found.",
@@ -2267,7 +2349,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Delete(
-	 *     path="/api/Teams/deleteTeam/{team_id}",
+	 *     path="/api/teams/{team_id}",
 	 *     operationId="deleteTeam",
 	 *     summary="Delete a team",
 	 *     description="Permanently deletes the team and its member list. Returns 401 if the team has active tasks and 404 if it was not found.",
@@ -2307,7 +2389,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Tasks/addTask",
+	 *     path="/api/tasks",
 	 *     operationId="addTask",
 	 *     summary="Create a task",
 	 *     description="Schedules an inventory task for a team in a room and emails every team member. The room must contain items, and the team cannot already have a task at the same start time. Creating the task marks the room active.",
@@ -2369,7 +2451,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Tasks/getAllTasksByCompany/{company_id}",
+	 *     path="/api/companies/{company_id}/tasks",
 	 *     operationId="getAllTasksByCompany",
 	 *     summary="List a company's tasks",
 	 *     description="Returns all tasks in the given company.",
@@ -2397,7 +2479,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Tasks/taskCurrentStatus/{task_id}",
+	 *     path="/api/tasks/{task_id}/status",
 	 *     operationId="taskCurrentStatus",
 	 *     summary="Get a task's progress",
 	 *     description="Returns the task's progress: total items in its room, items scanned so far, completion percentage, start date and the list of scanned items.",
@@ -2425,11 +2507,20 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Tasks/endTask",
+	 *     path="/api/tasks/{task_id}/end",
 	 *     operationId="endTask",
 	 *     summary="End a task",
 	 *     description="Saves the employer's closing summary for the task and emails it to every team member.",
 	 *     tags={"Tasks"},
+	 *     @OA\Parameter(
+	 *         name="task_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over task_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="End current task",
 	 *         @OA\MediaType(
@@ -2470,9 +2561,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function endTask(Request $request, Response $response): Response
+	public function endTask(Request $request, Response $response, array $args): Response
 	{
 		$reqBody = (array)$request->getParsedBody();
+		$reqBody['task_id'] = (int)$args['task_id'];
 		$resp = $this->tasksServices->endTask($reqBody);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -2481,7 +2573,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Tasks/getAllTasksForWorker/{worker_id}",
+	 *     path="/api/users/{worker_id}/tasks",
 	 *     operationId="getAllTasksForWorker",
 	 *     summary="List a worker's active tasks",
 	 *     description="Returns the active tasks of every team the worker belongs to.",
@@ -2509,11 +2601,20 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Tasks/archiveTask",
+	 *     path="/api/tasks/{task_id}/archive",
 	 *     operationId="archiveTask",
 	 *     summary="Archive an ended task",
 	 *     description="Copies the task's scanned items, with room, team and worker details, into the archive. Returns 404 if the task was not found or is already archived.",
 	 *     tags={"Tasks"},
+	 *     @OA\Parameter(
+	 *         name="task_id",
+	 *         in="path",
+	 *         required=true,
+	 *         description="Takes precedence over task_id in the request body, which can be left out.",
+	 *         @OA\Schema(
+	 *             type="integer"
+	 *         )
+	 *     ),
 	 *     @OA\RequestBody(
 	 *         description="Archive tasks that are over",
 	 *         @OA\MediaType(
@@ -2554,9 +2655,10 @@ class WebAPIController
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
-	public function archiveTask(Request $request, Response $response): Response
+	public function archiveTask(Request $request, Response $response, array $args): Response
 	{
 		$reqBody = (array)$request->getParsedBody();
+		$reqBody['task_id'] = (int)$args['task_id'];
 		$resp = $this->tasksServices->archiveTask($reqBody);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -2565,7 +2667,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Tasks/getArchivedTasksByUser/{worker_id}/{role}",
+	 *     path="/api/users/{worker_id}/archived-tasks",
 	 *     operationId="getArchivedTasksByUser",
 	 *     summary="List archived tasks for a user",
 	 *     description="Returns archive records based on role: worker gets the items they scanned, employer gets the tasks they archived, admin gets the whole archive. Any other role gets 401.",
@@ -2580,10 +2682,11 @@ class WebAPIController
 	 *     ),
 	 *     @OA\Parameter(
 	 *        name="role",
-	 *        in="path",
+	 *        in="query",
 	 *        required=true,
 	 *        @OA\Schema(
-	 *            type="string"
+	 *            type="string",
+	 *            enum={"worker", "employer", "admin"}
 	 *       )
 	 *     ),
 	 *     @OA\Response(response="200", description="An example resource"),
@@ -2593,7 +2696,7 @@ class WebAPIController
 	public function getArchivedTasksByUser(Request $request, Response $response, array $args): Response
 	{
 		$worker_id = (int)$args['worker_id'];
-		$role = (string)$args['role'];
+		$role = (string)($request->getQueryParams()['role'] ?? '');
 		$resp = $this->tasksServices->getArchivedTasksByUser($worker_id, $role);
 		$response->getBody()->write(json_encode($resp));
 		return $response
@@ -2602,8 +2705,8 @@ class WebAPIController
 	}
 
 	/**
-	 * @OA\Get(
-	 *     path="/api/Tasks/notifyUsersAboutUpcomingTask",
+	 * @OA\Post(
+	 *     path="/api/tasks/reminders",
 	 *     operationId="notifyUsersAboutUpcomingTask",
 	 *     summary="Email reminders for upcoming tasks",
 	 *     description="Public, meant to be called by a scheduler (cron). Emails a reminder to every member of each team whose task starts in the next 30 minutes (Europe/Belgrade time). Returns null when no task is coming up.",
@@ -2623,7 +2726,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Get(
-	 *     path="/api/Tasks/generateTaskReport/{task_id}/{company_id}",
+	 *     path="/api/tasks/{task_id}/report",
 	 *     operationId="generateTaskReport",
 	 *     summary="Get a task report as PDF",
 	 *     description="Public. Renders the task's progress and scanned items, with the company's details, into a PDF and streams it inline to the browser.",
@@ -2638,7 +2741,7 @@ class WebAPIController
 	 *     ),
 	 *     @OA\Parameter(
 	 *        name="company_id",
-	 *        in="path",
+	 *        in="query",
 	 *        required=true,
 	 *        @OA\Schema(
 	 *            type="integer"
@@ -2658,7 +2761,7 @@ class WebAPIController
 	public function generateTaskReport(Request $request, Response $response, array $args): Response
 	{
 		$task_id = (int)$args['task_id'];
-		$company_id = (int)$args['company_id'];
+		$company_id = (int)($request->getQueryParams()['company_id'] ?? 0);
 		$this->tasksServices->generateTaskReport($task_id, $company_id);
 		return $response
 			->withHeader('Content-type', 'application/json');
@@ -2669,7 +2772,7 @@ class WebAPIController
 
 	/**
 	 * @OA\Post(
-	 *     path="/api/Admins/loginAdmin",
+	 *     path="/api/auth/admin/login",
 	 *     operationId="loginAdmin",
 	 *     summary="Log in as an admin",
 	 *     description="Public. Checks the admin username and password and returns a JWT with the admin role. Returns 401 for invalid credentials.",
