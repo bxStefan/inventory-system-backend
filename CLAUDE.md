@@ -29,18 +29,18 @@ There is no lint/static-analysis tooling configured (no phpcs/phpstan in compose
 
 Environment config is a `.env` file at the repo root (copy from `.env.example`) plus a `firebase.json` service-account file (gitignored) required by `Utilities\FirebaseUtility`. Key vars: `DB_*` (PDO/MySQL), `EMAIL_*` (SMTP via PHPMailer), `JWT_SECRET`, `MAIN_URL_BE`/`MAIN_URL_FE` (also used for CORS), `IS_DEV` (toggles verbose error responses), `BUCKET_URL`/`PROJECT_ID`/`LOCAL_STORAGE_URL` (Firebase).
 
-`bin/build.sh` packages a production build into `../build/`: it copies `app public src templates .env .htaccess composer.json composer.lock firebase.json`, runs `composer install --no-dev`, then rewrites DB/URL values in the copied `.env` using a sibling `bin/build-vars.sh` (gitignored, not in repo — must be created locally with `NEW_DB_USER`, `NEW_DB_PASSWD`, `NEW_URL_FE`, `NEW_URL_BE`, `NEW_LOCAL_STORAGE_URL` and matching `ENV_*` key-name vars).
+`bin/build.sh` packages a production build into `build/` at the repo root (gitignored). It must be run from inside `bin/` (`cd bin && ./build.sh`) because it does a cwd-relative `cd ../`. It copies `app public src templates .env .htaccess composer.json composer.lock firebase.json`, runs `composer install --no-dev`, then rewrites DB/URL values in the copied `.env` using `bin/build-vars.sh` (gitignored — create it by copying `bin/example.build-vars.sh`, which documents the `ENV_*` key-name vars and `NEW_*` value vars).
 
 Swagger/OpenAPI docs are generated from PHPDoc annotations on `WebAPIController` methods by hitting `GET /getDoc`, which regenerates `public/swagger/openapi.json` via `zircote/swagger-php`'s `Generator::scan(['../src'])`. The Swagger UI is served statically from `public/swagger/`.
 
 ## Architecture
 
-**Request flow:** Apache rewrites everything to `public/index.php` (root `.htaccess` → `public/.htaccess`). `index.php` wires up, in order: PHP-DI container (populated by `$serviceProviders` from `app/config/config.php`) → Slim app → middleware stack → routes → `$app->run()`.
+**Request flow:** Apache rewrites everything to `public/index.php` (root `.htaccess` → `public/.htaccess`). `index.php` sets the timezone to `Europe/Belgrade` (affects all date logic, e.g. task deadlines and reminders), then wires up, in order: PHP-DI container (populated by `$serviceProviders` from `app/config/config.php`) → Slim app → middleware stack → routes → `$app->run()`.
 
-**Middleware pipeline** (`app/middleware/*.php`, applied in this order in `public/index.php`):
+**Middleware pipeline** (`app/middleware/*.php`, added in this order in `public/index.php` — Slim runs middleware LIFO, so the last one added is outermost at request time):
 1. `base.php` — body parsing, `BasePathMiddleware`, routing middleware
 2. `cors.php` — `tuupola/cors-middleware`, origin restricted to `MAIN_URL_FE`
-3. `authorization.php` — `tuupola/jwt-auth`, gated by `$authPath`/`$ignorePath` arrays defined in `app/config/config.php` (path-prefix based: everything under an `$authPath` entry requires a JWT unless it also matches `$ignorePath`, e.g. login/register/reset-password endpoints)
+3. `authorization.php` — `Tuupola\Middleware\JwtAuthentication` (provided by the `jimtools/jwt-auth` package), gated by `$authPath`/`$ignorePath` arrays defined in `app/config/config.php`. Matching is by path prefix: everything under an `$authPath` entry requires a JWT unless it also matches `$ignorePath` (login/register/reset-password, plus the cron-style `Tasks/notifyUsersAboutUpcomingTask` and `Tasks/generateTaskReport`). **A route whose prefix isn't in `$authPath` is public** — currently `/api/Admins/*`, `/api/Logs/logAccess` and `/getDoc`. When adding a new route group, add it to `$authPath`.
 4. `error.php` — registers a PHP error handler that converts errors to exceptions, plus a Slim default exception handler (`app/config/error-handlers.php`) that returns full exception details (type/message/file/line) when `IS_DEV` is truthy, or a generic 500 otherwise
 
 **Layering — every feature follows the same 4-layer pattern**, one class per layer per domain (Users, Companies, Rooms, Items, QRCodes, Teams, Tasks, Logs, Admins, Firebase):
@@ -48,6 +48,8 @@ Swagger/OpenAPI docs are generated from PHPDoc annotations on `WebAPIController`
 - `WebAPIController` has one `*Services` dependency injected per domain (constructor-injected, auto-wired by PHP-DI) and each method just extracts request data and delegates to the matching service.
 - `Services\*Services` (`src/Services/`) hold business logic: input validation (via `Utilities\ValidatorUtility`, a `Valitron\Validator` wrapper), orchestration across repositories, and shaping the response array (`{status, message, description, ...}` — no custom Response DTOs).
 - `Repositories\*Repository` (`src/Repositories/`) hold raw SQL via PDO, one method per query. Every repository takes a `Controllers\DatabaseController` in its constructor and calls `$this->dbConn->openConnection()` to get a fresh PDO connection per call (`src/Controllers/DatabaseController.php` — reads `DB_*` env vars, no connection pooling/reuse).
+
+Note the misspelled class/file `Repositories\TaksRepository` (`src/Repositories/TaksRepository.php`), which backs `TasksServices`. Use that name; don't create a duplicate `TasksRepository`.
 
 Add a new endpoint by: adding a route in `app/config/routes.php` → adding a method (+ OpenAPI annotation) on `WebAPIController` → adding the logic to the relevant `*Services` class → adding the query to the relevant `*Repository` class.
 
