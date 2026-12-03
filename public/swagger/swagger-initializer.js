@@ -60,7 +60,9 @@ const RequestDurationPlugin = () => {
 
 window.onload = function () {
   window.ui = SwaggerUIBundle({
-    url: "./openapi.json",
+    // absolute URL resolved from wherever the docs are served (e.g. http://localhost:8000/swagger/openapi.json),
+    // so the top bar and the link under the title show the full address instead of ./openapi.json
+    url: new URL("openapi.json", window.location.href).href,
     dom_id: "#swagger-ui",
     deepLinking: true,
     displayRequestDuration: true, // shows "Request duration: N ms" under each executed request
