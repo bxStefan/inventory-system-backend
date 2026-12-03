@@ -190,13 +190,21 @@ To run a single test
   GET /swagger/
 ```
 
-### Regenerate the OpenAPI spec
+### Get the live OpenAPI spec
+
+```http
+  GET /openapi.json
+```
+
+Builds the spec from the PHPDoc annotations on `WebAPIController` methods and returns it. This is what the Swagger UI loads, so the docs always match the running code. The result is cached in the system temp directory and rebuilt only when a PHP file under `src/` (or `MAIN_URL_BE`) changes. No token required.
+
+### Regenerate the committed OpenAPI file
 
 ```http
   GET /generate-docs
 ```
 
-Regenerates `public/swagger/openapi.json` from the PHPDoc annotations on `WebAPIController` methods and returns it.
+Writes the same spec to `public/swagger/openapi.json` (the copy kept in the repo) and returns it.
 
 ### Conventions
 

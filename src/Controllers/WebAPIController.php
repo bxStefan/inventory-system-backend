@@ -107,13 +107,49 @@ class WebAPIController
 
 	public function generateDocs(Request $request, Response $response): Response
 	{
-		$openapi = Generator::scan(['../src'])->toJson();
-		$file = fopen("../public/swagger/openapi.json", "wa+");
-		fwrite($file, $openapi);
-		fclose($file);
-		$response->getBody()->write(file_get_contents("../public/swagger/openapi.json"));
+		$openapi = $this->buildOpenApiSpec();
+		file_put_contents("../public/swagger/openapi.json", $openapi);
+		$response->getBody()->write($openapi);
 		return $response
 			->withHeader('Content-type', 'application/json');
+	}
+
+	/**
+	 * Live OpenAPI spec for Swagger UI, built from the annotations in src/ instead of the
+	 * committed public/swagger/openapi.json, so the docs always match the running code.
+	 */
+	public function getOpenApiSpec(Request $request, Response $response): Response
+	{
+		$response->getBody()->write($this->buildOpenApiSpec());
+		return $response
+			->withHeader('Content-type', 'application/json')
+			->withHeader('Cache-Control', 'no-cache');
+	}
+
+	/**
+	 * Scanning src/ takes seconds, so the result is cached in the system temp dir and rebuilt
+	 * only when a PHP file under src/ is newer than the cache. MAIN_URL_BE is part of the cache
+	 * key because it is the spec's server URL.
+	 */
+	private function buildOpenApiSpec(): string
+	{
+		$srcDir = dirname(__DIR__);
+		$latestChange = 0;
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($srcDir, \FilesystemIterator::SKIP_DOTS));
+		foreach ($files as $file) {
+			if ($file->isFile() && $file->getExtension() === 'php')
+				$latestChange = max($latestChange, $file->getMTime());
+		}
+
+		$cacheFile = sys_get_temp_dir() . '/insys-openapi-' . md5($srcDir . '|' . $_ENV['MAIN_URL_BE']) . '.json';
+		clearstatcache(true, $cacheFile);
+		// strictly newer: a source edit in the same second as the cache write still triggers a rebuild
+		if (is_file($cacheFile) && filemtime($cacheFile) > $latestChange)
+			return file_get_contents($cacheFile);
+
+		$openapi = Generator::scan([$srcDir])->toJson();
+		file_put_contents($cacheFile, $openapi, LOCK_EX);
+		return $openapi;
 	}
 	#endregion
 
