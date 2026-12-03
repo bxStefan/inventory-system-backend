@@ -187,18 +187,172 @@ To run a single test
 ### Get interactive API docs
 
 ```http
-  GET /swagger
+  GET /swagger/
 ```
 
 ### Regenerate the OpenAPI spec
 
 ```http
-  GET /getDoc
+  GET /generate-docs
 ```
 
-Regenerates `public/swagger/openapi.json` from the PHPDoc annotations on `WebAPIController` methods.
+Regenerates `public/swagger/openapi.json` from the PHPDoc annotations on `WebAPIController` methods and returns it.
 
-The full endpoint reference — Users, Admins, Companies, Rooms, Items, QRCodes, Teams, Tasks, Logs, FirebaseStorage — is published through the Swagger UI above; see `app/config/routes.php` for the complete route list.
+### Conventions
+
+- Every route is under `/api`, all lowercase, with kebab-case for multi-word segments.
+- Resources are plural nouns. The HTTP method carries the action: `GET` reads, `POST` creates, `PUT` updates, `DELETE` deletes.
+- IDs go in the path, nested under their parent where the relationship is real (`/api/companies/{company_id}/rooms`).
+- Actions that aren't plain CRUD are a `POST` to a sub-path named for the action (`/ban`, `/unban`, `/restore`, `/end`, `/archive`, `/scan`).
+- For endpoints whose JSON body also carries the ID (`company_id`, `room_id`, `item_id`, `team_id`, `task_id`, `worker_id`), the path ID wins and the body field can be left out.
+
+### Authentication
+
+Send the JWT from `POST /api/auth/login` (or `POST /api/auth/admin/login`) as `Authorization: Bearer <token>`. Every route under `/api` requires it, except:
+
+- everything under `/api/auth`
+- `POST /api/logs/access`
+- `POST /api/tasks/reminders` (called by a cron job)
+- `GET /api/tasks/{task_id}/report`
+
+### Endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/auth/login` | Log in as a worker or employer |
+| POST | `/api/auth/admin/login` | Log in as an admin |
+| POST | `/api/auth/register` | Register a new account |
+| GET | `/api/auth/activate/{token}` | Activate an account (link from the activation email) |
+| POST | `/api/auth/forgot-password` | Send a password reset email |
+| POST | `/api/auth/reset-password` | Reset password with the emailed token |
+| PUT | `/api/auth/temp-password` | Replace an admin-issued temporary password |
+| GET | `/api/users` | List all users (admin) |
+| POST | `/api/users` | Create a user (admin) |
+| GET | `/api/users/{worker_id}` | Get a user's profile |
+| PUT | `/api/users/{worker_id}` | Update a user (admin) |
+| PUT | `/api/users/{worker_id}/profile` | Update own profile |
+| PUT | `/api/users/{worker_id}/password` | Change password |
+| POST | `/api/users/{worker_id}/ban` | Ban a user (admin) |
+| POST | `/api/users/{worker_id}/unban` | Lift a user's ban (admin) |
+| POST | `/api/users/{worker_id}/pictures` | Upload a profile picture |
+| DELETE | `/api/users/{worker_id}/pictures/{picture_name}` | Delete a profile picture |
+| PUT | `/api/users/{worker_id}/current-task/{task_id}` | Enroll a worker in a task |
+| DELETE | `/api/users/{worker_id}/current-task` | Remove a worker from their task |
+| GET | `/api/users/{worker_id}/tasks` | List a worker's active tasks |
+| GET | `/api/users/{worker_id}/archived-tasks?role=` | List archived tasks for a user (`role`: `worker`, `employer` or `admin`) |
+| GET | `/api/logs` | List access logs |
+| POST | `/api/logs/access` | Record a login attempt |
+| POST | `/api/files` | Upload a file to storage |
+| GET | `/api/files/{dir}` | List files in a storage directory |
+| GET | `/api/files/{dir}/{file_name}` | Get a stored file by name |
+| DELETE | `/api/files/{dir}/{file_name}` | Delete a file from storage |
+| POST | `/api/files/{dir}/{file_name}/download/{destination_dir}` | Copy a stored file to the server's disk |
+| GET | `/api/companies` | List all companies |
+| POST | `/api/companies` | Add a company |
+| GET | `/api/companies/{company_id}` | Get a company by id |
+| PUT | `/api/companies/{company_id}` | Update a company |
+| DELETE | `/api/companies/{company_id}` | Deactivate a company |
+| POST | `/api/companies/{company_id}/restore` | Restore a deactivated company (admin) |
+| GET | `/api/companies/{company_id}/rooms` | List a company's rooms |
+| GET | `/api/companies/{company_id}/teams` | List a company's teams |
+| GET | `/api/companies/{company_id}/active-workers` | List active workers in a company |
+| GET | `/api/companies/{company_id}/tasks` | List a company's tasks |
+| GET | `/api/rooms` | List all rooms |
+| POST | `/api/rooms` | Add a room |
+| PUT | `/api/rooms/{room_id}` | Update a room |
+| DELETE | `/api/rooms/{room_id}` | Delete a room |
+| GET | `/api/rooms/{room_id}/has-active-tasks` | Check a room for active tasks |
+| GET | `/api/rooms/{room_id}/items` | List items in a room |
+| POST | `/api/items` | Create items, optionally with QR codes |
+| PUT | `/api/items/{item_id}` | Update an item |
+| DELETE | `/api/items/{item_id}` | Delete an item |
+| POST | `/api/items/{item_id}/scan` | Submit a scanned item |
+| POST | `/api/qr-codes` | Generate QR codes for items |
+| GET | `/api/qr-codes/scan-check?worker_id=&room_id=&task_id=&item_id=` | Check whether a scan is allowed |
+| POST | `/api/teams` | Create a team |
+| DELETE | `/api/teams/{team_id}` | Delete a team |
+| GET | `/api/teams/{team_id}/members` | List a team's members |
+| POST | `/api/teams/{team_id}/members` | Add members to a team |
+| DELETE | `/api/teams/{team_id}/members/{team_member_id}` | Remove a member from a team |
+| POST | `/api/tasks` | Create a task |
+| POST | `/api/tasks/reminders` | Email reminders for upcoming tasks (cron) |
+| GET | `/api/tasks/{task_id}/status` | Get a task's progress |
+| POST | `/api/tasks/{task_id}/end` | End a task |
+| POST | `/api/tasks/{task_id}/archive` | Archive an ended task |
+| GET | `/api/tasks/{task_id}/report?company_id=` | Get a task report as PDF |
+
+Request and response bodies are documented in the Swagger UI.
+
+### Migrating from the old routes
+
+The old camelCase routes were removed with no aliases, so clients (the React frontend and the task-reminder cron job) must switch to the new paths. Request and response bodies are unchanged, except for the inputs in the **Input changes** column.
+
+| Old | New | Input changes |
+| --- | --- | --- |
+| `POST /api/Users/loginUser` | `POST /api/auth/login` | |
+| `POST /api/Admins/loginAdmin` | `POST /api/auth/admin/login` | |
+| `POST /api/Users/registerUser` | `POST /api/auth/register` | |
+| `GET /api/Users/activateUserAccount/{token}` | `GET /api/auth/activate/{token}` | Activation emails sent before the change still link to the old path |
+| `POST /api/Users/sendPasswordResetEmail` | `POST /api/auth/forgot-password` | |
+| `POST /api/Users/resetPassword` | `POST /api/auth/reset-password` | |
+| `PUT /api/Users/changeTempPassword` | `PUT /api/auth/temp-password` | |
+| `GET /api/Users/getAllUsers` | `GET /api/users` | |
+| `POST /api/Users/createUser` | `POST /api/users` | |
+| `GET /api/Users/getUserInfo/{worker_id}` | `GET /api/users/{worker_id}` | |
+| `PUT /api/Users/updateUserByAdmin` | `PUT /api/users/{worker_id}` | `worker_id` moves to the path |
+| `PUT /api/Users/updateUser` | `PUT /api/users/{worker_id}/profile` | `worker_id` moves to the path |
+| `POST /api/Users/setNewPassword` | **PUT** `/api/users/{worker_id}/password` | Method POST → PUT; `worker_id` moves to the path |
+| `DELETE /api/Users/banUser/{worker_id}` | **POST** `/api/users/{worker_id}/ban` | Method DELETE → POST |
+| `PUT /api/Users/revokeUserAccess/{worker_id}` | **POST** `/api/users/{worker_id}/unban` | Method PUT → POST |
+| `POST /api/Users/uploadUserPicture/{worker_id}` | `POST /api/users/{worker_id}/pictures` | |
+| `DELETE /api/Users/deleteUserPicture/{worker_id}/{userPicture}` | `DELETE /api/users/{worker_id}/pictures/{picture_name}` | |
+| `GET /api/Users/enrollUserToTask/{worker_id}/{task_id}` | **PUT** `/api/users/{worker_id}/current-task/{task_id}` | Method GET → PUT |
+| `GET /api/Users/removeUserFromTask/{worker_id}` | **DELETE** `/api/users/{worker_id}/current-task` | Method GET → DELETE |
+| `GET /api/Tasks/getAllTasksForWorker/{worker_id}` | `GET /api/users/{worker_id}/tasks` | |
+| `GET /api/Tasks/getArchivedTasksByUser/{worker_id}/{role}` | `GET /api/users/{worker_id}/archived-tasks?role={role}` | `role` moves to the query string |
+| `GET /api/Logs/getAllLogs` | `GET /api/logs` | |
+| `POST /api/Logs/logAccess` | `POST /api/logs/access` | |
+| `POST /api/FirebaseStorage/uploadFile` | `POST /api/files` | |
+| `GET /api/FirebaseStorage/getAllFilesByDir/{dir}` | `GET /api/files/{dir}` | |
+| `GET /api/FirebaseStorage/getFileByName/{dir}/{fileName}` | `GET /api/files/{dir}/{file_name}` | |
+| `DELETE /api/FirebaseStorage/deleteFile/{dir}/{fileName}` | `DELETE /api/files/{dir}/{file_name}` | |
+| `GET /api/FirebaseStorage/downloadFile/{remoteDir}/{fileName}/{destinationDir}` | **POST** `/api/files/{dir}/{file_name}/download/{destination_dir}` | Method GET → POST |
+| `GET /api/Companies/getAllCompanies` | `GET /api/companies` | |
+| `POST /api/Companies/addCompany` | `POST /api/companies` | |
+| `GET /api/Companies/getCompanyById/{company_id}` | `GET /api/companies/{company_id}` | |
+| `PUT /api/Companies/updateCompany` | `PUT /api/companies/{company_id}` | `company_id` moves to the path |
+| `DELETE /api/Companies/deleteCompany/{company_id}` | `DELETE /api/companies/{company_id}` | |
+| `PUT /api/Companies/restoreCompany/{company_id}` | **POST** `/api/companies/{company_id}/restore` | Method PUT → POST |
+| `GET /api/Rooms/getAllRoomsByCompanyId/{company_id}` | `GET /api/companies/{company_id}/rooms` | |
+| `GET /api/Teams/getAllTeamsInCompany/{company_id}` | `GET /api/companies/{company_id}/teams` | |
+| `GET /api/Teams/getActiveWorkersInCompany/{company_id}` | `GET /api/companies/{company_id}/active-workers` | |
+| `GET /api/Tasks/getAllTasksByCompany/{company_id}` | `GET /api/companies/{company_id}/tasks` | |
+| `GET /api/Rooms/getAllRooms` | `GET /api/rooms` | |
+| `POST /api/Rooms/addRoom` | `POST /api/rooms` | |
+| `PUT /api/Rooms/updateRoom` | `PUT /api/rooms/{room_id}` | `room_id` moves to the path |
+| `DELETE /api/Rooms/deleteRoom/{room_id}` | `DELETE /api/rooms/{room_id}` | |
+| `GET /api/Rooms/checkRoomForActiveTasks/{room_id}` | `GET /api/rooms/{room_id}/has-active-tasks` | |
+| `GET /api/Items/getItemsByRoom/{room_id}` | `GET /api/rooms/{room_id}/items` | |
+| `POST /api/Items/createNewItems` | `POST /api/items` | |
+| `PUT /api/Items/updateItem` | `PUT /api/items/{item_id}` | `item_id` moves to the path |
+| `DELETE /api/Items/deleteItem/{item_id}` | `DELETE /api/items/{item_id}` | |
+| `POST /api/Items/scanItem` | `POST /api/items/{item_id}/scan` | `item_id` moves to the path |
+| `POST /api/QRCodes/generateQRCodes` | `POST /api/qr-codes` | |
+| `POST /api/QRCodes/checkScannedQRCode` | **GET** `/api/qr-codes/scan-check?worker_id=&room_id=&task_id=&item_id=` | Method POST → GET; the four body fields become query parameters |
+| `POST /api/Teams/createNewTeam` | `POST /api/teams` | |
+| `DELETE /api/Teams/deleteTeam/{team_id}` | `DELETE /api/teams/{team_id}` | |
+| `GET /api/Teams/getTeamMembers/{team_id}` | `GET /api/teams/{team_id}/members` | |
+| `POST /api/Teams/addTeamMembers` | `POST /api/teams/{team_id}/members` | `team_id` moves to the path |
+| `DELETE /api/Teams/removeTeamMemberFromTeam/{team_id}/{team_member_id}` | `DELETE /api/teams/{team_id}/members/{team_member_id}` | |
+| `POST /api/Tasks/addTask` | `POST /api/tasks` | |
+| `GET /api/Tasks/notifyUsersAboutUpcomingTask` | **POST** `/api/tasks/reminders` | Method GET → POST; update the cron job (e.g. `curl -X POST`) |
+| `GET /api/Tasks/taskCurrentStatus/{task_id}` | `GET /api/tasks/{task_id}/status` | |
+| `POST /api/Tasks/endTask` | `POST /api/tasks/{task_id}/end` | `task_id` moves to the path |
+| `POST /api/Tasks/archiveTask` | `POST /api/tasks/{task_id}/archive` | `task_id` moves to the path |
+| `GET /api/Tasks/generateTaskReport/{task_id}/{company_id}` | `GET /api/tasks/{task_id}/report?company_id={company_id}` | `company_id` moves to the query string |
+| `GET /getDoc` | `GET /generate-docs` | |
+
+"Moves to the path" means the path ID is used. A matching ID still sent in the body is accepted but ignored.
 
 ## Deployment
 
