@@ -25,7 +25,8 @@
                 "tags": [
                     "FirebaseStorage"
                 ],
-                "description": "Get single file by its name. <br/> Note that you should also send dir location of that file",
+                "summary": "Get a stored file by name",
+                "description": "Returns the public URL, size and content type of one file in the Firebase storage bucket. Pass the directory the file is in (for example userPictures) together with the file name. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
                 "operationId": "getFileByName",
                 "parameters": [
                     {
@@ -62,7 +63,8 @@
                 "tags": [
                     "FirebaseStorage"
                 ],
-                "description": "Get all files by directory. For example, you can retrieve files from `mydir` or `mydir-mysubdir`. <br/> Sending directory name with `\\` will cause `Not Found - 404`",
+                "summary": "List files in a storage directory",
+                "description": "Returns the public URL, size and content type of every file in a Firebase storage directory, for example userPictures. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
                 "operationId": "getAllFilesByDir",
                 "parameters": [
                     {
@@ -92,7 +94,8 @@
                 "tags": [
                     "FirebaseStorage"
                 ],
-                "description": "Upload file to firebase storage and save it's into to database",
+                "summary": "Upload a file to storage",
+                "description": "Uploads a file to the Firebase storage bucket and saves its record (path, picture type, MIME type) to the database. Returns the file's public URL, name and new file id.",
                 "operationId": "uploadFile",
                 "requestBody": {
                     "description": "Create new file object and upload it to firebase <br/> You can read file you whish to upload with `fopen($file, r)` or `file_gets_content($file)`",
@@ -153,7 +156,8 @@
                 "tags": [
                     "FirebaseStorage"
                 ],
-                "description": "Delete file from firebase storage",
+                "summary": "Delete a file from storage",
+                "description": "Deletes a file from the Firebase storage bucket. Returns 400 if the file does not exist. The file's database record is not removed. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
                 "operationId": "deleteFile",
                 "parameters": [
                     {
@@ -190,7 +194,8 @@
                 "tags": [
                     "FirebaseStorage"
                 ],
-                "description": "Download file from firebase to local directory",
+                "summary": "Download a stored file to the server",
+                "description": "Copies a file from the Firebase storage bucket to a directory on the API server's own disk. The file is not sent back to the caller. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
                 "operationId": "downloadFile",
                 "parameters": [
                     {
@@ -235,6 +240,8 @@
                 "tags": [
                     "Logs"
                 ],
+                "summary": "Record a login attempt",
+                "description": "Public. Saves an access-log entry: device type and user agent are detected from the request, plus IP address, referer, worker id, a success flag and an optional note. loginUser already logs every attempt, so call this only for attempts made elsewhere.",
                 "operationId": "logAccess",
                 "requestBody": {
                     "description": "Log user access on login",
@@ -273,7 +280,8 @@
                 "tags": [
                     "Logs"
                 ],
-                "description": "Get all previous logs",
+                "summary": "List access logs",
+                "description": "Returns every recorded login attempt from the access log.",
                 "operationId": "getAllLogs",
                 "responses": {
                     "200": {
@@ -292,6 +300,8 @@
                 "tags": [
                     "Users"
                 ],
+                "summary": "Create a user (admin)",
+                "description": "Admin endpoint. Creates a user account with a temporary password and emails the user a link to set their own password (see changeTempPassword). Returns 403 if the email is already taken.",
                 "operationId": "createUser",
                 "requestBody": {
                     "description": "Create new user",
@@ -338,7 +348,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Get all users and their information",
+                "summary": "List all users (admin)",
+                "description": "Admin endpoint. Returns every user with their company and account status.",
                 "operationId": "getAllUsers",
                 "responses": {
                     "200": {
@@ -357,7 +368,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Get user info",
+                "summary": "Get a user's profile",
+                "description": "Returns the user's profile together with the list of companies. Returns 404 if the user does not exist.",
                 "operationId": "getSingleUser",
                 "parameters": [
                     {
@@ -386,6 +398,8 @@
                 "tags": [
                     "Users"
                 ],
+                "summary": "Register a new account",
+                "description": "Public. Creates an inactive worker account and emails an activation link that is valid for one hour. Returns 403 if the email is already taken.",
                 "operationId": "registerUser",
                 "requestBody": {
                     "description": "Create new user account",
@@ -436,6 +450,8 @@
                 "tags": [
                     "Users"
                 ],
+                "summary": "Log in as a worker or employer",
+                "description": "Public. Checks email and password and returns a JWT to send as the bearer token on protected endpoints. Returns 401 for wrong credentials and 403 if the account is not activated. Every attempt is written to the access log.",
                 "operationId": "loginUser",
                 "requestBody": {
                     "description": "Enter user email and password",
@@ -480,6 +496,8 @@
                 "tags": [
                     "Users"
                 ],
+                "summary": "Send a password reset email",
+                "description": "Public. Emails the user a link to the frontend's change-password page with a reset token valid for one hour. Returns 404 if no user has that email.",
                 "operationId": "sendPasswordResetEmail",
                 "requestBody": {
                     "description": "Provide user email",
@@ -517,7 +535,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Do not run this route from swagger since it's supposed to redirect user to specific page. <br/> Swagger will return `NetworkError` cause redirection can not happen",
+                "summary": "Activate an account from the email link",
+                "description": "Public. Opened from the activation email: activates the account if the token is still valid, otherwise deletes the expired registration, then redirects (302) to the frontend login page with the result. Do not run it from Swagger, since the response is a redirect.",
                 "operationId": "activateUserAccount",
                 "parameters": [
                     {
@@ -546,6 +565,8 @@
                 "tags": [
                     "Users"
                 ],
+                "summary": "Update own profile",
+                "description": "Updates the logged-in user's personal data and returns the updated user.",
                 "operationId": "updateUser",
                 "requestBody": {
                     "description": "Update user informations",
@@ -588,7 +609,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Upload user profile image",
+                "summary": "Upload a profile picture",
+                "description": "Uploads a profile picture to Firebase storage (userPictures/) and links it to the user. Any previous picture is deleted from storage and the database. Send the image as the multipart form field user_image.",
                 "operationId": "uploadUserPicture",
                 "parameters": [
                     {
@@ -634,7 +656,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Permanently delete user picture <br/> This route removes picture from database and from firebase storage <br/> Picture delete with this route `can not be restored`",
+                "summary": "Delete a profile picture",
+                "description": "Permanently deletes the user's profile picture from Firebase storage and the database. Returns 404 if the picture was not found.",
                 "operationId": "deleteUserPicture",
                 "parameters": [
                     {
@@ -671,6 +694,8 @@
                 "tags": [
                     "Users"
                 ],
+                "summary": "Reset password with an emailed token",
+                "description": "Public. Sets a new password using the token from the password reset email. Returns 404 if the token is invalid or no longer active.",
                 "operationId": "resetPassword",
                 "requestBody": {
                     "description": "Reset password from email",
@@ -709,6 +734,8 @@
                 "tags": [
                     "Users"
                 ],
+                "summary": "Change password",
+                "description": "Changes the user's password after checking the current one. Returns 401 if the current password is wrong and 404 if the user does not exist.",
                 "operationId": "setNewPassword",
                 "requestBody": {
                     "description": "This endpoint servers as a option for loged user to reset password",
@@ -751,6 +778,8 @@
                 "tags": [
                     "Users"
                 ],
+                "summary": "Replace a temporary password",
+                "description": "Public. For accounts created by an admin: replaces the temporary password from the invitation email with a new one and activates the account.",
                 "operationId": "changeTempPassword",
                 "requestBody": {
                     "description": "Endpoint for chaning temp password that has been set for user (employer) by admin",
@@ -793,7 +822,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Endpoint for admin to ban user account",
+                "summary": "Ban a user (admin)",
+                "description": "Admin endpoint. Deactivates the user's account so they can no longer log in, and emails them a ban notice. The account is kept; revokeUserAccess restores it.",
                 "operationId": "banUser",
                 "parameters": [
                     {
@@ -827,7 +857,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Endpoint for admin to revoke ban for banned users",
+                "summary": "Lift a user's ban (admin)",
+                "description": "Admin endpoint. Reactivates the account of a banned user.",
                 "operationId": "revokeUserAccess",
                 "parameters": [
                     {
@@ -861,7 +892,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Endpoint for admin to update information about users",
+                "summary": "Update a user (admin)",
+                "description": "Admin endpoint. Updates another user's account information.",
                 "operationId": "updateUserByAdmin",
                 "requestBody": {
                     "description": "New company information",
@@ -915,7 +947,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Enroll user to the task",
+                "summary": "Enroll a worker in a task",
+                "description": "Assigns the worker to the task and emails them about it. A worker can be in only one task at a time; if they already are, nothing changes and the response says so.",
                 "operationId": "enrollUserToTask",
                 "parameters": [
                     {
@@ -952,7 +985,8 @@
                 "tags": [
                     "Users"
                 ],
-                "description": "Remove user to the task",
+                "summary": "Remove a worker from their task",
+                "description": "Clears the worker's current task assignment.",
                 "operationId": "removeUserFromTask",
                 "parameters": [
                     {
@@ -981,6 +1015,8 @@
                 "tags": [
                     "Companies"
                 ],
+                "summary": "Add a company",
+                "description": "Creates a new company.",
                 "operationId": "addCompany",
                 "requestBody": {
                     "description": "Create new company",
@@ -1027,7 +1063,8 @@
                 "tags": [
                     "Companies"
                 ],
-                "description": "Get all companies and their information",
+                "summary": "List all companies",
+                "description": "Returns every company, including deactivated ones.",
                 "operationId": "getAllCompanies",
                 "responses": {
                     "200": {
@@ -1041,13 +1078,24 @@
                 ]
             }
         },
-        "/api/Companies/getCompanyById": {
+        "/api/Companies/getCompanyById/{company_id}": {
             "get": {
                 "tags": [
                     "Companies"
                 ],
-                "description": "Get company by id",
+                "summary": "Get a company by id",
+                "description": "Not implemented yet: the endpoint reads company_id but currently returns an empty response body.",
                 "operationId": "getCompanyById",
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "An example resource"
@@ -1065,6 +1113,8 @@
                 "tags": [
                     "Companies"
                 ],
+                "summary": "Update a company",
+                "description": "Updates a company's details.",
                 "operationId": "updateCompany",
                 "requestBody": {
                     "description": "Update company information",
@@ -1115,6 +1165,8 @@
                 "tags": [
                     "Companies"
                 ],
+                "summary": "Deactivate a company",
+                "description": "Soft delete: marks the company inactive and keeps its data. restoreCompany brings it back.",
                 "operationId": "deleteCompany",
                 "parameters": [
                     {
@@ -1145,7 +1197,8 @@
                 "tags": [
                     "Companies"
                 ],
-                "description": "Endpoint for admin to restored deleted company",
+                "summary": "Restore a deactivated company (admin)",
+                "description": "Admin endpoint. Reactivates a company that was deactivated with deleteCompany.",
                 "operationId": "restoreCompany",
                 "parameters": [
                     {
@@ -1179,6 +1232,8 @@
                 "tags": [
                     "Rooms"
                 ],
+                "summary": "Add a room",
+                "description": "Creates a room in a company.",
                 "operationId": "addRoom",
                 "requestBody": {
                     "description": "Create new room",
@@ -1225,7 +1280,8 @@
                 "tags": [
                     "Rooms"
                 ],
-                "description": "Get all rooms",
+                "summary": "List all rooms",
+                "description": "Returns every room across all companies.",
                 "operationId": "getAllRooms",
                 "responses": {
                     "200": {
@@ -1244,7 +1300,8 @@
                 "tags": [
                     "Rooms"
                 ],
-                "description": "Get all rooms by company",
+                "summary": "List a company's rooms",
+                "description": "Returns all rooms that belong to the given company.",
                 "operationId": "getAllRoomsByCompanyId",
                 "parameters": [
                     {
@@ -1273,7 +1330,8 @@
                 "tags": [
                     "Rooms"
                 ],
-                "description": "Delete inactive rooms (rooms that have no active inventory event)",
+                "summary": "Delete a room",
+                "description": "Marks the room inactive and permanently deletes all of its tasks, including their scanned items. Workers enrolled in those tasks are unassigned. Use checkRoomForActiveTasks first.",
                 "operationId": "deleteRoom",
                 "parameters": [
                     {
@@ -1307,6 +1365,8 @@
                 "tags": [
                     "Rooms"
                 ],
+                "summary": "Update a room",
+                "description": "Updates a room's details. Returns 404 if the room was not found.",
                 "operationId": "updateRoom",
                 "requestBody": {
                     "description": "Update room information",
@@ -1357,7 +1417,8 @@
                 "tags": [
                     "Rooms"
                 ],
-                "description": "Check if room has active tasks",
+                "summary": "Check a room for active tasks",
+                "description": "Returns doesHaveActiveTasks: true if the room has at least one active task. Use it before deleting a room.",
                 "operationId": "checkRoomForActiveTasks",
                 "parameters": [
                     {
@@ -1386,7 +1447,8 @@
                 "tags": [
                     "Items"
                 ],
-                "description": "Get all items from given room",
+                "summary": "List items in a room",
+                "description": "Returns all items in the given room.",
                 "operationId": "getItemsByRoom",
                 "parameters": [
                     {
@@ -1415,6 +1477,8 @@
                 "tags": [
                     "Items"
                 ],
+                "summary": "Create items, optionally with QR codes",
+                "description": "Creates one or more items in a room. When item_quantity is above 1, names are built from name_pattern plus a random suffix and serial numbers get an index appended. When with_qrcodes is true, a QR code is generated for each item and uploaded to Firebase storage under qrCodes/(room name)/.",
                 "operationId": "createNewItems",
                 "requestBody": {
                     "description": "Create new items or one single item",
@@ -1486,6 +1550,8 @@
                 "tags": [
                     "Items"
                 ],
+                "summary": "Update an item",
+                "description": "Updates an item's details. Returns 404 if the item was not found.",
                 "operationId": "updateItem",
                 "requestBody": {
                     "description": "Update item information",
@@ -1532,7 +1598,8 @@
                 "tags": [
                     "Items"
                 ],
-                "description": "Delete item",
+                "summary": "Delete an item",
+                "description": "Permanently deletes the item and its QR code (database record and Firebase file). Returns 400 if the item does not exist or its room has an active inventory task.",
                 "operationId": "deleteItem",
                 "parameters": [
                     {
@@ -1569,6 +1636,8 @@
                 "tags": [
                     "Items"
                 ],
+                "summary": "Submit a scanned item",
+                "description": "Records an item as scanned within a task, with an optional note and photo. Send multipart form data; an image in the field item_image is uploaded to Firebase storage (reports/). Call checkScannedQRCode first.",
                 "operationId": "scanItem",
                 "requestBody": {
                     "description": "Insert scanned item",
@@ -1627,6 +1696,8 @@
                 "tags": [
                     "QRCodes"
                 ],
+                "summary": "Generate QR codes for items",
+                "description": "Generates a PNG QR code for each given item (encoding room_id, item_id and item_name) and uploads it to Firebase storage under qrCodes/(saveToDir). With forSingleItem true the code is attached to the item right away; otherwise the generated codes are returned.",
                 "operationId": "generateQRCodes",
                 "requestBody": {
                     "description": "Create QR codes, upload them to firebase storage and save info in database <br/> Note that `amount` of desired qr codes and amount of `qrcode_data` needs to be equal<br/><br/>`Note` if `forSingleItem` is set to true, that means that user wants to generate qr code for one item that has no qr code",
@@ -1710,6 +1781,8 @@
                 "tags": [
                     "QRCodes"
                 ],
+                "summary": "Check whether a scan is allowed",
+                "description": "Validates a QR scan before the item form is shown: the worker must be enrolled in the given task, the room must be active, the task must not be finished and the item must not already be scanned in it. Returns 200 if the scan is allowed, otherwise 403 (401 for an inactive room) with the reason.",
                 "operationId": "checkScannedQRCode",
                 "requestBody": {
                     "description": "Check scanned qr code brefore saving scanned item",
@@ -1760,7 +1833,8 @@
                 "tags": [
                     "Teams"
                 ],
-                "description": "Get all active workers in current company",
+                "summary": "List active workers in a company",
+                "description": "Returns the company's active accounts with the worker role, with contact details and profile picture. Use it to pick team members.",
                 "operationId": "getActiveWorkersInCompany",
                 "parameters": [
                     {
@@ -1789,7 +1863,8 @@
                 "tags": [
                     "Teams"
                 ],
-                "description": "Get all teams",
+                "summary": "List a company's teams",
+                "description": "Returns all teams in the given company.",
                 "operationId": "getAllTeams",
                 "parameters": [
                     {
@@ -1818,7 +1893,8 @@
                 "tags": [
                     "Teams"
                 ],
-                "description": "Get team members for single team",
+                "summary": "List a team's members",
+                "description": "Returns the members of the given team.",
                 "operationId": "getTeamMembers",
                 "parameters": [
                     {
@@ -1847,6 +1923,8 @@
                 "tags": [
                     "Teams"
                 ],
+                "summary": "Create a team",
+                "description": "Creates a team in a company and adds the given workers to it. Fails if a team with the same name already exists; workers already in the team are skipped.",
                 "operationId": "createNewTeam",
                 "requestBody": {
                     "description": "Create new team for company",
@@ -1905,6 +1983,8 @@
                 "tags": [
                     "Teams"
                 ],
+                "summary": "Add members to a team",
+                "description": "Adds workers to an existing team. A team can have at most 5 members; returns 400 if the request would exceed that.",
                 "operationId": "addTeamMembers",
                 "requestBody": {
                     "description": "Add new workers to exsisting team",
@@ -1955,7 +2035,8 @@
                 "tags": [
                     "Teams"
                 ],
-                "description": "Remove team meber from team",
+                "summary": "Remove a member from a team",
+                "description": "Removes one member from the team. Returns 404 if the member was not found.",
                 "operationId": "removeTeamMemberFromTeam",
                 "parameters": [
                     {
@@ -1997,7 +2078,8 @@
                 "tags": [
                     "Teams"
                 ],
-                "description": "Delete entire team",
+                "summary": "Delete a team",
+                "description": "Permanently deletes the team and its member list. Returns 401 if the team has active tasks and 404 if it was not found.",
                 "operationId": "deleteTeam",
                 "parameters": [
                     {
@@ -2030,6 +2112,8 @@
                 "tags": [
                     "Tasks"
                 ],
+                "summary": "Create a task",
+                "description": "Schedules an inventory task for a team in a room and emails every team member. The room must contain items, and the team cannot already have a task at the same start time. Creating the task marks the room active.",
                 "operationId": "addTask",
                 "requestBody": {
                     "description": "Create new task",
@@ -2084,7 +2168,8 @@
                 "tags": [
                     "Tasks"
                 ],
-                "description": "Get all tasks in company",
+                "summary": "List a company's tasks",
+                "description": "Returns all tasks in the given company.",
                 "operationId": "getAllTasksByCompany",
                 "parameters": [
                     {
@@ -2113,7 +2198,8 @@
                 "tags": [
                     "Tasks"
                 ],
-                "description": "Get all tasks in room",
+                "summary": "Get a task's progress",
+                "description": "Returns the task's progress: total items in its room, items scanned so far, completion percentage, start date and the list of scanned items.",
                 "operationId": "taskCurrentStatus",
                 "parameters": [
                     {
@@ -2142,6 +2228,8 @@
                 "tags": [
                     "Tasks"
                 ],
+                "summary": "End a task",
+                "description": "Saves the employer's closing summary for the task and emails it to every team member.",
                 "operationId": "endTask",
                 "requestBody": {
                     "description": "End current task",
@@ -2191,7 +2279,8 @@
                 "tags": [
                     "Tasks"
                 ],
-                "description": "Get all tasks in company",
+                "summary": "List a worker's active tasks",
+                "description": "Returns the active tasks of every team the worker belongs to.",
                 "operationId": "getAllTasksForWorker",
                 "parameters": [
                     {
@@ -2220,6 +2309,8 @@
                 "tags": [
                     "Tasks"
                 ],
+                "summary": "Archive an ended task",
+                "description": "Copies the task's scanned items, with room, team and worker details, into the archive. Returns 404 if the task was not found or is already archived.",
                 "operationId": "archiveTask",
                 "requestBody": {
                     "description": "Archive tasks that are over",
@@ -2269,7 +2360,8 @@
                 "tags": [
                     "Tasks"
                 ],
-                "description": "Get archived task for single user",
+                "summary": "List archived tasks for a user",
+                "description": "Returns archive records based on role: worker gets the items they scanned, employer gets the tasks they archived, admin gets the whole archive. Any other role gets 401.",
                 "operationId": "getArchivedTasksByUser",
                 "parameters": [
                     {
@@ -2306,7 +2398,8 @@
                 "tags": [
                     "Tasks"
                 ],
-                "description": "Notify users about upcoming tasks",
+                "summary": "Email reminders for upcoming tasks",
+                "description": "Public, meant to be called by a scheduler (cron). Emails a reminder to every member of each team whose task starts in the next 30 minutes (Europe/Belgrade time). Returns null when no task is coming up.",
                 "operationId": "notifyUsersAboutUpcomingTask",
                 "responses": {
                     "200": {
@@ -2325,6 +2418,8 @@
                 "tags": [
                     "Tasks"
                 ],
+                "summary": "Get a task report as PDF",
+                "description": "Public. Renders the task's progress and scanned items, with the company's details, into a PDF and streams it inline to the browser.",
                 "operationId": "generateTaskReport",
                 "parameters": [
                     {
@@ -2364,6 +2459,8 @@
                 "tags": [
                     "Admins"
                 ],
+                "summary": "Log in as an admin",
+                "description": "Public. Checks the admin username and password and returns a JWT with the admin role. Returns 401 for invalid credentials.",
                 "operationId": "loginAdmin",
                 "requestBody": {
                     "description": "Authenticate admin",
