@@ -1,0 +1,12 @@
+.git
+.idea
+.vscode
+vendor
+build
+public/tmp
+.phpunit.result.cache
+
+# secrets — mounted at runtime, never baked into the image
+.env
+firebase.json
+bin/build-vars.sh

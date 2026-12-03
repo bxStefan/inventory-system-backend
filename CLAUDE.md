@@ -15,6 +15,16 @@ vendor/bin/phpunit                   # run all tests (config: phpunit.xml, suite
 vendor/bin/phpunit --filter testName tests/Unit/TokenUtilityTest.php   # run a single test
 ```
 
+Docker alternative (`compose.yaml`: nginx → php-fpm 8.2 → MariaDB 11.4, repo bind-mounted at `/var/www/html`):
+
+```bash
+docker compose run --rm php composer install   # vendor/ is hidden by the bind mount, so install inside the container
+docker compose up -d --build                   # API on localhost:8000, MariaDB on localhost:${DB_HOST_PORT:-3306}
+docker compose exec php vendor/bin/phpunit
+```
+
+In Docker, nginx (`docker/nginx/default.conf`) replaces the `.htaccess` rewrites. Compose interpolates the MariaDB credentials from the same `.env` `DB_*` vars the app reads, so `.env` needs `DB_HOST=mariadb`, `DB_DRIVER=mysql`, a non-root `DB_USER`, and `LOCAL_STORAGE_URL=/var/www/html/public/` (services write uploads to `public/tmp/` relative to FPM's cwd). PHP-FPM doesn't pass container env vars to PHP (`clear_env`), so config comes only from the `.env` file. There's no schema in the repo: `.sql` files placed in `docker/mariadb/init/` are imported on first start of an empty volume.
+
 There is no lint/static-analysis tooling configured (no phpcs/phpstan in composer.json).
 
 Environment config is a `.env` file at the repo root (copy from `.env.example`) plus a `firebase.json` service-account file (gitignored) required by `Utilities\FirebaseUtility`. Key vars: `DB_*` (PDO/MySQL), `EMAIL_*` (SMTP via PHPMailer), `JWT_SECRET`, `MAIN_URL_BE`/`MAIN_URL_FE` (also used for CORS), `IS_DEV` (toggles verbose error responses), `BUCKET_URL`/`PROJECT_ID`/`LOCAL_STORAGE_URL` (Firebase).

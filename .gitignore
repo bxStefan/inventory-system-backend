@@ -17,3 +17,6 @@
 /public/tmp
 TODO
 
+
+# local database dumps (contain real user data)
+/docker/mariadb/init/*.sql

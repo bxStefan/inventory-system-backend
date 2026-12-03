@@ -19,6 +19,7 @@ Web API backend for a warehouse/inventory management system. It manages companie
 - [Installation](#installation)
 - [Environment Variables](#environment-variables)
 - [Run Locally](#run-locally)
+- [Run with Docker](#run-with-docker)
 - [Running Tests](#running-tests)
 - [API Reference](#api-reference)
 - [Deployment](#deployment)
@@ -135,6 +136,37 @@ Start the server
 ```
 
 > `index.php` uses paths relative to the `public/` directory, so it must be the working directory when the server starts.
+
+## Run with Docker
+
+The `compose.yaml` stack runs nginx → PHP 8.2-FPM → MariaDB 11.4, with the repo bind-mounted into the PHP container for live editing.
+
+Copy `.env.example` to `.env` (and add `firebase.json`), then set the DB values for the compose network:
+
+```dotenv
+DB_DRIVER=mysql
+DB_HOST=mariadb
+DB_CHARSET=utf8mb4
+DB_USER=inventory        # any user except root — MariaDB creates it on first start
+LOCAL_STORAGE_URL=/var/www/html/public/
+```
+
+Install dependencies inside the container (so they resolve against PHP 8.2), then start the stack
+
+```bash
+  docker compose run --rm php composer install
+  docker compose up -d --build
+```
+
+The API is served at `http://localhost:8000`, and MariaDB is reachable from the host on port `3306` with the `DB_USER`/`DB_PASSWORD` credentials. If something on your machine already uses `3306` (e.g. a local MySQL), set `DB_HOST_PORT` in `.env` to another port such as `3307`.
+
+> The repo doesn't ship a database schema. Put a `.sql` dump in `docker/mariadb/init/` before the first `docker compose up` and MariaDB will import it. It only runs on an empty data volume, so use `docker compose down -v` to re-import.
+
+Run tests in the container
+
+```bash
+  docker compose exec php vendor/bin/phpunit
+```
 
 ## Running Tests
 
