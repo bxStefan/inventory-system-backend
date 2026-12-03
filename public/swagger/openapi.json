@@ -15,7 +15,7 @@
     },
     "servers": [
         {
-            "url": "http://www.insystem-api.localhost/",
+            "url": "http://localhost:8000",
             "description": "Apache"
         }
     ],
@@ -2160,6 +2160,10 @@
                                     "status": {
                                         "type": "boolean",
                                         "example": true
+                                    },
+                                    "employer": {
+                                        "type": "string",
+                                        "example": "string"
                                     }
                                 },
                                 "type": "object"
@@ -2316,79 +2320,30 @@
                 ]
             }
         },
-        "/api/Tasks/generateTaskReport": {
-            "post": {
+        "/api/Tasks/generateTaskReport/{task_id}/{company_id}": {
+            "get": {
                 "tags": [
                     "Tasks"
                 ],
                 "operationId": "generateTaskReport",
-                "requestBody": {
-                    "description": "Generate a report for a task",
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "company_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "total_items": {
-                                        "type": "integer",
-                                        "example": 10
-                                    },
-                                    "currently_scanned": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "completed": {
-                                        "type": "string",
-                                        "example": "10%"
-                                    },
-                                    "start_date": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "example": "2024-09-08 17:32:28"
-                                    },
-                                    "scanned_items": {
-                                        "type": "array",
-                                        "items": {
-                                            "properties": {
-                                                "item_name": {
-                                                    "type": "string",
-                                                    "example": "string"
-                                                },
-                                                "serial_no": {
-                                                    "type": "string",
-                                                    "example": "string"
-                                                },
-                                                "country_of_origin": {
-                                                    "type": "string",
-                                                    "example": "string"
-                                                },
-                                                "date_scanned": {
-                                                    "type": "string",
-                                                    "format": "date-time",
-                                                    "example": "2024-09-08 17:59:50"
-                                                },
-                                                "additional_note": {
-                                                    "type": "string",
-                                                    "example": "string"
-                                                },
-                                                "additional_picture": {
-                                                    "type": "string",
-                                                    "format": "uri",
-                                                    "example": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    }
-                                },
-                                "type": "object"
-                            }
+                "parameters": [
+                    {
+                        "name": "task_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "company_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
                         }
                     }
-                },
+                ],
                 "responses": {
                     "200": {
                         "description": "Success"
