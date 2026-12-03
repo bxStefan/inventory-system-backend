@@ -20,7 +20,7 @@
         }
     ],
     "paths": {
-        "/api/FirebaseStorage/getFileByName/{dir}/{fileName}": {
+        "/api/files/{dir}/{file_name}": {
             "get": {
                 "tags": [
                     "FirebaseStorage"
@@ -38,7 +38,7 @@
                         }
                     },
                     {
-                        "name": "fileName",
+                        "name": "file_name",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -56,9 +56,45 @@
                         "bearerAuth": []
                     }
                 ]
+            },
+            "delete": {
+                "tags": [
+                    "FirebaseStorage"
+                ],
+                "summary": "Delete a file from storage",
+                "description": "Deletes a file from the Firebase storage bucket. Returns 400 if the file does not exist. The file's database record is not removed. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
+                "operationId": "deleteFile",
+                "parameters": [
+                    {
+                        "name": "dir",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "file_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
             }
         },
-        "/api/FirebaseStorage/getAllFilesByDir/{dir}": {
+        "/api/files/{dir}": {
             "get": {
                 "tags": [
                     "FirebaseStorage"
@@ -89,7 +125,7 @@
                 ]
             }
         },
-        "/api/FirebaseStorage/uploadFile": {
+        "/api/files": {
             "post": {
                 "tags": [
                     "FirebaseStorage"
@@ -151,14 +187,14 @@
                 ]
             }
         },
-        "/api/FirebaseStorage/deleteFile/{dir}/{fileName}": {
-            "delete": {
+        "/api/files/{dir}/{file_name}/download/{destination_dir}": {
+            "post": {
                 "tags": [
                     "FirebaseStorage"
                 ],
-                "summary": "Delete a file from storage",
-                "description": "Deletes a file from the Firebase storage bucket. Returns 400 if the file does not exist. The file's database record is not removed. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
-                "operationId": "deleteFile",
+                "summary": "Download a stored file to the server",
+                "description": "Copies a file from the Firebase storage bucket to a directory on the API server's own disk. The file is not sent back to the caller. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
+                "operationId": "downloadFile",
                 "parameters": [
                     {
                         "name": "dir",
@@ -169,37 +205,7 @@
                         }
                     },
                     {
-                        "name": "fileName",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Success"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/FirebaseStorage/downloadFile/{remoteDir}/{fileName}/{destinationDir}": {
-            "get": {
-                "tags": [
-                    "FirebaseStorage"
-                ],
-                "summary": "Download a stored file to the server",
-                "description": "Copies a file from the Firebase storage bucket to a directory on the API server's own disk. The file is not sent back to the caller. Separate subdirectories with a dash instead of a slash, e.g. qrCodes-RoomName for qrCodes/RoomName.",
-                "operationId": "downloadFile",
-                "parameters": [
-                    {
-                        "name": "remoteDir",
+                        "name": "file_name",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -207,15 +213,7 @@
                         }
                     },
                     {
-                        "name": "fileName",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "destinationDir",
+                        "name": "destination_dir",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -235,7 +233,7 @@
                 ]
             }
         },
-        "/api/Logs/logAccess": {
+        "/api/logs/access": {
             "post": {
                 "tags": [
                     "Logs"
@@ -275,7 +273,7 @@
                 ]
             }
         },
-        "/api/Logs/getAllLogs": {
+        "/api/logs": {
             "get": {
                 "tags": [
                     "Logs"
@@ -295,7 +293,25 @@
                 ]
             }
         },
-        "/api/Users/createUser": {
+        "/api/users": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "List all users (admin)",
+                "description": "Admin endpoint. Returns every user with their company and account status.",
+                "operationId": "getAllUsers",
+                "responses": {
+                    "200": {
+                        "description": "An example resource"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "post": {
                 "tags": [
                     "Users"
@@ -343,27 +359,7 @@
                 ]
             }
         },
-        "/api/Users/getAllUsers": {
-            "get": {
-                "tags": [
-                    "Users"
-                ],
-                "summary": "List all users (admin)",
-                "description": "Admin endpoint. Returns every user with their company and account status.",
-                "operationId": "getAllUsers",
-                "responses": {
-                    "200": {
-                        "description": "An example resource"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/Users/getUserInfo/{worker_id}": {
+        "/api/users/{worker_id}": {
             "get": {
                 "tags": [
                     "Users"
@@ -391,9 +387,73 @@
                         "bearerAuth": []
                     }
                 ]
+            },
+            "put": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Update a user (admin)",
+                "description": "Admin endpoint. Updates another user's account information.",
+                "operationId": "updateUserByAdmin",
+                "parameters": [
+                    {
+                        "name": "worker_id",
+                        "in": "path",
+                        "description": "Takes precedence over worker_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "description": "New company information",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "company_id": {
+                                        "type": "integer",
+                                        "example": 0
+                                    },
+                                    "worker_id": {
+                                        "type": "integer",
+                                        "example": 0
+                                    },
+                                    "worker_fname": {
+                                        "type": "string",
+                                        "example": "Name"
+                                    },
+                                    "worker_lname": {
+                                        "type": "string",
+                                        "example": "Last"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "example": "role"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "404": {
+                        "description": "User not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
             }
         },
-        "/api/Users/registerUser": {
+        "/api/auth/register": {
             "post": {
                 "tags": [
                     "Users"
@@ -445,7 +505,7 @@
                 ]
             }
         },
-        "/api/Users/loginUser": {
+        "/api/auth/login": {
             "post": {
                 "tags": [
                     "Users"
@@ -491,7 +551,7 @@
                 ]
             }
         },
-        "/api/Users/sendPasswordResetEmail": {
+        "/api/auth/forgot-password": {
             "post": {
                 "tags": [
                     "Users"
@@ -530,7 +590,7 @@
                 ]
             }
         },
-        "/api/Users/activateUserAccount/{token}": {
+        "/api/auth/activate/{token}": {
             "get": {
                 "tags": [
                     "Users"
@@ -560,7 +620,7 @@
                 ]
             }
         },
-        "/api/Users/updateUser": {
+        "/api/users/{worker_id}/profile": {
             "put": {
                 "tags": [
                     "Users"
@@ -568,6 +628,17 @@
                 "summary": "Update own profile",
                 "description": "Updates the logged-in user's personal data and returns the updated user.",
                 "operationId": "updateUser",
+                "parameters": [
+                    {
+                        "name": "worker_id",
+                        "in": "path",
+                        "description": "Takes precedence over worker_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "description": "Update user informations",
                     "content": {
@@ -604,7 +675,7 @@
                 ]
             }
         },
-        "/api/Users/uploadUserPicture/{worker_id}": {
+        "/api/users/{worker_id}/pictures": {
             "post": {
                 "tags": [
                     "Users"
@@ -651,7 +722,7 @@
                 ]
             }
         },
-        "/api/Users/deleteUserPicture/{worker_id}/{userPicture}": {
+        "/api/users/{worker_id}/pictures/{picture_name}": {
             "delete": {
                 "tags": [
                     "Users"
@@ -669,7 +740,7 @@
                         }
                     },
                     {
-                        "name": "userPicture",
+                        "name": "picture_name",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -689,7 +760,7 @@
                 ]
             }
         },
-        "/api/Users/resetPassword": {
+        "/api/auth/reset-password": {
             "post": {
                 "tags": [
                     "Users"
@@ -729,14 +800,25 @@
                 ]
             }
         },
-        "/api/Users/setNewPassword": {
-            "post": {
+        "/api/users/{worker_id}/password": {
+            "put": {
                 "tags": [
                     "Users"
                 ],
                 "summary": "Change password",
                 "description": "Changes the user's password after checking the current one. Returns 401 if the current password is wrong and 404 if the user does not exist.",
                 "operationId": "setNewPassword",
+                "parameters": [
+                    {
+                        "name": "worker_id",
+                        "in": "path",
+                        "description": "Takes precedence over worker_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "description": "This endpoint servers as a option for loged user to reset password",
                     "content": {
@@ -773,7 +855,7 @@
                 ]
             }
         },
-        "/api/Users/changeTempPassword": {
+        "/api/auth/temp-password": {
             "put": {
                 "tags": [
                     "Users"
@@ -817,8 +899,8 @@
                 ]
             }
         },
-        "/api/Users/banUser/{worker_id}": {
-            "delete": {
+        "/api/users/{worker_id}/ban": {
+            "post": {
                 "tags": [
                     "Users"
                 ],
@@ -852,8 +934,8 @@
                 ]
             }
         },
-        "/api/Users/revokeUserAccess/{worker_id}": {
-            "put": {
+        "/api/users/{worker_id}/unban": {
+            "post": {
                 "tags": [
                     "Users"
                 ],
@@ -887,63 +969,8 @@
                 ]
             }
         },
-        "/api/Users/updateUserByAdmin": {
+        "/api/users/{worker_id}/current-task/{task_id}": {
             "put": {
-                "tags": [
-                    "Users"
-                ],
-                "summary": "Update a user (admin)",
-                "description": "Admin endpoint. Updates another user's account information.",
-                "operationId": "updateUserByAdmin",
-                "requestBody": {
-                    "description": "New company information",
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "company_id": {
-                                        "type": "integer",
-                                        "example": 0
-                                    },
-                                    "worker_id": {
-                                        "type": "integer",
-                                        "example": 0
-                                    },
-                                    "worker_fname": {
-                                        "type": "string",
-                                        "example": "Name"
-                                    },
-                                    "worker_lname": {
-                                        "type": "string",
-                                        "example": "Last"
-                                    },
-                                    "role": {
-                                        "type": "string",
-                                        "example": "role"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Success"
-                    },
-                    "404": {
-                        "description": "User not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/Users/enrollUserToTask/{worker_id}/{task_id}": {
-            "get": {
                 "tags": [
                     "Users"
                 ],
@@ -980,8 +1007,8 @@
                 ]
             }
         },
-        "/api/Users/removeUserFromTask/{worker_id}": {
-            "get": {
+        "/api/users/{worker_id}/current-task": {
+            "delete": {
                 "tags": [
                     "Users"
                 ],
@@ -1010,7 +1037,25 @@
                 ]
             }
         },
-        "/api/Companies/addCompany": {
+        "/api/companies": {
+            "get": {
+                "tags": [
+                    "Companies"
+                ],
+                "summary": "List all companies",
+                "description": "Returns every company, including deactivated ones.",
+                "operationId": "getAllCompanies",
+                "responses": {
+                    "200": {
+                        "description": "An example resource"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "post": {
                 "tags": [
                     "Companies"
@@ -1058,27 +1103,7 @@
                 ]
             }
         },
-        "/api/Companies/getAllCompanies": {
-            "get": {
-                "tags": [
-                    "Companies"
-                ],
-                "summary": "List all companies",
-                "description": "Returns every company, including deactivated ones.",
-                "operationId": "getAllCompanies",
-                "responses": {
-                    "200": {
-                        "description": "An example resource"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/Companies/getCompanyById/{company_id}": {
+        "/api/companies/{company_id}": {
             "get": {
                 "tags": [
                     "Companies"
@@ -1106,9 +1131,7 @@
                         "bearerAuth": []
                     }
                 ]
-            }
-        },
-        "/api/Companies/updateCompany": {
+            },
             "put": {
                 "tags": [
                     "Companies"
@@ -1116,6 +1139,17 @@
                 "summary": "Update a company",
                 "description": "Updates a company's details.",
                 "operationId": "updateCompany",
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "path",
+                        "description": "Takes precedence over company_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "description": "Update company information",
                     "content": {
@@ -1158,9 +1192,7 @@
                         "bearerAuth": []
                     }
                 ]
-            }
-        },
-        "/api/Companies/deleteCompany/{company_id}": {
+            },
             "delete": {
                 "tags": [
                     "Companies"
@@ -1192,8 +1224,8 @@
                 ]
             }
         },
-        "/api/Companies/restoreCompany/{company_id}": {
-            "put": {
+        "/api/companies/{company_id}/restore": {
+            "post": {
                 "tags": [
                     "Companies"
                 ],
@@ -1227,7 +1259,25 @@
                 ]
             }
         },
-        "/api/Rooms/addRoom": {
+        "/api/rooms": {
+            "get": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "List all rooms",
+                "description": "Returns every room across all companies.",
+                "operationId": "getAllRooms",
+                "responses": {
+                    "200": {
+                        "description": "An example resource"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "post": {
                 "tags": [
                     "Rooms"
@@ -1275,27 +1325,7 @@
                 ]
             }
         },
-        "/api/Rooms/getAllRooms": {
-            "get": {
-                "tags": [
-                    "Rooms"
-                ],
-                "summary": "List all rooms",
-                "description": "Returns every room across all companies.",
-                "operationId": "getAllRooms",
-                "responses": {
-                    "200": {
-                        "description": "An example resource"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/Rooms/getAllRoomsByCompanyId/{company_id}": {
+        "/api/companies/{company_id}/rooms": {
             "get": {
                 "tags": [
                     "Rooms"
@@ -1325,42 +1355,7 @@
                 ]
             }
         },
-        "/api/Rooms/deleteRoom/{room_id}": {
-            "delete": {
-                "tags": [
-                    "Rooms"
-                ],
-                "summary": "Delete a room",
-                "description": "Marks the room inactive and permanently deletes all of its tasks, including their scanned items. Workers enrolled in those tasks are unassigned. Use checkRoomForActiveTasks first.",
-                "operationId": "deleteRoom",
-                "parameters": [
-                    {
-                        "name": "room_id",
-                        "in": "path",
-                        "description": "ID of room to be deleted",
-                        "required": true,
-                        "schema": {
-                            "type": "integer",
-                            "format": "int64"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Success"
-                    },
-                    "404": {
-                        "description": "Room not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/Rooms/updateRoom": {
+        "/api/rooms/{room_id}": {
             "put": {
                 "tags": [
                     "Rooms"
@@ -1368,6 +1363,17 @@
                 "summary": "Update a room",
                 "description": "Updates a room's details. Returns 404 if the room was not found.",
                 "operationId": "updateRoom",
+                "parameters": [
+                    {
+                        "name": "room_id",
+                        "in": "path",
+                        "description": "Takes precedence over room_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "description": "Update room information",
                     "content": {
@@ -1410,9 +1416,42 @@
                         "bearerAuth": []
                     }
                 ]
+            },
+            "delete": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Delete a room",
+                "description": "Marks the room inactive and permanently deletes all of its tasks, including their scanned items. Workers enrolled in those tasks are unassigned. Use checkRoomForActiveTasks first.",
+                "operationId": "deleteRoom",
+                "parameters": [
+                    {
+                        "name": "room_id",
+                        "in": "path",
+                        "description": "ID of room to be deleted",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "404": {
+                        "description": "Room not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
             }
         },
-        "/api/Rooms/checkRoomForActiveTasks/{room_id}": {
+        "/api/rooms/{room_id}/has-active-tasks": {
             "get": {
                 "tags": [
                     "Rooms"
@@ -1442,7 +1481,7 @@
                 ]
             }
         },
-        "/api/Items/getItemsByRoom/{room_id}": {
+        "/api/rooms/{room_id}/items": {
             "get": {
                 "tags": [
                     "Items"
@@ -1472,7 +1511,7 @@
                 ]
             }
         },
-        "/api/Items/createNewItems": {
+        "/api/items": {
             "post": {
                 "tags": [
                     "Items"
@@ -1545,7 +1584,7 @@
                 ]
             }
         },
-        "/api/Items/updateItem": {
+        "/api/items/{item_id}": {
             "put": {
                 "tags": [
                     "Items"
@@ -1553,6 +1592,17 @@
                 "summary": "Update an item",
                 "description": "Updates an item's details. Returns 404 if the item was not found.",
                 "operationId": "updateItem",
+                "parameters": [
+                    {
+                        "name": "item_id",
+                        "in": "path",
+                        "description": "Takes precedence over item_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "description": "Update item information",
                     "content": {
@@ -1591,9 +1641,7 @@
                         "bearerAuth": []
                     }
                 ]
-            }
-        },
-        "/api/Items/deleteItem/{item_id}": {
+            },
             "delete": {
                 "tags": [
                     "Items"
@@ -1631,7 +1679,7 @@
                 ]
             }
         },
-        "/api/Items/scanItem": {
+        "/api/items/{item_id}/scan": {
             "post": {
                 "tags": [
                     "Items"
@@ -1639,6 +1687,17 @@
                 "summary": "Submit a scanned item",
                 "description": "Records an item as scanned within a task, with an optional note and photo. Send multipart form data; an image in the field item_image is uploaded to Firebase storage (reports/). Call checkScannedQRCode first.",
                 "operationId": "scanItem",
+                "parameters": [
+                    {
+                        "name": "item_id",
+                        "in": "path",
+                        "description": "Takes precedence over item_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "description": "Insert scanned item",
                     "content": {
@@ -1691,7 +1750,7 @@
                 ]
             }
         },
-        "/api/QRCodes/generateQRCodes": {
+        "/api/qr-codes": {
             "post": {
                 "tags": [
                     "QRCodes"
@@ -1776,43 +1835,48 @@
                 ]
             }
         },
-        "/api/QRCodes/checkScannedQRCode": {
-            "post": {
+        "/api/qr-codes/scan-check": {
+            "get": {
                 "tags": [
                     "QRCodes"
                 ],
                 "summary": "Check whether a scan is allowed",
                 "description": "Validates a QR scan before the item form is shown: the worker must be enrolled in the given task, the room must be active, the task must not be finished and the item must not already be scanned in it. Returns 200 if the scan is allowed, otherwise 403 (401 for an inactive room) with the reason.",
                 "operationId": "checkScannedQRCode",
-                "requestBody": {
-                    "description": "Check scanned qr code brefore saving scanned item",
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "worker_id": {
-                                        "type": "integer",
-                                        "example": 0
-                                    },
-                                    "room_id": {
-                                        "type": "integer",
-                                        "example": 0
-                                    },
-                                    "task_id": {
-                                        "type": "integer",
-                                        "example": 0
-                                    },
-                                    "item_id": {
-                                        "type": "integer",
-                                        "example": 0
-                                    }
-                                },
-                                "type": "object"
-                            }
+                "parameters": [
+                    {
+                        "name": "worker_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "room_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "task_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "item_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
                         }
                     }
-                },
+                ],
                 "responses": {
                     "200": {
                         "description": "Success"
@@ -1828,7 +1892,7 @@
                 ]
             }
         },
-        "/api/Teams/getActiveWorkersInCompany/{company_id}": {
+        "/api/companies/{company_id}/active-workers": {
             "get": {
                 "tags": [
                     "Teams"
@@ -1858,7 +1922,7 @@
                 ]
             }
         },
-        "/api/Teams/getAllTeamsInCompany/{company_id}": {
+        "/api/companies/{company_id}/teams": {
             "get": {
                 "tags": [
                     "Teams"
@@ -1888,7 +1952,7 @@
                 ]
             }
         },
-        "/api/Teams/getTeamMembers/{team_id}": {
+        "/api/teams/{team_id}/members": {
             "get": {
                 "tags": [
                     "Teams"
@@ -1916,9 +1980,70 @@
                         "bearerAuth": []
                     }
                 ]
+            },
+            "post": {
+                "tags": [
+                    "Teams"
+                ],
+                "summary": "Add members to a team",
+                "description": "Adds workers to an existing team. A team can have at most 5 members; returns 400 if the request would exceed that.",
+                "operationId": "addTeamMembers",
+                "parameters": [
+                    {
+                        "name": "team_id",
+                        "in": "path",
+                        "description": "Takes precedence over team_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "description": "Add new workers to exsisting team",
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "team_id": {
+                                        "type": "integer",
+                                        "example": 0
+                                    },
+                                    "workers_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer",
+                                            "example": 0
+                                        },
+                                        "example": [
+                                            0,
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    },
+                    "500": {
+                        "description": "Error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
             }
         },
-        "/api/Teams/createNewTeam": {
+        "/api/teams": {
             "post": {
                 "tags": [
                     "Teams"
@@ -1978,59 +2103,7 @@
                 ]
             }
         },
-        "/api/Teams/addTeamMembers": {
-            "post": {
-                "tags": [
-                    "Teams"
-                ],
-                "summary": "Add members to a team",
-                "description": "Adds workers to an existing team. A team can have at most 5 members; returns 400 if the request would exceed that.",
-                "operationId": "addTeamMembers",
-                "requestBody": {
-                    "description": "Add new workers to exsisting team",
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "team_id": {
-                                        "type": "integer",
-                                        "example": 0
-                                    },
-                                    "workers_ids": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer",
-                                            "example": 0
-                                        },
-                                        "example": [
-                                            0,
-                                            1,
-                                            2
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Success"
-                    },
-                    "500": {
-                        "description": "Error"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/Teams/removeTeamMemberFromTeam/{team_id}/{team_member_id}": {
+        "/api/teams/{team_id}/members/{team_member_id}": {
             "delete": {
                 "tags": [
                     "Teams"
@@ -2073,7 +2146,7 @@
                 ]
             }
         },
-        "/api/Teams/deleteTeam/{team_id}": {
+        "/api/teams/{team_id}": {
             "delete": {
                 "tags": [
                     "Teams"
@@ -2107,7 +2180,7 @@
                 ]
             }
         },
-        "/api/Tasks/addTask": {
+        "/api/tasks": {
             "post": {
                 "tags": [
                     "Tasks"
@@ -2163,7 +2236,7 @@
                 ]
             }
         },
-        "/api/Tasks/getAllTasksByCompany/{company_id}": {
+        "/api/companies/{company_id}/tasks": {
             "get": {
                 "tags": [
                     "Tasks"
@@ -2193,7 +2266,7 @@
                 ]
             }
         },
-        "/api/Tasks/taskCurrentStatus/{task_id}": {
+        "/api/tasks/{task_id}/status": {
             "get": {
                 "tags": [
                     "Tasks"
@@ -2223,7 +2296,7 @@
                 ]
             }
         },
-        "/api/Tasks/endTask": {
+        "/api/tasks/{task_id}/end": {
             "post": {
                 "tags": [
                     "Tasks"
@@ -2231,6 +2304,17 @@
                 "summary": "End a task",
                 "description": "Saves the employer's closing summary for the task and emails it to every team member.",
                 "operationId": "endTask",
+                "parameters": [
+                    {
+                        "name": "task_id",
+                        "in": "path",
+                        "description": "Takes precedence over task_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "description": "End current task",
                     "content": {
@@ -2274,7 +2358,7 @@
                 ]
             }
         },
-        "/api/Tasks/getAllTasksForWorker/{worker_id}": {
+        "/api/users/{worker_id}/tasks": {
             "get": {
                 "tags": [
                     "Tasks"
@@ -2304,7 +2388,7 @@
                 ]
             }
         },
-        "/api/Tasks/archiveTask": {
+        "/api/tasks/{task_id}/archive": {
             "post": {
                 "tags": [
                     "Tasks"
@@ -2312,6 +2396,17 @@
                 "summary": "Archive an ended task",
                 "description": "Copies the task's scanned items, with room, team and worker details, into the archive. Returns 404 if the task was not found or is already archived.",
                 "operationId": "archiveTask",
+                "parameters": [
+                    {
+                        "name": "task_id",
+                        "in": "path",
+                        "description": "Takes precedence over task_id in the request body, which can be left out.",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "description": "Archive tasks that are over",
                     "content": {
@@ -2355,7 +2450,7 @@
                 ]
             }
         },
-        "/api/Tasks/getArchivedTasksByUser/{worker_id}/{role}": {
+        "/api/users/{worker_id}/archived-tasks": {
             "get": {
                 "tags": [
                     "Tasks"
@@ -2374,10 +2469,15 @@
                     },
                     {
                         "name": "role",
-                        "in": "path",
+                        "in": "query",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "worker",
+                                "employer",
+                                "admin"
+                            ]
                         }
                     }
                 ],
@@ -2393,8 +2493,8 @@
                 ]
             }
         },
-        "/api/Tasks/notifyUsersAboutUpcomingTask": {
-            "get": {
+        "/api/tasks/reminders": {
+            "post": {
                 "tags": [
                     "Tasks"
                 ],
@@ -2413,7 +2513,7 @@
                 ]
             }
         },
-        "/api/Tasks/generateTaskReport/{task_id}/{company_id}": {
+        "/api/tasks/{task_id}/report": {
             "get": {
                 "tags": [
                     "Tasks"
@@ -2432,7 +2532,7 @@
                     },
                     {
                         "name": "company_id",
-                        "in": "path",
+                        "in": "query",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -2454,7 +2554,7 @@
                 ]
             }
         },
-        "/api/Admins/loginAdmin": {
+        "/api/auth/admin/login": {
             "post": {
                 "tags": [
                     "Admins"
