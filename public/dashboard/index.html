@@ -25,20 +25,20 @@
 		.brand b { display: block; font-size: 15px; }
 		.brand small { display: block; color: var(--mute); font-size: 12px; }
 
-		nav { flex: 1; padding: 0 12px; overflow-y: auto; }
-		.nav-label { padding: 16px 12px 8px; color: var(--mute); font-size: 12px; }
+		nav { display: grid; align-content: start; gap: 2px; flex: 1; padding: 0 12px; overflow-y: auto; }
+		.nav-label { padding: 18px 10px 6px; color: var(--mute); font-size: 12px; }
 		.nav-item {
 			display: flex;
 			align-items: center;
-			gap: 12px;
+			gap: 10px;
 			width: 100%;
-			height: 40px;
-			padding: 0 12px;
+			height: 32px;
+			padding: 0 10px;
 			border: 0;
 			border-radius: 6px;
 			background: none;
 			color: var(--soft);
-			font-size: 14px;
+			font-size: 13px;
 			text-align: left;
 			text-decoration: none;
 			cursor: pointer;
@@ -47,7 +47,7 @@
 		.nav-item:hover { background: var(--raise); color: var(--ink); text-decoration: none; }
 		.nav-item[aria-current="page"] { background: var(--acc-bg); color: var(--ink); }
 		.nav-item[aria-current="page"] .ico { color: var(--acc-soft); }
-		.nav-item .ico { flex: none; width: 18px; height: 18px; }
+		.nav-item .ico { flex: none; width: 16px; height: 16px; }
 		.nav-item .ext { margin-left: auto; width: 14px; height: 14px; color: var(--mute); opacity: 0; transition: opacity .15s; }
 		.nav-item:hover .ext { opacity: 1; }
 
@@ -102,6 +102,32 @@
 			transition: width 2s ease-out, opacity .3s;
 		}
 		.loading.on { width: 85%; }
+		/* sign-out confirmation */
+		.modal {
+			margin: auto;
+			width: min(380px, calc(100vw - 32px));
+			padding: 24px;
+			background: var(--panel);
+			color: var(--ink);
+			border: 1px solid var(--line);
+			border-radius: 12px;
+			box-shadow: 0 24px 64px rgba(0, 0, 0, .5);
+		}
+		.modal::backdrop { background: rgba(5, 6, 8, .6); }
+		.modal[open], .modal[open]::backdrop { animation: modal-in .18s ease-out; }
+		.modal.closing, .modal.closing::backdrop { animation: modal-out .15s ease-in forwards; }
+		@keyframes modal-in { from { opacity: 0; } }
+		@keyframes modal-out { to { opacity: 0; } }
+		.modal[open] { animation-name: modal-in, modal-rise; }
+		.modal.closing { animation-name: modal-out, modal-drop; }
+		@keyframes modal-rise { from { transform: translateY(8px) scale(.98); } }
+		@keyframes modal-drop { to { transform: translateY(4px) scale(.98); } }
+		@media (prefers-reduced-motion: reduce) { .modal, .modal::backdrop { animation-duration: 1ms !important; } }
+		.modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+		.modal p { color: var(--soft); font-size: 14px; }
+		.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+		.modal-actions .btn { height: 38px; padding: 0 16px; font-size: 14px; }
+
 		.loading.done { width: 100%; opacity: 0; transition: width .2s, opacity .4s .2s; }
 	</style>
 </head>
@@ -166,6 +192,15 @@
 	<iframe id="frame" title="Dashboard content"></iframe>
 </main>
 
+<dialog class="modal" id="signout" aria-labelledby="signout-title">
+	<h2 id="signout-title">Sign out?</h2>
+	<p>You'll need to sign in again to use the control panel.</p>
+	<div class="modal-actions">
+		<button class="btn btn-quiet" type="button" data-close autofocus>Cancel</button>
+		<button class="btn" type="button" id="signout-confirm">Sign out</button>
+	</div>
+</dialog>
+
 <script src="/assets/admin.js?v=1"></script>
 <script>
 	const session = AdminSession.read();
@@ -220,7 +255,28 @@
 	document.querySelectorAll("[data-view]").forEach((el) => el.addEventListener("click", () => go(el.dataset.view)));
 	window.addEventListener("hashchange", () => go(location.hash.slice(1)));
 
-	document.getElementById("logout").addEventListener("click", () => {
+	const signout = document.getElementById("signout");
+	function closeModal() {
+		if (!signout.open || signout.classList.contains("closing")) return;
+		signout.classList.add("closing");
+		// close after the fade-out; the timer covers browsers that skip the animation (hidden tab)
+		const done = () => {
+			clearTimeout(timer);
+			if (!signout.classList.contains("closing")) return;
+			signout.classList.remove("closing");
+			signout.close();
+		};
+		const timer = setTimeout(done, 300);
+		signout.addEventListener("animationend", done, { once: true });
+	}
+	document.getElementById("logout").addEventListener("click", () => signout.showModal());
+	signout.querySelector("[data-close]").addEventListener("click", closeModal);
+	signout.addEventListener("cancel", (e) => { e.preventDefault(); closeModal(); }); // Esc
+	signout.addEventListener("click", (e) => { // backdrop: a click on the dialog element outside its box
+		const r = signout.getBoundingClientRect();
+		if (e.target === signout && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) closeModal();
+	});
+	document.getElementById("signout-confirm").addEventListener("click", () => {
 		AdminSession.clear();
 		location.replace("/login");
 	});
