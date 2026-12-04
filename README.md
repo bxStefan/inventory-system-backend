@@ -160,6 +160,8 @@ Install dependencies inside the container (so they resolve against PHP 8.2), the
 
 The API is served at `http://localhost:8000`, and MariaDB is reachable from the host on port `3306` with the `DB_USER`/`DB_PASSWORD` credentials. If something on your machine already uses `3306` (e.g. a local MySQL), set `DB_HOST_PORT` in `.env` to another port such as `3307`.
 
+phpMyAdmin runs at `http://localhost:8080` (sign in with `DB_USER`/`DB_PASSWORD`); the admin dashboard links to it. Set `PMA_HOST_PORT` in `.env` to use another port, and update the `pma` link in `public/dashboard/index.html` to match.
+
 > The repo doesn't ship a database schema. Put a `.sql` dump in `docker/mariadb/init/` before the first `docker compose up` and MariaDB will import it. It only runs on an empty data volume, so use `docker compose down -v` to re-import.
 
 Run tests in the container

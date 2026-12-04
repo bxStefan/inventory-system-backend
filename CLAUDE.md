@@ -15,7 +15,7 @@ vendor/bin/phpunit                   # run all tests (config: phpunit.xml, suite
 vendor/bin/phpunit --filter testName tests/Unit/TokenUtilityTest.php   # run a single test
 ```
 
-Docker alternative (`compose.yaml`: nginx → php-fpm 8.2 → MariaDB 11.4, repo bind-mounted at `/var/www/html`):
+Docker alternative (`compose.yaml`: nginx → php-fpm 8.2 → MariaDB 11.4, repo bind-mounted at `/var/www/html`, plus phpMyAdmin on `localhost:${PMA_HOST_PORT:-8080}`, which the admin dashboard links to):
 
 ```bash
 docker compose run --rm php composer install   # vendor/ is hidden by the bind mount, so install inside the container

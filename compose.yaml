@@ -38,5 +38,15 @@ services:
       timeout: 5s
       retries: 10
 
+  phpmyadmin:
+    image: phpmyadmin:5
+    environment:
+      PMA_HOST: mariadb
+    ports:
+      # the admin dashboard's phpMyAdmin link points here; sign in with DB_USER/DB_PASSWORD
+      - "${PMA_HOST_PORT:-8080}:80"
+    depends_on:
+      - mariadb
+
 volumes:
   mariadb-data:

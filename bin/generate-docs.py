@@ -231,6 +231,7 @@ page("docker.html", f'''
 {h2("4-start", "4. Install dependencies and start")}
 {code("bash", "docker compose run --rm php composer install\ndocker compose up -d --build")}
 <p>Composer runs inside the container so packages are installed for the same PHP version the app uses. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
+<p>phpMyAdmin starts with the stack at <a href="http://localhost:8080">localhost:8080</a>. Sign in with your {c("DB_USER")} and {c("DB_PASSWORD")}.</p>
 {h2("possible-problems", "Possible problems")}
 <p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set {c("DB_HOST_PORT=3307")} in {c(".env")} and start again.</p>
 <p><b>Settings are ignored.</b> PHP-FPM doesn't pass container environment variables to PHP, so every setting has to be in {c(".env")}.</p>

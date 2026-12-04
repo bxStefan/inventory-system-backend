@@ -23,7 +23,7 @@
 		.card .hint { color: var(--soft); font-size: 13px; margin-bottom: 20px; }
 
 		.token-row { display: flex; gap: 8px; }
-		.token-row .input { flex: 1; min-width: 0; font-family: "Oxygen Mono", ui-monospace, Consolas, monospace; font-size: 13px; color: var(--soft); }
+		.token-row .input { display: flex; align-items: center; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-family: "Oxygen Mono", ui-monospace, Consolas, monospace; font-size: 13px; color: var(--soft); }
 		.token-row .btn { flex: none; min-width: 96px; }
 
 		.meta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; color: var(--mute); font-size: 13px; }
@@ -58,8 +58,8 @@
 		<p class="hint">Your admin JWT. In the API reference, choose Authorize and paste it to call protected endpoints. Don't share it.</p>
 
 		<div class="token-row">
-			<input class="input" id="token" type="password" readonly aria-label="API token">
-			<button class="btn btn-quiet" id="reveal" type="button">Show</button>
+			<!-- plain text, not a password input: a filled password field makes browsers offer to save it on navigation -->
+			<code class="input" id="token" aria-label="API token (masked)">–</code>
 			<button class="btn" id="copy" type="button">Copy</button>
 		</div>
 
@@ -89,10 +89,10 @@
 <script>
 	const dashboard = window.parent !== window ? window.parent.Dashboard : null;
 	const session = AdminSession.read();
-	const tokenInput = document.getElementById("token");
+	const token = AdminSession.token();
 
 	if (session) {
-		tokenInput.value = AdminSession.token();
+		document.getElementById("token").textContent = `${token.slice(0, 12)}${"•".repeat(24)}${token.slice(-6)}`;
 		document.getElementById("greeting").textContent = `Signed in as ${session.email}.`;
 
 		const time = (s) => new Date(s * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -107,23 +107,17 @@
 		if (session.exp) { showExpiry(); setInterval(showExpiry, 30000); }
 	}
 
-	document.getElementById("reveal").addEventListener("click", (e) => {
-		const show = tokenInput.type === "password";
-		tokenInput.type = show ? "text" : "password";
-		e.currentTarget.textContent = show ? "Hide" : "Show";
-	});
-
 	document.getElementById("copy").addEventListener("click", async (e) => {
 		const btn = e.currentTarget;
 		try {
-			await navigator.clipboard.writeText(tokenInput.value);
+			await navigator.clipboard.writeText(token);
 		} catch {
 			// clipboard API needs a secure context; fall back for plain-http deployments
-			const type = tokenInput.type;
-			tokenInput.type = "text";
-			tokenInput.select();
+			const area = Object.assign(document.createElement("textarea"), { value: token });
+			document.body.append(area);
+			area.select();
 			document.execCommand("copy");
-			tokenInput.type = type;
+			area.remove();
 		}
 		btn.textContent = "Copied";
 		setTimeout(() => (btn.textContent = "Copy"), 1200);

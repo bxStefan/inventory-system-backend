@@ -55,8 +55,8 @@
 			display: flex;
 			align-items: center;
 			gap: 12px;
-			margin: 12px;
-			padding: 12px;
+			height: 72px;
+			padding: 0 16px 0 20px;
 			border-top: 1px solid var(--line);
 		}
 		.avatar {
@@ -72,7 +72,8 @@
 			text-transform: uppercase;
 		}
 		.who { min-width: 0; flex: 1; }
-		.who p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+		.who { display: grid; gap: 2px; }
+		.who p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.3; }
 		.who .role { color: var(--mute); font-size: 12px; }
 		.icon-btn {
 			display: grid;
@@ -131,6 +132,11 @@
 			Project docs
 			<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
 		</a>
+		<a class="nav-item" id="link-legacy" target="_blank" rel="noopener">
+			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>
+			Legacy docs
+			<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+		</a>
 		<a class="nav-item" id="link-pma" target="_blank" rel="noopener">
 			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
 			phpMyAdmin
@@ -168,7 +174,9 @@
 	// Where the sidebar links go. The front-end URL comes from the token's audience (MAIN_URL_FE).
 	const LINKS = {
 		docs: "https://bxstefan.github.io/inventory-system-backend/",
-		pma: "/phpmyadmin",
+		legacy: "/docs/",
+		// the phpMyAdmin container from compose.yaml (PMA_HOST_PORT, default 8080)
+		pma: `${location.protocol}//${location.hostname}:8080/`,
 		app: session?.aud || "http://localhost:3000",
 	};
 	const VIEWS = {
@@ -180,6 +188,7 @@
 	const loading = document.getElementById("loading");
 
 	document.getElementById("link-docs").href = LINKS.docs;
+	document.getElementById("link-legacy").href = LINKS.legacy;
 	document.getElementById("link-pma").href = LINKS.pma;
 	document.getElementById("link-app").href = LINKS.app;
 	if (session) {
