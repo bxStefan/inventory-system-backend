@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests and deployment · Inventory System Docs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='94' fill='%23242B31'/%3E%3Cg fill='%23fff'%3E%3Crect x='53' y='130' width='14' height='20' rx='2'/%3E%3Crect x='73' y='118' width='14' height='32' rx='2'/%3E%3Crect x='93' y='106' width='14' height='44' rx='2'/%3E%3Crect x='113' y='94' width='14' height='56' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="side">
+    <a class="brand" href="index.html"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#242B31" stroke="#8a949d" stroke-width="3"/><g fill="#fff"><rect x="53" y="130" width="14" height="20" rx="2"/><rect x="73" y="118" width="14" height="32" rx="2"/><rect x="93" y="106" width="14" height="44" rx="2"/><rect x="113" y="94" width="14" height="56" rx="2"/><rect x="133" y="82" width="14" height="68" rx="2"/></g></svg><span>Inventory System</span></a>
+    <nav aria-label="Topics">
+      <a href="index.html"><svg class="i" aria-hidden="true"><use href="icons.svg#home"/></svg>Overview</a>
+      <a href="setup.html"><svg class="i" aria-hidden="true"><use href="icons.svg#terminal"/></svg>Setup</a>
+      <a href="configuration.html"><svg class="i" aria-hidden="true"><use href="icons.svg#sliders"/></svg>Configuration</a>
+      <a href="architecture.html"><svg class="i" aria-hidden="true"><use href="icons.svg#layers"/></svg>Architecture</a>
+      <a href="api.html"><svg class="i" aria-hidden="true"><use href="icons.svg#braces"/></svg>API docs</a>
+      <a href="deployment.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg#box"/></svg>Tests and deployment</a>
+    </nav>
+    <div class="ext">
+      <a href="https://github.com/bxStefan/inventory-system-backend">Source on GitHub</a>
+      <a href="https://github.com/bxStefan/inventory-system-backend/blob/insys-refresh/README.md#api-reference">Route list (README)</a>
+    </div>
+  </div>
+</aside>
+<main>
+
+<h1>Tests and deployment</h1>
+<p class="lead">bin/build.sh turns the repo into a production folder you can upload.</p>
+<div class="flow wrap">
+<div class="node"><svg class="i" aria-hidden="true"><use href="icons.svg#sliders"/></svg><b>build-vars.sh</b><small>production DB login, URLs, storage path</small></div>
+<div class="node"><svg class="i" aria-hidden="true"><use href="icons.svg#file"/></svg><b>Copy</b><small>app, public, src, templates, .env, firebase.json</small></div>
+<div class="node"><svg class="i" aria-hidden="true"><use href="icons.svg#box"/></svg><b>composer install</b><small>no dev packages, optimized</small></div>
+<div class="node"><svg class="i" aria-hidden="true"><use href="icons.svg#key"/></svg><b>Rewrite .env</b><small>swaps in the production values</small></div>
+<div class="node hl"><svg class="i" aria-hidden="true"><use href="icons.svg#upload"/></svg><b>build/</b><small>upload by FTP or SFTP</small></div>
+</div>
+<div class="grid two" style="margin-top:28px">
+<div class="panel">
+<h3><svg class="i" aria-hidden="true"><use href="icons.svg#box"/></svg>Build</h3>
+<p>Copy bin/example.build-vars.sh to bin/build-vars.sh and fill it in. Run the script from inside bin, because it moves up one folder.</p>
+<pre>cd bin &amp;&amp; ./build.sh</pre>
+</div>
+<div class="panel">
+<h3><svg class="i" aria-hidden="true"><use href="icons.svg#check"/></svg>Tests</h3>
+<p>PHPUnit runs the suite in tests/Unit. Name a test class after the class it covers, plus Test.</p>
+<pre>vendor/bin/phpunit
+docker compose exec php vendor/bin/phpunit</pre>
+<p style="margin-top:12px">Only TokenUtility is covered so far; repositories need a live database.</p>
+</div>
+</div>
+
+<div class="pager"><a href="api.html"><svg class="i" aria-hidden="true"><use href="icons.svg#arrow-l"/></svg>API docs</a></div>
+</main>
+</div>
+</body>
+</html>

@@ -3,143 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inventory System API Docs</title>
-<meta name="description" content="Setup, architecture and API docs for the inventory system backend (PHP 8.2, Slim 4).">
+<title>Inventory System Docs</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='94' fill='%23242B31'/%3E%3Cg fill='%23fff'%3E%3Crect x='53' y='130' width='14' height='20' rx='2'/%3E%3Crect x='73' y='118' width='14' height='32' rx='2'/%3E%3Crect x='93' y='106' width='14' height='44' rx='2'/%3E%3Crect x='113' y='94' width='14' height='56' rx='2'/%3E%3C/g%3E%3C/svg%3E">
-<style>
-/* VOICE  quiet reference manual, read top to bottom
-   IDEA   a Writerside-style help page: sidebar of topics, one calm text column
-   PICTURE none; the text is the content
-   COLOUR white page, pale grey sidebar, near-black ink, one blue for links and the current topic
-   TYPE   system sans for text, system mono only for code
-   LAYOUT sidebar left, text column right; on phones the topics become one scrolling row on top */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#16181b);--side:light-dark(#f5f6f7,#1d2024);--ink:light-dark(#1f2328,#e3e6e9);--soft:light-dark(#5b636b,#9aa3ab);--line:light-dark(#e3e6e9,#2c3136);--code:light-dark(#f5f6f7,#1d2024);--link:light-dark(#1764c0,#79b0f0)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:24px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
-a{color:var(--link);text-underline-offset:2px}
-.page{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
-aside{background:var(--side);border-right:1px solid var(--line)}
-.toc{position:sticky;top:0;padding:28px 20px}
-.brand{display:flex;gap:10px;align-items:center;font-weight:600;color:var(--ink);text-decoration:none;margin-bottom:20px}
-.brand svg{width:28px;height:28px;flex:none}
-.toc nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--soft);text-decoration:none;font-size:15px}
-.toc nav a:hover{color:var(--ink)}
-.toc nav a.on{color:var(--link);background:var(--bg)}
-main{padding:40px max(5vw,20px) 80px;max-width:820px}
-h1{font-size:36px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}
-h2{font-size:24px;line-height:1.2;margin:56px 0 12px;padding-top:24px;border-top:1px solid var(--line)}
-p{margin:0 0 14px}
-ol{margin:0 0 14px;padding-left:22px}
-li{margin:4px 0}
-code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
-pre{overflow-x:auto;margin:0 0 16px;background:var(--code);border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.55}
-pre code{overflow-wrap:normal}
-.muted{color:var(--soft)}
-footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
-:focus-visible{outline:2px solid var(--link);outline-offset:2px}
-@media(max-width:800px){.page{display:block}aside{position:sticky;top:0;z-index:2;border-right:0;border-bottom:1px solid var(--line)}.toc{position:static;padding:8px 12px;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none}.brand{margin:0 6px 0 0}.brand span{display:none}.toc nav{display:flex;gap:2px}.toc nav a{white-space:nowrap}html{scroll-padding-top:64px}main{padding-top:28px}h1{font-size:30px}}
-@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="page">
+<div class="layout">
 <aside>
-  <div class="toc">
-    <a class="brand" href="#top"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#242B31"/><g fill="#fff"><rect x="53" y="130" width="14" height="20" rx="2"/><rect x="73" y="118" width="14" height="32" rx="2"/><rect x="93" y="106" width="14" height="44" rx="2"/><rect x="113" y="94" width="14" height="56" rx="2"/><rect x="133" y="82" width="14" height="68" rx="2"/></g></svg><span>Inventory System</span></a>
+  <div class="side">
+    <a class="brand" href="index.html"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#242B31" stroke="#8a949d" stroke-width="3"/><g fill="#fff"><rect x="53" y="130" width="14" height="20" rx="2"/><rect x="73" y="118" width="14" height="32" rx="2"/><rect x="93" y="106" width="14" height="44" rx="2"/><rect x="113" y="94" width="14" height="56" rx="2"/><rect x="133" y="82" width="14" height="68" rx="2"/></g></svg><span>Inventory System</span></a>
     <nav aria-label="Topics">
-      <a href="#top">Introduction</a>
-      <a href="#setup">Setup</a>
-      <a href="#config">Configuration</a>
-      <a href="#architecture">Architecture</a>
-      <a href="#api">API docs</a>
-      <a href="#tests">Tests</a>
-      <a href="#deploy">Deployment</a>
+      <a href="index.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg#home"/></svg>Overview</a>
+      <a href="setup.html"><svg class="i" aria-hidden="true"><use href="icons.svg#terminal"/></svg>Setup</a>
+      <a href="configuration.html"><svg class="i" aria-hidden="true"><use href="icons.svg#sliders"/></svg>Configuration</a>
+      <a href="architecture.html"><svg class="i" aria-hidden="true"><use href="icons.svg#layers"/></svg>Architecture</a>
+      <a href="api.html"><svg class="i" aria-hidden="true"><use href="icons.svg#braces"/></svg>API docs</a>
+      <a href="deployment.html"><svg class="i" aria-hidden="true"><use href="icons.svg#box"/></svg>Tests and deployment</a>
     </nav>
+    <div class="ext">
+      <a href="https://github.com/bxStefan/inventory-system-backend">Source on GitHub</a>
+      <a href="https://github.com/bxStefan/inventory-system-backend/blob/insys-refresh/README.md#api-reference">Route list (README)</a>
+    </div>
   </div>
 </aside>
-
 <main>
-<section id="top">
-  <h1>Inventory System API</h1>
-  <p>Backend for a warehouse inventory system. Companies own rooms, rooms hold items, and teams of workers run tasks that scan those items by QR code. It is written in PHP 8.2 with Slim 4 and runs on nginx and MariaDB through Docker Compose.</p>
-  <p class="muted">Source on <a href="https://github.com/bxStefan/inventory-system-backend">GitHub</a>. The frontend is a separate <a href="https://github.com/cofi333/inventory-system-frontend">React app</a>.</p>
-</section>
 
-<section id="setup">
-  <h2>Setup</h2>
-  <p>Copy <code>.env.example</code> to <code>.env</code>, fill it in, and put the Firebase service account in <code>firebase.json</code> next to it. The repo has no database schema, so place a SQL dump in <code>docker/mariadb/init/</code> and MariaDB will import it on first start. Then run:</p>
-<pre><code>docker compose run --rm php composer install
-docker compose up -d --build</code></pre>
-  <p>The API is now on localhost:8000 and Swagger UI on <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a>. Composer runs inside the container because the bind-mounted repo hides the image's vendor folder.</p>
-  <p>Without Docker you need PHP 8.2 with gd and pdo_mysql, Composer and a MySQL or MariaDB server. Start the server from the public folder, since index.php uses paths relative to it:</p>
-<pre><code>composer install
-cd public &amp;&amp; php -S localhost:8000</code></pre>
-</section>
+<h1>Inventory System API</h1>
+<p class="lead">The REST backend of a warehouse inventory app. Companies keep their stock in rooms, teams of workers run stocktaking tasks, and every item is checked by scanning its QR code.</p>
+<div class="chips"><span class="chip">PHP 8.2</span><span class="chip">Slim 4</span><span class="chip">MariaDB 11.4</span><span class="chip">nginx</span><span class="chip">Docker Compose</span><span class="chip">OpenAPI 3</span></div>
+<div class="panel dia" role="img" aria-label="Domain model: a company has rooms, rooms hold items, items carry QR codes; a company has teams, teams run tasks, tasks scan items and end in a PDF report">
+<svg viewBox="0 0 960 290">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker></defs>
+  <path class="edge" d="M190 66H262" marker-end="url(#ah)"/>
+  <path class="edge" d="M430 66H502" marker-end="url(#ah)"/>
+  <path class="edge" d="M670 66H742" marker-end="url(#ah)"/>
+  <path class="edge" d="M110 92V236H262" marker-end="url(#ah)"/>
+  <path class="edge" d="M430 236H502" marker-end="url(#ah)"/>
+  <path class="edge" d="M586 210V96" marker-end="url(#ah)"/>
+  <path class="edge" d="M670 236H742" marker-end="url(#ah)"/>
+  <text class="lbl" x="226" y="56" text-anchor="middle">has</text>
+  <text class="lbl" x="466" y="56" text-anchor="middle">holds</text>
+  <text class="lbl" x="706" y="56" text-anchor="middle">tagged</text>
+  <text class="lbl" x="120" y="226">has</text>
+  <text class="lbl" x="466" y="226" text-anchor="middle">runs</text>
+  <text class="lbl" x="598" y="158">scans</text>
+  <text class="lbl" x="706" y="226" text-anchor="middle">ends</text>
+  <rect class="box hl" x="30" y="40" width="160" height="52" rx="10"/><text x="110" y="71" text-anchor="middle" font-weight="600">Company</text>
+  <rect class="box" x="270" y="40" width="160" height="52" rx="10"/><text x="350" y="71" text-anchor="middle">Room</text>
+  <rect class="box" x="510" y="40" width="160" height="52" rx="10"/><text x="590" y="71" text-anchor="middle">Item</text>
+  <rect class="box" x="750" y="40" width="180" height="52" rx="10"/><text x="840" y="71" text-anchor="middle">QR code</text>
+  <rect class="box" x="270" y="210" width="160" height="52" rx="10"/><text x="350" y="241" text-anchor="middle">Team of workers</text>
+  <rect class="box hl" x="510" y="210" width="160" height="52" rx="10"/><text x="590" y="241" text-anchor="middle" font-weight="600">Task</text>
+  <rect class="box" x="750" y="210" width="180" height="52" rx="10"/><text x="840" y="241" text-anchor="middle">PDF report, archive</text>
+</svg></div>
+<h2>Topics</h2>
+<div class="cards">
+<a class="card" href="setup.html"><b><svg class="i" aria-hidden="true"><use href="icons.svg#terminal"/></svg>Setup</b><span>Run the stack with Docker, or with plain PHP.</span></a>
+<a class="card" href="configuration.html"><b><svg class="i" aria-hidden="true"><use href="icons.svg#sliders"/></svg>Configuration</b><span>The .env file and what each group of keys does.</span></a>
+<a class="card" href="architecture.html"><b><svg class="i" aria-hidden="true"><use href="icons.svg#layers"/></svg>Architecture</b><span>How a request moves from nginx to the database.</span></a>
+<a class="card" href="api.html"><b><svg class="i" aria-hidden="true"><use href="icons.svg#braces"/></svg>API docs</b><span>Swagger UI, the live spec and the 61 routes.</span></a>
+<a class="card" href="deployment.html"><b><svg class="i" aria-hidden="true"><use href="icons.svg#box"/></svg>Tests and deployment</b><span>PHPUnit and the production build script.</span></a>
+</div>
+<p class="note"><svg class="i" aria-hidden="true"><use href="icons.svg#globe"/></svg><span>The React frontend lives in its own repository, <a href="https://github.com/cofi333/inventory-system-frontend">inventory-system-frontend</a>.</span></p>
 
-<section id="config">
-  <h2>Configuration</h2>
-  <p>All settings live in the <code>.env</code> file, which is gitignored. It holds the database connection, SMTP credentials for email, the JWT secret, the frontend and backend URLs (used for CORS and the Swagger server URL), the IS_DEV flag for detailed error responses, and the Firebase storage settings. <code>.env.example</code> lists every key.</p>
-  <p>Docker Compose reads the same database values to create the MariaDB user, so one file serves both. For Docker, set these:</p>
-<pre><code>DB_DRIVER=mysql
-DB_HOST=mariadb
-DB_CHARSET=utf8mb4
-DB_USER=inventory
-LOCAL_STORAGE_URL=/var/www/html/public/</code></pre>
-  <p class="muted">Never commit .env, firebase.json or the SQL dumps.</p>
-</section>
 
-<section id="architecture">
-  <h2>Architecture</h2>
-  <p>Every request goes to <code>public/index.php</code>. It loads the environment, builds the dependency container and the Slim app, then adds middleware from <code>app/middleware/</code> and routes from <code>app/config/routes.php</code>. A request passes the error handler, the JWT check, CORS and routing, in that order.</p>
-  <p>Each route calls one method on WebAPIController. The method hands the request to the service for its domain (users, companies, rooms, items, teams, tasks and so on), which validates input and runs the logic. The service calls a repository, which runs the SQL. Services, repositories and utilities live under <code>src/</code> and are wired automatically from their constructors.</p>
-  <p>Workers log in at <code>/api/auth/login</code> and admins at <code>/api/auth/admin/login</code>. Both return a token to send as a Bearer header. Everything under /api needs it, apart from the auth routes, access logging, task reminders and task reports; that list is in <code>app/config/config.php</code>.</p>
-  <p>To add an endpoint:</p>
-  <ol>
-    <li>Add the route to routes.php, in lowercase kebab-case with plural resource names.</li>
-    <li>Add the controller method with its OpenAPI annotation.</li>
-    <li>Put the logic in the service and the query in the repository.</li>
-  </ol>
-</section>
-
-<section id="api">
-  <h2>API docs</h2>
-  <p>The API is documented in Swagger UI at <code>/swagger/</code>. It loads the spec live from <code>/openapi.json</code>, which swagger-php builds from the annotations in WebAPIController, so the docs always match the code. The spec is cached and rebuilt only when a file in src changes. The UI also has an endpoint search and shows how long each request took.</p>
-  <p>Every endpoint annotation needs both a summary and a description. To save a copy of the spec into the repo, open <code>/generate-docs</code>.</p>
-  <p>The full route list and the table of old to new routes are in the <a href="https://github.com/bxStefan/inventory-system-backend/blob/insys-refresh/README.md#api-reference">README</a>.</p>
-</section>
-
-<section id="tests">
-  <h2>Tests</h2>
-  <p>Tests use PHPUnit and live in <code>tests/Unit</code>. Name a test class after the class it tests, followed by Test.</p>
-<pre><code>vendor/bin/phpunit</code></pre>
-  <p class="muted">Only the token utility is tested so far, because the repositories need a live database.</p>
-</section>
-
-<section id="deploy">
-  <h2>Deployment</h2>
-  <p>Copy <code>bin/example.build-vars.sh</code> to <code>bin/build-vars.sh</code> and fill in the production database login, URLs and storage path. Then run the build from inside the bin folder:</p>
-<pre><code>cd bin &amp;&amp; ./build.sh</code></pre>
-  <p>It copies the app into <code>build/</code>, installs dependencies without dev packages and writes the production values into the copied .env. Upload the build folder to the server.</p>
-</section>
-
-<footer>
-  <p>Stefan Buljic and Filip Kujudzic, VTS Subotica. Licensed under GPLv3.</p>
-</footer>
 </main>
 </div>
-
-<script>
-{
-  const links = [...document.querySelectorAll('.toc nav a')];
-  const spy = new IntersectionObserver(entries => {
-    for (const en of entries) if (en.isIntersecting)
-      links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
-  }, { rootMargin: '-10% 0px -70% 0px' });
-  document.querySelectorAll('main section').forEach(s => spy.observe(s));
-}
-</script>
 </body>
 </html>

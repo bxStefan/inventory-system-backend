@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup · Inventory System Docs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='94' fill='%23242B31'/%3E%3Cg fill='%23fff'%3E%3Crect x='53' y='130' width='14' height='20' rx='2'/%3E%3Crect x='73' y='118' width='14' height='32' rx='2'/%3E%3Crect x='93' y='106' width='14' height='44' rx='2'/%3E%3Crect x='113' y='94' width='14' height='56' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="side">
+    <a class="brand" href="index.html"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#242B31" stroke="#8a949d" stroke-width="3"/><g fill="#fff"><rect x="53" y="130" width="14" height="20" rx="2"/><rect x="73" y="118" width="14" height="32" rx="2"/><rect x="93" y="106" width="14" height="44" rx="2"/><rect x="113" y="94" width="14" height="56" rx="2"/><rect x="133" y="82" width="14" height="68" rx="2"/></g></svg><span>Inventory System</span></a>
+    <nav aria-label="Topics">
+      <a href="index.html"><svg class="i" aria-hidden="true"><use href="icons.svg#home"/></svg>Overview</a>
+      <a href="setup.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="icons.svg#terminal"/></svg>Setup</a>
+      <a href="configuration.html"><svg class="i" aria-hidden="true"><use href="icons.svg#sliders"/></svg>Configuration</a>
+      <a href="architecture.html"><svg class="i" aria-hidden="true"><use href="icons.svg#layers"/></svg>Architecture</a>
+      <a href="api.html"><svg class="i" aria-hidden="true"><use href="icons.svg#braces"/></svg>API docs</a>
+      <a href="deployment.html"><svg class="i" aria-hidden="true"><use href="icons.svg#box"/></svg>Tests and deployment</a>
+    </nav>
+    <div class="ext">
+      <a href="https://github.com/bxStefan/inventory-system-backend">Source on GitHub</a>
+      <a href="https://github.com/bxStefan/inventory-system-backend/blob/insys-refresh/README.md#api-reference">Route list (README)</a>
+    </div>
+  </div>
+</aside>
+<main>
+
+<h1>Setup</h1>
+<p class="lead">Docker runs the whole stack with one command. The repo is mounted into the PHP container, so code changes show up without a rebuild.</p>
+<div class="flow">
+<div class="node"><svg class="i" aria-hidden="true"><use href="icons.svg#globe"/></svg><b>Browser</b><small>localhost:8000</small></div>
+<div class="node"><svg class="i" aria-hidden="true"><use href="icons.svg#server"/></svg><b>nginx</b><small>serves public/, hands PHP to FPM</small></div>
+<div class="node hl"><svg class="i" aria-hidden="true"><use href="icons.svg#code"/></svg><b>PHP-FPM 8.2</b><small>your working copy, mounted</small></div>
+<div class="node"><svg class="i" aria-hidden="true"><use href="icons.svg#db"/></svg><b>MariaDB 11.4</b><small>host port 3306, imports init/*.sql</small></div>
+</div>
+<h2>Start it</h2>
+<div class="grid two">
+<div class="panel">
+<h3><svg class="i" aria-hidden="true"><use href="icons.svg#box"/></svg>With Docker</h3>
+<p><span class="num">1</span> Copy .env.example to .env and add firebase.json.</p>
+<p><span class="num">2</span> Put a SQL dump in docker/mariadb/init/. The repo has no schema.</p>
+<p><span class="num">3</span> Install and start:</p>
+<pre>docker compose run --rm php composer install
+docker compose up -d --build</pre>
+</div>
+<div class="panel">
+<h3><svg class="i" aria-hidden="true"><use href="icons.svg#terminal"/></svg>Without Docker</h3>
+<p>You need PHP 8.2 with gd and pdo_mysql, Composer, and MySQL or MariaDB. Start the server from public/, because index.php resolves paths from there.</p>
+<pre>composer install
+cd public &amp;&amp; php -S localhost:8000</pre>
+</div>
+</div>
+<p class="note"><svg class="i" aria-hidden="true"><use href="icons.svg#warn"/></svg><span>The dump is imported only into an empty volume. To import it again, run docker compose down -v. If port 3306 is taken, set DB_HOST_PORT in .env.</span></p>
+
+<div class="pager"><a href="index.html"><svg class="i" aria-hidden="true"><use href="icons.svg#arrow-l"/></svg>Overview</a><a href="configuration.html">Configuration<svg class="i" aria-hidden="true"><use href="icons.svg#arrow-r"/></svg></a></div>
+</main>
+</div>
+</body>
+</html>

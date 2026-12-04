@@ -25,7 +25,7 @@ docker compose exec php vendor/bin/phpunit
 
 In Docker, nginx (`docker/nginx/default.conf`) replaces the `.htaccess` rewrites. Compose interpolates the MariaDB credentials from the same `.env` `DB_*` vars the app reads, so `.env` needs `DB_HOST=mariadb`, `DB_DRIVER=mysql`, a non-root `DB_USER`, and `LOCAL_STORAGE_URL=/var/www/html/public/` (services write uploads to `public/tmp/` relative to FPM's cwd). PHP-FPM doesn't pass container env vars to PHP (`clear_env`), so config comes only from the `.env` file. There's no schema in the repo: `.sql` files placed in `docker/mariadb/init/` are imported on first start of an empty volume.
 
-The project docs page is `docs/index.html`, one self-contained HTML file (no build step, no external assets) meant for GitHub Pages from the `/docs` folder; keep it in step with setup/architecture changes. `public/docs/` holds the older Writerside build.
+The project docs are static pages in `docs/` (entry and navigator `docs/index.html`, one page per topic, shared `style.css` and `icons.svg`; no build step, no external assets), served by GitHub Pages from the `/docs` folder. The sidebar is repeated in every page, so a new page must be added to each sidebar. Keep them in step with setup/architecture changes. `public/docs/` holds the older Writerside build.
 
 There is no lint/static-analysis tooling configured (no phpcs/phpstan in composer.json).
 
