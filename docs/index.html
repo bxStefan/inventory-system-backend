@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory System API Docs</title>
+<meta name="description" content="Setup, architecture and API docs for the inventory system backend (PHP 8.2, Slim 4).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='94' fill='%23242B31'/%3E%3Cg fill='%23fff'%3E%3Crect x='53' y='130' width='14' height='20' rx='2'/%3E%3Crect x='73' y='118' width='14' height='32' rx='2'/%3E%3Crect x='93' y='106' width='14' height='44' rx='2'/%3E%3Crect x='113' y='94' width='14' height='56' rx='2'/%3E%3Crect x='133' y='82' width='14' height='68' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* VOICE  work: a calm reference manual for developers picking up the project
+   IDEA   an equipment panel: one steel plate at the top with the request route stamped on it, then a plain manual
+   PICTURE the request route, client to database, drawn as stations; it is the architecture in one glance
+   COLOUR steel panel, near-black ink (the app icon's #242b31), white page, one signal red for markers
+   TYPE   system sans in two weights (no web fonts, the page must stay self-contained); system mono for code
+   LAYOUT laptop: panel with title and route, sticky one-line contents, sections with heading column left;
+          phone: title, route as a vertical list, contents scroll sideways, sections stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111416);--ink:light-dark(#1b2126,#e6eaed);--soft:light-dark(#4c5761,#a3adb5);--panel:light-dark(#d5dbe0,#1b2024);--plate:light-dark(#eef1f3,#232a2f);--line:light-dark(#c3cbd2,#323b42);--code:light-dark(#f3f5f7,#181d21);--red:light-dark(#d01f14,#ff5a4f);--link:light-dark(#0b4f8a,#7fb6ec)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+a{color:var(--link);text-underline-offset:2px}
+code,pre,kbd{font-family:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",monospace;font-size:14px}
+code{background:var(--code);border:1px solid var(--line);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.top svg{width:56px;height:56px;flex:none}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{max-width:62ch;margin:14px 0 0;font-size:17px;color:var(--soft)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.links a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);text-decoration:none;font-size:15px}
+.links a:hover,.links a:focus-visible{border-color:var(--ink)}
+.route{margin-top:clamp(24px,3vw,40px);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;counter-reset:st}
+.st{position:relative;background:var(--plate);border:1px solid var(--line);border-radius:8px;padding:12px 12px 14px;margin-right:22px}
+.st:last-child{margin-right:0}
+.st:not(:last-child)::after{content:"";position:absolute;right:-23px;top:50%;width:22px;height:2px;background:var(--ink)}
+.st:not(:last-child)::before{content:"";position:absolute;right:-24px;top:calc(50% - 4px);border:5px solid transparent;border-left:6px solid var(--ink);border-right:0}
+.st b{display:block;font-size:15px;line-height:1.25}
+.st span{display:block;font-size:13px;color:var(--soft);line-height:1.35;margin-top:4px;overflow-wrap:anywhere}
+.st i{display:block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-bottom:8px}
+.st.mw{background:var(--bg)}
+.cap{margin:12px 0 0;font-size:14px;color:var(--soft)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);max-width:calc(1180px + 10vw);margin:0 auto}
+nav a{flex:none;display:flex;align-items:center;min-height:48px;padding:0 10px;color:var(--soft);text-decoration:none;font-size:15px;border-bottom:2px solid transparent}
+nav a:hover,nav a.on{color:var(--ink);border-bottom-color:var(--red)}
+section{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:clamp(16px,4vw,56px);padding-block:clamp(28px,4vw,48px);border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.1;letter-spacing:-.015em;margin:0;text-wrap:balance}
+.side p{color:var(--soft);font-size:15px;margin:10px 0 0}
+h3{font-size:18px;margin:28px 0 8px}
+.body>:first-child{margin-top:0}
+.body p,.body li{max-width:70ch}
+.body ul,.body ol{padding-left:22px}
+.body li{margin:4px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px 32px}
+.box{position:relative;margin:12px 0 16px}
+pre{overflow-x:auto;margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;line-height:1.5;tab-size:4}
+pre code{background:none;border:0;padding:0;overflow-wrap:normal}
+.copy{position:absolute;top:6px;right:6px;min-height:32px;padding:0 10px;font:13px system-ui,sans-serif;color:var(--soft);background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:pointer;opacity:.85}
+.copy:hover,.copy:focus-visible{opacity:1;color:var(--ink)}
+.note{border-left:3px solid var(--red);padding:2px 0 2px 14px;margin:16px 0;color:var(--soft);max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:14px;color:var(--soft)}
+td:first-child{white-space:nowrap}
+.tbl{overflow-x:auto;margin:12px 0}
+.m{display:inline-block;min-width:3.6em;font:600 12px/20px ui-monospace,Consolas,monospace;color:var(--red)}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+footer p{margin:4px 0}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media(max-width:1000px){.route{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px}.st:nth-child(4){margin-right:0}.st:nth-child(4)::after,.st:nth-child(4)::before{display:none}}
+@media(max-width:760px){section{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.route{grid-template-columns:minmax(0,1fr);row-gap:14px}.st,.st:nth-child(4){margin-right:0}.st:not(:last-child)::after,.st:nth-child(4)::after{display:block;right:auto;left:22px;top:100%;width:2px;height:14px}.st:not(:last-child)::before,.st:nth-child(4)::before{display:none}.st{display:grid;grid-template-columns:12px 9em minmax(0,1fr);align-items:baseline;gap:0 10px;padding:10px 12px}.st i{margin:0}.st span{margin:0}table{font-size:14px}td:first-child{white-space:normal}.cfg thead{display:none}.cfg tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.cfg td{display:block;border:0;padding:3px 0}.cfg td:first-child{font-weight:600}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+  <div class="top">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#242B31" stroke="var(--line)" stroke-width="4"/><polyline points="60,124 80,110 100,96 120,80 140,64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g fill="#fff"><rect x="53" y="130" width="14" height="20" rx="2"/><rect x="73" y="118" width="14" height="32" rx="2"/><rect x="93" y="106" width="14" height="44" rx="2"/><rect x="113" y="94" width="14" height="56" rx="2"/><rect x="133" y="82" width="14" height="68" rx="2"/></g></svg>
+    <h1>Inventory System API</h1>
+  </div>
+  <p class="lede">The backend of a warehouse inventory system: companies own rooms, rooms hold items, and teams of workers run tasks that scan those items by QR code. PHP 8.2 and Slim 4 behind nginx, with MariaDB, all started by Docker Compose.</p>
+  <div class="links">
+    <a href="https://github.com/bxStefan/inventory-system-backend">Source on GitHub</a>
+    <a href="https://github.com/bxStefan/inventory-system-backend/blob/insys-refresh/README.md#api-reference">Route list in README</a>
+    <a href="http://localhost:8000/swagger/">Swagger UI (local)</a>
+    <a href="https://github.com/cofi333/inventory-system-frontend">React frontend</a>
+  </div>
+
+  <div class="route" role="list" aria-label="How a request travels through the backend">
+    <div class="st" role="listitem"><i></i><b>Client</b><span>React app or Swagger UI</span></div>
+    <div class="st" role="listitem"><i></i><b>nginx</b><span>port 8000, static files, PHP to FPM</span></div>
+    <div class="st" role="listitem"><i></i><b>index.php</b><span>env, DI container, Slim app</span></div>
+    <div class="st mw" role="listitem"><i></i><b>Middleware</b><span>errors, JWT, CORS, routing</span></div>
+    <div class="st" role="listitem"><i></i><b>WebAPIController</b><span>one method per route</span></div>
+    <div class="st" role="listitem"><i></i><b>*Services</b><span>validation and logic</span></div>
+    <div class="st" role="listitem"><i></i><b>*Repository</b><span>SQL over PDO to MariaDB 11.4</span></div>
+  </div>
+  <p class="cap">Every request takes this route. Each domain (users, companies, rooms, items, tasks…) has one service and one repository.</p>
+</div>
+</header>
+
+<nav aria-label="Contents"><div class="scroll">
+  <a href="#start">Quick start</a>
+  <a href="#config">Configuration</a>
+  <a href="#structure">Project layout</a>
+  <a href="#flow">Request flow</a>
+  <a href="#api">API and Swagger</a>
+  <a href="#tests">Tests</a>
+  <a href="#deploy">Deployment</a>
+  <a href="#more">Further reading</a>
+</div></nav>
+
+<main class="wrap" style="padding:0 max(5vw,16px)">
+
+<section id="start">
+  <div class="side"><h2>Quick start</h2><p>Docker is the easiest way to run everything. A plain PHP server works too.</p></div>
+  <div class="body">
+    <h3>With Docker</h3>
+    <ol>
+      <li>Copy <code>.env.example</code> to <code>.env</code> and fill it in (see <a href="#config">Configuration</a>). Put the Firebase service account in <code>firebase.json</code> at the repo root.</li>
+      <li>Optional: drop a <code>.sql</code> dump into <code>docker/mariadb/init/</code>. The repo ships no schema, and MariaDB imports the dump on the first start of an empty volume.</li>
+      <li>Install dependencies inside the container, then start the stack:</li>
+    </ol>
+    <div class="box"><pre><code>docker compose run --rm php composer install
+docker compose up -d --build</code></pre></div>
+    <p>The API answers on <code>http://localhost:8000</code> and Swagger UI on <code>/swagger/</code>. MariaDB listens on host port 3306; set <code>DB_HOST_PORT</code> in <code>.env</code> if that port is taken. To re-import the dump, wipe the volume with <code>docker compose down -v</code>.</p>
+    <p class="note">The repo is bind-mounted, which hides the image's <code>vendor/</code>. That is why <code>composer install</code> runs inside the container.</p>
+
+    <h3>Without Docker</h3>
+    <p>You need PHP 8.2 with the <code>gd</code> and <code>pdo_mysql</code> extensions, Composer and a MySQL or MariaDB server.</p>
+    <div class="box"><pre><code>composer install
+cd public &amp;&amp; php -S localhost:8000</code></pre></div>
+    <p><code>index.php</code> uses paths relative to <code>public/</code>, so start the server from there. On Apache, the two <code>.htaccess</code> files send every request to <code>public/index.php</code> and pass the <code>Authorization</code> header through.</p>
+  </div>
+</section>
+
+<section id="config">
+  <div class="side"><h2>Configuration</h2><p>One <code>.env</code> file at the repo root, loaded by phpdotenv. It is gitignored, so start from <code>.env.example</code>.</p></div>
+  <div class="body">
+    <div class="tbl"><table class="cfg">
+      <thead><tr><th>Group</th><th>Variables</th><th>Used for</th></tr></thead>
+      <tbody>
+        <tr><td>Database</td><td><code>DB_DRIVER</code> <code>DB_HOST</code> <code>DB_USER</code> <code>DB_PASSWORD</code> <code>DB_NAME</code> <code>DB_CHARSET</code></td><td>PDO connection, opened per query by <code>DatabaseController</code></td></tr>
+        <tr><td>Email</td><td><code>EMAIL_SMTP_SECURE</code> <code>EMAIL_USERNAME</code> <code>EMAIL_PASSWORD</code> <code>EMAIL_HOST</code> <code>EMAIL_PORT</code> <code>EMAIL_FROM</code> <code>EMAIL_FROM_USR</code></td><td>PHPMailer over SMTP</td></tr>
+        <tr><td>App</td><td><code>IS_DEV</code> <code>MAIN_URL_BE</code> <code>MAIN_URL_FE</code> <code>JWT_SECRET</code></td><td>Verbose errors, CORS origin, spec server URL, token signing</td></tr>
+        <tr><td>Storage</td><td><code>BUCKET_URL</code> <code>PROJECT_ID</code> <code>LOCAL_STORAGE_URL</code></td><td>Firebase Storage, local upload folder</td></tr>
+      </tbody>
+    </table></div>
+    <h3>In Docker</h3>
+    <p>Compose reads the same <code>DB_*</code> values to create the MariaDB user, so one file serves both. Set these:</p>
+    <div class="box"><pre><code>DB_DRIVER=mysql
+DB_HOST=mariadb
+DB_CHARSET=utf8mb4
+DB_USER=inventory            # any user except root
+LOCAL_STORAGE_URL=/var/www/html/public/</code></pre></div>
+    <p>PHP-FPM does not pass container environment variables to PHP, so configuration comes only from <code>.env</code>.</p>
+    <p class="note">Never commit <code>.env</code>, <code>firebase.json</code> or the SQL dumps in <code>docker/mariadb/init/</code>. All three are gitignored.</p>
+  </div>
+</section>
+
+<section id="structure">
+  <div class="side"><h2>Project layout</h2><p>Namespaces map one to one onto <code>src/</code> folders (PSR-4).</p></div>
+  <div class="body">
+    <div class="box"><pre><code>app/
+  config/       routes.php, config.php (auth paths, providers), error handlers
+  middleware/   base, cors, authorization, error
+bin/            build.sh and example.build-vars.sh
+docker/         nginx config, MariaDB init folder
+docs/           this page
+public/         web root: index.php, swagger/, dashboard/, assets/
+src/
+  Controllers/  WebAPIController, DatabaseController
+  Services/     business logic, one class per domain
+  Repositories/ SQL, one class per domain
+  Utilities/    validation, tokens, mail, Firebase, helpers
+  Providers/    DI providers (Firebase)
+  Interfaces/  Models/
+templates/      email and PDF report templates
+tests/Unit/     PHPUnit tests
+compose.yaml  Dockerfile  .env.example  composer.json</code></pre></div>
+    <p>Only <code>public/</code> is reachable from the web. Everything else, <code>src/</code> included, stays outside the web root.</p>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="side"><h2>Request flow</h2><p>Bootstrapping is kept out of <code>index.php</code>: middleware and routes live in their own files.</p></div>
+  <div class="body">
+    <p><code>public/index.php</code> sets the timezone to Europe/Belgrade (task deadlines and reminders depend on it), loads <code>.env</code>, builds the PHP-DI container, then adds middleware and routes from <code>app/</code>:</p>
+    <div class="box"><pre><code>$base = require '../app/middleware/base.php';      // body parsing, base path, routing
+$base($app);
+$cors = require '../app/middleware/cors.php';      // origin limited to MAIN_URL_FE
+$cors($app);
+$jwtAuth = require '../app/middleware/authorization.php';
+$jwtAuth($app);
+$errorHandler = require '../app/middleware/error.php';
+$errorHandler($app);
+$routes = require '../app/config/routes.php';
+$routes($app);</code></pre></div>
+    <p>Slim runs middleware last-in, first-out, so a request meets the error handler first, then the JWT check, then CORS, then routing.</p>
+
+    <h3>Authentication</h3>
+    <p>Log in with <code>POST /api/auth/login</code> (workers and employers) or <code>POST /api/auth/admin/login</code>, then send <code>Authorization: Bearer &lt;token&gt;</code>. Every path under <code>/api</code> needs the token except those listed in <code>$ignorePath</code> in <code>app/config/config.php</code>: <code>/api/auth</code>, <code>/api/logs/access</code>, <code>/api/tasks/reminders</code> and <code>/api/tasks/{id}/report</code>. Entries are regular expressions matched from the start of the path; they ignore the HTTP method and are case-sensitive.</p>
+
+    <h3>Adding an endpoint</h3>
+    <ol>
+      <li>Add the route in <code>app/config/routes.php</code>: lowercase, kebab-case, plural resources, ids in the path.</li>
+      <li>Add a method with its OpenAPI annotation to <code>WebAPIController</code>.</li>
+      <li>Put the logic in the domain's <code>*Services</code> class and the SQL in its <code>*Repository</code>. Tasks use <code>TaksRepository</code>, with that spelling.</li>
+      <li>Only if it must be public, add the path to <code>$ignorePath</code>.</li>
+    </ol>
+    <p>Services return arrays shaped <code>{status, message, description, …}</code>. Classes are autowired from constructor type hints; only Firebase needs a provider.</p>
+  </div>
+</section>
+
+<section id="api">
+  <div class="side"><h2>API and Swagger</h2><p>The docs are built from annotations, so they always match the running code.</p></div>
+  <div class="body">
+    <div class="tbl"><table class="cfg">
+      <thead><tr><th>Route</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><span class="m">GET</span><code>/swagger/</code></td><td>Swagger UI 5.36.0, with endpoint search and request timing on every response</td></tr>
+        <tr><td><span class="m">GET</span><code>/openapi.json</code></td><td>Live spec that Swagger UI loads. Cached in the system temp folder and rebuilt when a file in <code>src/</code> or <code>MAIN_URL_BE</code> changes. No token needed.</td></tr>
+        <tr><td><span class="m">GET</span><code>/generate-docs</code></td><td>Writes the same spec to the committed <code>public/swagger/openapi.json</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>The full route list, and the table mapping old camelCase routes to the new ones, are in the <a href="https://github.com/bxStefan/inventory-system-backend/blob/insys-refresh/README.md#api-reference">README's API Reference</a>. Request and response bodies are in Swagger UI.</p>
+
+    <h3>Annotating a method</h3>
+    <p>swagger-php 4.10 scans <code>src/</code> for PHPDoc annotations (it needs <code>doctrine/annotations</code>). The <code>@OA\Info</code>, <code>@OA\Server</code> and bearer-token <code>@OA\SecurityScheme</code> blocks sit above the <code>WebAPIController</code> class. Each operation sits above its own method and must have both <code>summary</code> and <code>description</code>:</p>
+    <div class="box"><pre><code>/**
+ * @OA\Get(
+ *     path="/api/rooms/{room_id}/items",
+ *     operationId="getItemsByRoom",
+ *     summary="List items in a room",
+ *     description="Returns all items in the given room.",
+ *     tags={"Items"},
+ *     @OA\Parameter(name="room_id", in="path", required=true, @OA\Schema(type="string")),
+ *     @OA\Response(response="200", description="Items in the room"),
+ *     security={{"bearerAuth": {}}}
+ * )
+ */
+public function getItemsByRoom(Request $request, Response $response, array $args): Response</code></pre></div>
+
+    <h3>When the scan complains</h3>
+    <ul>
+      <li><b>Required @OA\Info() not found</b>: the scan did not reach <code>WebAPIController</code>, or the class failed to autoload. Run <code>composer dump-autoload</code>.</li>
+      <li><b>Unable to merge @OA\Get</b>: two annotations share the same path and method. Check their <code>path=</code>.</li>
+      <li><b>Skipping unknown \Class</b>: the class is not autoloadable; check its namespace against the PSR-4 map in <code>composer.json</code>.</li>
+    </ul>
+    <p>A scan takes a few seconds (about 2.5 s in Docker on Windows); the cache makes later loads fast.</p>
+
+    <h3>Upgrading Swagger UI</h3>
+    <p>Copy the new <code>dist/</code> files into <code>public/swagger/</code> but keep <code>swagger-initializer.js</code>: it is project code that adds the search and timing plugins. Then bump the <code>?v=</code> cache keys in <code>index.html</code>.</p>
+  </div>
+</section>
+
+<section id="tests">
+  <div class="side"><h2>Tests</h2><p>PHPUnit 11, suite in <code>tests/Unit</code>.</p></div>
+  <div class="body">
+    <div class="box"><pre><code>vendor/bin/phpunit
+vendor/bin/phpunit --filter testGenerateToken tests/Unit/TokenUtilityTest.php
+docker compose exec php vendor/bin/phpunit</code></pre></div>
+    <p>A test class is named after the class it tests plus <code>Test</code>, extends <code>PHPUnit\Framework\TestCase</code>, and its methods start with <code>test</code>. <code>TokenUtilityTest</code> is the model to copy.</p>
+    <p class="note">It is also the only test today. Repositories talk to a live database with no fixtures, so most services and queries are untested.</p>
+  </div>
+</section>
+
+<section id="deploy">
+  <div class="side"><h2>Deployment</h2><p>A shell script packs a production copy into <code>build/</code>.</p></div>
+  <div class="body">
+    <ol>
+      <li>Copy <code>bin/example.build-vars.sh</code> to <code>bin/build-vars.sh</code> (gitignored) and set the production database user, password, frontend and backend URLs and storage path.</li>
+      <li>Run the script from inside <code>bin/</code>, because it changes directory relative to it:</li>
+    </ol>
+    <div class="box"><pre><code>cd bin &amp;&amp; ./build.sh</code></pre></div>
+    <p>It copies <code>app public src templates .env .htaccess composer.json composer.lock firebase.json</code> into <code>build/</code>, runs <code>composer install --no-dev</code> with an optimized autoloader, then rewrites those values in the copied <code>.env</code> with <code>sed</code>. Upload <code>build/</code> by FTP, SFTP or whatever the host offers. The key names in <code>build-vars.sh</code> must match those in <code>.env</code> exactly.</p>
+  </div>
+</section>
+
+<section id="more">
+  <div class="side"><h2>Further reading</h2><p>Official docs for the main pieces.</p></div>
+  <div class="body cols">
+    <ul>
+      <li><a href="https://www.slimframework.com/docs/v4/">Slim 4</a>, including the middleware life cycle</li>
+      <li><a href="https://php-di.org/doc/">PHP-DI</a> autowiring</li>
+      <li><a href="https://zircote.github.io/swagger-php/">swagger-php</a> and its <a href="https://zircote.github.io/swagger-php/reference/annotations.html">annotation reference</a></li>
+      <li><a href="https://swagger.io/tools/swagger-ui/">Swagger UI</a></li>
+    </ul>
+    <ul>
+      <li><a href="https://firebase-php.readthedocs.io/">Firebase Admin SDK for PHP</a></li>
+      <li><a href="https://github.com/vlucas/phpdotenv">phpdotenv</a></li>
+      <li><a href="https://docs.phpunit.de/en/11.5/">PHPUnit 11</a></li>
+      <li><a href="https://www.php.net/manual/en/language.exceptions.php">PHP exceptions</a></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <p>Stefan Buljic and Filip Kujudzic, VTS Subotica. Licensed under GPLv3, see <a href="https://github.com/bxStefan/inventory-system-backend/blob/insys-refresh/LICENSE">LICENSE</a>.</p>
+    <p>This page replaces the older Writerside docs, which stay in <code>public/docs/</code>.</p>
+  </div>
+</footer>
+
+<script>
+{
+  for (const pre of document.querySelectorAll('.box pre')) {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(pre.innerText); b.textContent = 'Copied'; }
+      catch (e) { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+    pre.parentElement.appendChild(b);
+  }
+  const links = [...document.querySelectorAll('nav a')];
+  const spy = new IntersectionObserver(entries => {
+    for (const en of entries) if (en.isIntersecting) {
+      links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+    }
+  }, { rootMargin: '-80px 0px -70% 0px' });
+  document.querySelectorAll('main section').forEach(s => spy.observe(s));
+}
+</script>
+</body>
+</html>
