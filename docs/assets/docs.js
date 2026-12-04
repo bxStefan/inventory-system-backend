@@ -29,6 +29,94 @@
     });
   }
 
+  // search: Ctrl+K / Cmd+K / "/" opens a dialog over the page index in search-index.js
+  const index = window.DOCS_INDEX || [];
+  const esc = s => s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let box, input, list, sel = 0, hits = [];
+  // a term matches at the start of a word, so "sed" finds sed but not "used"
+  const wordAt = w => new RegExp('(?<![a-z0-9])' + reEsc(w));
+
+  const mark = (text, terms) => {
+    let out = esc(text);
+    for (const t of terms) out = out.replace(new RegExp('(?<![a-z0-9])(' + reEsc(esc(t)) + ')', 'gi'), '<mark>$1</mark>');
+    return out;
+  };
+  const snippet = (text, term) => {
+    const m = wordAt(term).exec(text.toLowerCase());
+    const i = m ? m.index : -1;
+    if (i < 0) return text.slice(0, 160);
+    const start = Math.max(0, i - 50);
+    return (start ? '…' : '') + text.slice(start, start + 170);
+  };
+  const render = () => {
+    const q = input.value.trim().toLowerCase();
+    const terms = q.split(/\s+/).filter(Boolean);
+    if (!terms.length) {
+      hits = index.filter(e => !e.a);
+    } else {
+      hits = index.map(e => {
+        const s = e.s.toLowerCase(), t = e.t.toLowerCase(), x = e.x.toLowerCase();
+        const res = terms.map(wordAt);
+        if (!res.every(r => r.test(s) || r.test(t) || r.test(x))) return null;
+        const score = res.reduce((n, r) => n + (r.test(s) ? 4 : 0) + (r.test(t) ? 2 : 0) + (r.test(x) ? 1 : 0), 0);
+        return { e, score };
+      }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12).map(h => h.e);
+    }
+    sel = 0;
+    if (!hits.length) { list.innerHTML = '<li class="sempty">No results for “' + esc(input.value.trim()) + '”</li>'; return; }
+    list.innerHTML = hits.map((e, i) => {
+      const href = e.p + (e.a ? '#' + e.a : '');
+      const where = e.a ? e.t : 'Page';
+      const text = terms.length ? snippet(e.x, terms[0]) : e.x.slice(0, 140);
+      return '<li><a href="' + esc(href) + '"' + (i === 0 ? ' class="sel"' : '') + '><b>' + mark(e.s, terms) + '</b><small>' + esc(where) + '</small>' +
+        (text ? '<span>' + mark(text, terms) + '</span>' : '') + '</a></li>';
+    }).join('');
+  };
+  const move = d => {
+    const links = [...list.querySelectorAll('a')];
+    if (!links.length) return;
+    links[sel]?.classList.remove('sel');
+    sel = (sel + d + links.length) % links.length;
+    links[sel].classList.add('sel');
+    links[sel].scrollIntoView({ block: 'nearest' });
+  };
+  const close = () => { box?.classList.remove('open'); document.body.style.overflow = ''; };
+  const open = () => {
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'sbox';
+      box.innerHTML = '<div class="spanel" role="dialog" aria-modal="true" aria-label="Search the docs">' +
+        '<label class="sinput"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg>' +
+        '<input id="docs-search" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></label>' +
+        '<ul class="sres"></ul><div class="sfoot"><span><kbd>↑</kbd><kbd>↓</kbd>to move</span><span><kbd>Enter</kbd>to open</span><span><kbd>Esc</kbd>to close</span></div></div>';
+      document.body.appendChild(box);
+      input = box.querySelector('input');
+      list = box.querySelector('.sres');
+      input.addEventListener('input', render);
+      input.addEventListener('keydown', ev => {
+        if (ev.key === 'ArrowDown') { ev.preventDefault(); move(1); }
+        else if (ev.key === 'ArrowUp') { ev.preventDefault(); move(-1); }
+        else if (ev.key === 'Enter') { const a = list.querySelectorAll('a')[sel]; if (a) { ev.preventDefault(); close(); location.href = a.href; } }
+      });
+      box.addEventListener('click', ev => { if (ev.target === box) close(); });
+      list.addEventListener('click', ev => { if (ev.target.closest('a')) close(); });
+    }
+    box.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    input.select();
+    render();
+    input.focus();
+  };
+  document.querySelector('.search-btn')?.addEventListener('click', open);
+  document.addEventListener('keydown', ev => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); box?.classList.contains('open') ? close() : open(); }
+    else if (ev.key === '/' && !typing) { ev.preventDefault(); open(); }
+    else if (ev.key === 'Escape' && box?.classList.contains('open')) close();
+  });
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelectorAll('.search-btn kbd').forEach(k => { k.textContent = '⌘ K'; });
+
   // highlight the current section in "On this page"
   const links = [...document.querySelectorAll('.toc a')];
   if (links.length) {

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>With the build script | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Search the docs (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<div class="nav"><a href="index.html">Introduction</a>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<details open><summary><a href="deployment.html">Deployment</a></summary><div class="sub"><a href="deploy-build-script.html" class="on">With the build script</a><a href="build-script.html">Build script step by step</a><a href="deploy-docker.html">With Docker on a VPS</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="deployment.html">Deployment</a> / <span>With the build script</span></nav>
+<h1>With the build script</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+
+
+<p>You don't want to upload your whole development folder to a server: tests, Docker files and dev packages don't belong there. <code>bin/build.sh</code> packs a clean copy into <code>build/</code>, ready to upload to shared hosting.</p>
+<ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg></span><b>Copy files</b><small>app, public, src…</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#885630"><use href="img/logos.svg#composer"/></svg></span><b>composer install</b><small>without dev packages</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span><b>Rewrite .env</b><small>production values</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg></span><b>Upload</b><small>FTP, SFTP…</small></li></ol>
+<h2 id="1-build-vars">1. Set the production values</h2>
+<p>The server has a different database and different addresses. Copy <code>bin/example.build-vars.sh</code> to <code>bin/build-vars.sh</code> (it's ignored by Git) and fill it in:</p>
+<div class="code"><div class="code-bar"><span>bin/build-vars.sh</span><button class="copy" type="button">Copy</button></div><pre><code>ENV_DB_USER=<span class="t-str">&quot;DB_USER&quot;</span>            <span class="t-com"># name of the variable in .env</span>
+NEW_DB_USER=<span class="t-str">&quot;production_user&quot;</span>    <span class="t-com"># value for the server</span>
+
+ENV_URL_FE=<span class="t-str">&quot;MAIN_URL_FE&quot;</span>
+NEW_URL_FE=<span class="t-str">&quot;https://your-frontend.example&quot;</span></code></pre></div>
+<div class="callout note"><b>Note</b><div>The <code>ENV_</code> names must match the names in <code>.env</code> exactly, or the value won't be replaced.</div></div>
+<h2 id="2-run">2. Run the build</h2>
+<p>Run the script from inside <code>bin/</code>, because it moves one folder up before copying:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">cd</span> bin
+<span class="t-kw">./build.sh</span></code></pre></div>
+<h2 id="3-upload">3. Upload</h2>
+<p>When the script prints <i>Project is ready for deployment</i>, <code>build/</code> holds everything the server needs. Upload its contents into your site's folder (often <code>public_html</code>) with FTP or SFTP. The root <code>.htaccess</code> forwards every request into <code>public/</code>, so the rest of the code stays out of reach.</p>
+<h2 id="4-database">4. Create the database</h2>
+<p>Create a database and a user in the hosting control panel, use the same names and password you put in <code>build-vars.sh</code>, and import your SQL dump with phpMyAdmin. Open <code>/swagger/</code> on your domain to check that everything works.</p>
+<div class="callout tip"><b>Tip</b><div>Want to know what every line of the script does, or write one like it yourself? Read <a href='build-script.html'>Build script step by step</a>.</div></div>
+
+<nav class="pager"><a class="prev" href="deployment.html"><small>Previous</small>Deployment</a><a class="next" href="build-script.html"><small>Next</small>Build script step by step</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-build-vars">1. Set the production values</a><a href="#2-run">2. Run the build</a><a href="#3-upload">3. Upload</a><a href="#4-database">4. Create the database</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js"></script>
+</body>
+</html>

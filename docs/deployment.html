@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deployment preparation | Inventory System Docs</title>
+<title>Deployment | Inventory System Docs</title>
 <link rel="icon" href="img/favicon.svg">
 <link rel="stylesheet" href="assets/docs.css">
 <script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -13,49 +13,46 @@
   <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
   <span class="grow"></span>
-  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="search-btn" type="button" aria-label="Search the docs (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
   <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
 </header>
 <div class="shell">
 <nav class="side" aria-label="Topics">
-<a href="index.html">Introduction</a>
+<div class="nav"><a href="index.html">Introduction</a>
 <details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
 <details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
 <details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
-<details open><summary><a href="deployment.html" class="on">Deployment preparation</a></summary><div class="sub"><a href="build-script.html">Build script step by step</a></div></details>
+<details open><summary><a href="deployment.html" class="on">Deployment</a></summary><div class="sub"><a href="deploy-build-script.html">With the build script</a><a href="build-script.html">Build script step by step</a><a href="deploy-docker.html">With Docker on a VPS</a></div></details>
 <a href="phpunit.html">PHPUnit</a>
-<a href="read-more.html">Read more</a>
+<a href="read-more.html">Read more</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>
 </nav>
 <main>
 <article>
 
-<h1>Deployment preparation</h1>
+<h1>Deployment</h1>
 <p class="mod">Last modified: 4 December 2026</p>
 
 
-<p>You don't want to upload your whole development folder to a server: tests, Docker files and dev packages don't belong there. <code>bin/build.sh</code> packs a clean copy into <code>build/</code>.</p>
-<ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg></span><b>Copy files</b><small>app, public, src…</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#885630"><use href="img/logos.svg#composer"/></svg></span><b>composer install</b><small>without dev packages</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span><b>Rewrite .env</b><small>production values</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg></span><b>Upload</b><small>FTP, SFTP…</small></li></ol>
-<h2 id="1-build-vars">1. Set the production values</h2>
-<p>The server has a different database and different addresses. Copy <code>bin/example.build-vars.sh</code> to <code>bin/build-vars.sh</code> (it's ignored by Git) and fill it in:</p>
-<div class="code"><div class="code-bar"><span>bin/build-vars.sh</span><button class="copy" type="button">Copy</button></div><pre><code>ENV_DB_USER=<span class="t-str">&quot;DB_USER&quot;</span>            <span class="t-com"># name of the variable in .env</span>
-NEW_DB_USER=<span class="t-str">&quot;production_user&quot;</span>    <span class="t-com"># value for the server</span>
+<p>There are two ways to put the API on a server. Pick the one that matches the server you have.</p>
+<h2 id="what-this-covers">What this covers</h2>
+<ul class="covers"><li><a href="deploy-build-script.html"><span class="tile"><svg viewBox="0 0 24 24" style="color:#D22128"><use href="img/logos.svg#apache"/></svg></span><span><b>With the build script</b><small>Shared hosting with PHP and Apache: build a clean copy and upload it.</small></span></a></li><li><a href="build-script.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg></span><span><b>Build script step by step</b><small>Every line of bin/build.sh explained.</small></span></a></li><li><a href="deploy-docker.html"><span class="tile"><svg viewBox="0 0 24 24" style="color:#2496ED"><use href="img/logos.svg#docker"/></svg></span><span><b>With Docker on a VPS</b><small>Your own Linux server: pull with Git and run the same containers as at home.</small></span></a></li></ul>
+<h2 id="which-one">Which one should I use?</h2>
+<div class="tbl"><table>
+<thead><tr><th></th><th>With the build script</th><th>With Docker on a VPS</th></tr></thead>
+<tbody>
+<tr><td>Server</td><td>Shared hosting with PHP 8.2, Apache and MySQL</td><td>Any Linux server you can SSH into</td></tr>
+<tr><td>How code gets there</td><td>You build <code>build/</code> and upload it by FTP or SFTP</td><td>The server pulls it with Git</td></tr>
+<tr><td>Database</td><td>The host's MySQL or MariaDB</td><td>The MariaDB container</td></tr>
+<tr><td>Updating</td><td>Build and upload again</td><td><code>git pull</code> and restart the containers</td></tr>
+</tbody></table></div>
+<p>If your school or host gives you a hosting account with a control panel, use the build script. If you rent a small VPS, Docker is simpler in the long run, because the server runs exactly what you tested locally.</p>
 
-ENV_URL_FE=<span class="t-str">&quot;MAIN_URL_FE&quot;</span>
-NEW_URL_FE=<span class="t-str">&quot;https://your-frontend.example&quot;</span></code></pre></div>
-<div class="callout note"><b>Note</b><div>The <code>ENV_</code> names must match the names in <code>.env</code> exactly, or the value won't be replaced.</div></div>
-<h2 id="2-run">2. Run the build</h2>
-<p>Run the script from inside <code>bin/</code>, because it moves one folder up before copying:</p>
-<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">cd</span> bin
-<span class="t-kw">./build.sh</span></code></pre></div>
-<h2 id="3-upload">3. Upload</h2>
-<p>When the script prints <i>Project is ready for deployment</i>, <code>build/</code> holds everything the server needs. Upload it with FTP, SFTP or whatever your host offers, and point the web server at it.</p>
-<div class="callout tip"><b>Tip</b><div>Want to know what every line does, or write a script like this yourself? Read <a href="build-script.html">Build script step by step</a>.</div></div>
-
-<nav class="pager"><a class="prev" href="swagger-ui.html"><small>Previous</small>Using Swagger UI</a><a class="next" href="build-script.html"><small>Next</small>Build script step by step</a></nav>
+<nav class="pager"><a class="prev" href="swagger-ui.html"><small>Previous</small>Using Swagger UI</a><a class="next" href="deploy-build-script.html"><small>Next</small>With the build script</a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-build-vars">1. Set the production values</a><a href="#2-run">2. Run the build</a><a href="#3-upload">3. Upload</a></aside>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#what-this-covers">What this covers</a><a href="#which-one">Which one should I use?</a></aside>
 </div>
+<script src="assets/search-index.js"></script>
 <script src="assets/docs.js"></script>
 </body>
 </html>
