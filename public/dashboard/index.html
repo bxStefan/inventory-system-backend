@@ -203,7 +203,7 @@
 		if (view === "swagger") fetch("/generate-docs").catch(() => {});
 
 		loading.className = "loading";
-		requestAnimationFrame(() => loading.classList.add("on"));
+		requestAnimationFrame(() => { if (!loading.classList.contains("done")) loading.classList.add("on"); });
 		frame.src = VIEWS[view].src;
 	}
 	frame.addEventListener("load", () => loading.classList.add("done"));
