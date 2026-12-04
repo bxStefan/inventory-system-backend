@@ -1,0 +1,73 @@
+/* Shared look for the admin login and dashboard (public/login, public/dashboard).
+   Dark palette matches the docs' dark mode and Swagger UI's dark theme. */
+:root {
+	color-scheme: dark;
+	--bg: #0f1012;
+	--panel: #17181b;
+	--raise: #1f2023;
+	--field: #222327;
+	--line: #2c2d31;
+	--ink: #e4e4e7;
+	--soft: #a1a1aa;
+	--mute: #71717a;
+	--acc: #2f74e8;
+	--acc-hi: #4a88f0;
+	--acc-soft: #73a7f5;
+	--acc-bg: rgba(47, 116, 232, .14);
+	--bad: #f87171;
+	--good: #4ade80;
+	--radius: 8px;
+	--font: "Oxygen", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+	background: var(--bg);
+	color: var(--ink);
+	font: 15px/1.5 var(--font);
+	-webkit-font-smoothing: antialiased;
+}
+
+button, input { font: inherit; color: inherit; }
+
+a { color: var(--acc-soft); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+:focus-visible { outline: 2px solid var(--acc-soft); outline-offset: 2px; }
+
+.field { display: grid; gap: 8px; }
+.field label { font-size: 13px; color: var(--soft); }
+.input {
+	width: 100%;
+	height: 48px;
+	padding: 0 16px;
+	background: var(--field);
+	border: 1px solid transparent;
+	border-radius: var(--radius);
+	transition: border-color .15s, background-color .15s;
+}
+.input::placeholder { color: var(--mute); }
+.input:hover { border-color: var(--line); }
+.input:focus { outline: none; border-color: var(--acc); background: #25262b; }
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 48px;
+	padding: 0 20px;
+	border: 0;
+	border-radius: var(--radius);
+	background: var(--acc);
+	color: #fff;
+	cursor: pointer;
+	transition: background-color .15s, opacity .15s;
+}
+.btn:hover { background: var(--acc-hi); }
+.btn:disabled { opacity: .6; cursor: progress; }
+.btn-quiet { background: var(--raise); color: var(--ink); border: 1px solid var(--line); }
+.btn-quiet:hover { background: #26272b; }

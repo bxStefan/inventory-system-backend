@@ -3,263 +3,224 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>IMS | Home</title>
+	<title>InSystem | Overview</title>
+	<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Oxygen:wght@300;400;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/assets/admin.css?v=1">
 	<style>
-        * {
-            padding: 0;
-            margin: 0;
-            box-sizing: border-box;
-            font-family: "Oxygen", 'Segoe UI', sans-serif;
-        }
+		body { display: flex; height: 100vh; overflow: hidden; }
 
-        body {
-            display: flex;
-            flex-direction: row;
-        }
-
-        main {
-            display: flex;
-            height: 100%;
-        }
-
-        aside {
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            background-color: #202930;
-            color: #E2E8F0;
-            height: 100vh;
-            width: 250px;
-        }
-
-        .nav-heading {
-            display: flex;
-            flex-direction: column;
-            gap: 1em;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            padding-top: 2em;
-        }
-
-        .nav-menu {
-            list-style: none;
-            text-decoration: none;
-        }
-
-        .nav-items {
-            display: flex;
-            flex-direction: row-reverse;
-            justify-content: flex-end;
-            align-items: center;
-            padding: 1em 1.5em;
-            margin: 0 1em 0 0;
-        }
-
-        .nav-items:hover {
-            cursor: pointer;
-            background-color: rgba(0, 0, 0, 0.5);
-            border-radius: 0 10px 10px 0;
-        }
-
-		.nav-item-active {
-			background-color: rgba(0, 0, 0, 0.5);
-			border-radius: 0 10px 10px 0;
-		}
-
-        .min-text-width {
-            display: block;
-            margin: 0;
-            min-width: 150px;
-        }
-
-        #custom-frame {
-            width: calc(100vw - 250px);
-            height: 100vh;
-        }
-
-        .navigation-footer {
-            width: inherit;
-        }
-
-        .horizontal-line {
-            color: #E2E8F0;
-            height: 1px;
-        }
-
-        .footer-content {
-            display: flex;
-            flex-direction: row;
-            justify-content: space-around;
-            align-items: center;
-            padding: 1em 0;
-        }
-
-		.footer-left {
+		aside {
 			display: flex;
-			gap: 0.7em;
-			align-items: end;
+			flex-direction: column;
+			flex: 0 0 248px;
+			background: var(--panel);
+			border-right: 1px solid var(--line);
 		}
 
-        .role {
-            font-size: 0.8em;
-        }
+		.brand { display: flex; align-items: center; gap: 12px; padding: 24px 20px 28px; }
+		.brand img { width: 32px; height: 32px; }
+		.brand b { display: block; font-size: 15px; }
+		.brand small { display: block; color: var(--mute); font-size: 12px; }
 
-        #logoutBtn:hover {
-            cursor: pointer;
-        }
+		nav { flex: 1; padding: 0 12px; overflow-y: auto; }
+		.nav-label { padding: 16px 12px 8px; color: var(--mute); font-size: 12px; }
+		.nav-item {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			width: 100%;
+			height: 40px;
+			padding: 0 12px;
+			border: 0;
+			border-radius: 6px;
+			background: none;
+			color: var(--soft);
+			font-size: 14px;
+			text-align: left;
+			text-decoration: none;
+			cursor: pointer;
+			transition: background-color .15s, color .15s;
+		}
+		.nav-item:hover { background: var(--raise); color: var(--ink); text-decoration: none; }
+		.nav-item[aria-current="page"] { background: var(--acc-bg); color: var(--ink); }
+		.nav-item[aria-current="page"] .ico { color: var(--acc-soft); }
+		.nav-item .ico { flex: none; width: 18px; height: 18px; }
+		.nav-item .ext { margin-left: auto; width: 14px; height: 14px; color: var(--mute); opacity: 0; transition: opacity .15s; }
+		.nav-item:hover .ext { opacity: 1; }
 
-        .disabled-buttons {
-            pointer-events: none;
-            color: grey;
-        }
+		.account {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			margin: 12px;
+			padding: 12px;
+			border-top: 1px solid var(--line);
+		}
+		.avatar {
+			display: grid;
+			place-items: center;
+			flex: none;
+			width: 34px;
+			height: 34px;
+			border-radius: 50%;
+			background: var(--acc-bg);
+			color: var(--acc-soft);
+			font-weight: 700;
+			text-transform: uppercase;
+		}
+		.who { min-width: 0; flex: 1; }
+		.who p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+		.who .role { color: var(--mute); font-size: 12px; }
+		.icon-btn {
+			display: grid;
+			place-items: center;
+			flex: none;
+			width: 34px;
+			height: 34px;
+			border: 0;
+			border-radius: 6px;
+			background: none;
+			color: var(--soft);
+			cursor: pointer;
+		}
+		.icon-btn:hover { background: var(--raise); color: var(--ink); }
+		.icon-btn svg { width: 18px; height: 18px; }
 
-        .disabled-buttons:hover {
-            background-color: transparent;
-        }
-
-        .disabled-buttons svg {
-            fill: grey;
-        }
+		main { flex: 1; min-width: 0; position: relative; background: var(--bg); }
+		iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+		.loading {
+			position: absolute;
+			top: 0;
+			left: 0;
+			height: 2px;
+			width: 0;
+			background: var(--acc);
+			transition: width 2s ease-out, opacity .3s;
+		}
+		.loading.on { width: 85%; }
+		.loading.done { width: 100%; opacity: 0; transition: width .2s, opacity .4s .2s; }
 	</style>
 </head>
 <body>
-<header>
-	<aside>
-		<section class="nav-heading">
-			<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-qr-code" viewBox="0 0 16 16">
-				<path d="M2 2h2v2H2z"></path>
-				<path d="M6 0v6H0V0zM5 1H1v4h4zM4 12H2v2h2z"></path>
-				<path d="M6 10v6H0v-6zm-5 1v4h4v-4zm11-9h2v2h-2z"></path>
-				<path d="M10 0v6h6V0zm5 1v4h-4V1zM8 1V0h1v2H8v2H7V1zm0 5V4h1v2zM6 8V7h1V6h1v2h1V7h5v1h-4v1H7V8zm0 0v1H2V8H1v1H0V7h3v1zm10 1h-1V7h1zm-1 0h-1v2h2v-1h-1zm-4 0h2v1h-1v1h-1zm2 3v-1h-1v1h-1v1H9v1h3v-2zm0 0h3v1h-2v1h-1zm-4-1v1h1v-2H7v1z"></path>
-				<path d="M7 12h1v3h4v1H7zm9 2v2h-3v-1h2v-1z"></path>
-			</svg>
-			<h2>InSystem control panel</h2>
-		</section>
 
-		<nav>
-			<ul class="nav-menu">
-				<li class="nav-items disabled-buttons" id="front-page" data-redirectTo="/home">
-					<svg width="25px" height="25px" viewBox="0 0 24 24" fill="#E2E8F0" xmlns="http://www.w3.org/2000/svg">
-						<path d="M5 10L12 3L19 10L19 20H5L5 10Z" stroke="#E2E8F0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-					</svg>
-					<span class="min-text-width">Home</span>
-				</li>
-				<li class="nav-items disabled-buttons" data-redirectTo="/docs">
-					<svg width="30px" height="30px" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" fill="none"><g id="SVGRepo_bgCarrier" stroke-width="0"/><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"/><g id="SVGRepo_iconCarrier"><path fill="#ffffff" fill-rule="evenodd" d="M4.25 1A2.25 2.25 0 002 3.25v9.5A2.25 2.25 0 004.25 15h8.5c.69 0 1.25-.56 1.25-1.25V2.25C14 1.56 13.44 1 12.75 1h-8.5zM3.5 12.75c0 .414.336.75.75.75h8.25v-2H4.25a.75.75 0 00-.75.75v.5zm0-2.622c.235-.083.487-.128.75-.128h8.25V2.5H4.25a.75.75 0 00-.75.75v6.878z" clip-rule="evenodd"/></g></svg>
-					<span class="min-text-width">Project Docs</span>
-				</li>
-				<li class="nav-items disabled-buttons" data-redirectTo="/swagger">
-					<svg fill="#E2E8F0" width="30px" height="30px" viewBox="0 0 24 24" role="img" xmlns="http://www.w3.org/2000/svg"><title>Swagger icon</title><path d="M12 0C5.383 0 0 5.383 0 12s5.383 12 12 12c6.616 0 12-5.383 12-12S18.616 0 12 0zm0 1.144c5.995 0 10.856 4.86 10.856 10.856 0 5.995-4.86 10.856-10.856 10.856-5.996 0-10.856-4.86-10.856-10.856C1.144 6.004 6.004 1.144 12 1.144zM8.37 5.868a6.707 6.707 0 0 0-.423.005c-.983.056-1.573.517-1.735 1.472-.115.665-.096 1.348-.143 2.017-.013.35-.05.697-.115 1.038-.134.609-.397.798-1.016.83a2.65 2.65 0 0 0-.244.042v1.463c1.126.055 1.278.452 1.37 1.629.033.429-.013.858.015 1.287.018.406.073.808.156 1.2.259 1.075 1.307 1.435 2.575 1.218v-1.283c-.203 0-.383.005-.558 0-.43-.013-.591-.12-.632-.535-.056-.535-.042-1.08-.075-1.62-.064-1.001-.175-1.988-1.153-2.625.503-.37.868-.812.983-1.398.083-.41.134-.821.166-1.237.028-.415-.023-.84.014-1.25.06-.665.102-.937.9-.91.12 0 .235-.017.369-.027v-1.31c-.16 0-.31-.004-.454-.006zm7.593.009a4.247 4.247 0 0 0-.813.06v1.274c.245 0 .434 0 .623.005.328.004.577.13.61.494.032.332.031.669.064 1.006.065.669.101 1.347.217 2.007.102.544.475.95.941 1.283-.817.549-1.057 1.333-1.098 2.215-.023.604-.037 1.213-.069 1.822-.028.554-.222.734-.78.748-.157.004-.31.018-.484.028v1.305c.327 0 .627.019.927 0 .932-.055 1.495-.507 1.68-1.412.078-.498.124-1 .138-1.504.032-.461.028-.927.074-1.384.069-.715.397-1.01 1.112-1.057a.972.972 0 0 0 .199-.046v-1.463c-.12-.014-.204-.027-.291-.032-.536-.023-.804-.203-.937-.71a5.146 5.146 0 0 1-.152-.993c-.037-.618-.033-1.241-.074-1.86-.08-1.192-.794-1.753-1.887-1.786zm-6.89 5.28a.844.844 0 0 0-.083 1.684h.055a.83.83 0 0 0 .877-.78v-.046a.845.845 0 0 0-.83-.858zm2.911 0a.808.808 0 0 0-.834.78c0 .027 0 .05.004.078 0 .503.342.826.859.826.507 0 .826-.332.826-.853-.005-.503-.342-.836-.855-.831zm2.963 0a.861.861 0 0 0-.876.835c0 .47.378.849.849.849h.009c.425.074.853-.337.881-.83.023-.457-.392-.854-.863-.854z"/></svg>
-					<span class="min-text-width">API Docs</span>
-				</li>
-				<li class="nav-items disabled-buttons" data-redirectTo="/phpmyadmin">
-					<svg fill="#E2E8F0" width="30px" height="30px" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m24.129 23.412-.508-.484c-.251-.331-.518-.624-.809-.891l-.005-.004q-.448-.407-.931-.774-.387-.266-1.064-.641c-.371-.167-.661-.46-.818-.824l-.004-.01-.048-.024c.212-.021.406-.06.592-.115l-.023.006.57-.157c.236-.074.509-.122.792-.133h.006c.298-.012.579-.06.847-.139l-.025.006q.194-.048.399-.109t.351-.109v-.169q-.145-.217-.351-.496c-.131-.178-.278-.333-.443-.468l-.005-.004q-.629-.556-1.303-1.076c-.396-.309-.845-.624-1.311-.916l-.068-.04c-.246-.162-.528-.312-.825-.435l-.034-.012q-.448-.182-.883-.399c-.097-.048-.21-.09-.327-.119l-.011-.002c-.117-.024-.217-.084-.29-.169l-.001-.001c-.138-.182-.259-.389-.355-.609l-.008-.02q-.145-.339-.314-.651-.363-.702-.702-1.427t-.651-1.452q-.217-.484-.399-.967c-.134-.354-.285-.657-.461-.942l.013.023c-.432-.736-.863-1.364-1.331-1.961l.028.038c-.463-.584-.943-1.106-1.459-1.59l-.008-.007c-.509-.478-1.057-.934-1.632-1.356l-.049-.035q-.896-.651-1.96-1.282c-.285-.168-.616-.305-.965-.393l-.026-.006-1.113-.278-.629-.048q-.314-.024-.629-.024c-.148-.078-.275-.171-.387-.279-.11-.105-.229-.204-.353-.295l-.01-.007c-.605-.353-1.308-.676-2.043-.93l-.085-.026c-.193-.113-.425-.179-.672-.179-.176 0-.345.034-.499.095l.009-.003c-.38.151-.67.458-.795.84l-.003.01c-.073.172-.115.371-.115.581 0 .368.13.705.347.968l-.002-.003q.544.725.834 1.14.217.291.448.605c.141.188.266.403.367.63l.008.021c.056.119.105.261.141.407l.003.016q.048.206.121.448.217.556.411 1.14c.141.425.297.785.478 1.128l-.019-.04q.145.266.291.52t.314.496c.065.098.147.179.241.242l.003.002c.099.072.164.185.169.313v.001c-.114.168-.191.369-.217.586l-.001.006c-.035.253-.085.478-.153.695l.008-.03c-.223.666-.351 1.434-.351 2.231 0 .258.013.512.04.763l-.003-.031c.06.958.349 1.838.812 2.6l-.014-.025c.197.295.408.552.641.787.168.188.412.306.684.306.152 0 .296-.037.422-.103l-.005.002c.35-.126.599-.446.617-.827v-.002c.048-.474.12-.898.219-1.312l-.013.067c.024-.063.038-.135.038-.211 0-.015-.001-.03-.002-.045v.002q-.012-.109.133-.206v.048q.145.339.302.677t.326.677c.295.449.608.841.952 1.202l-.003-.003c.345.372.721.706 1.127 1.001l.022.015c.212.162.398.337.566.528l.004.004c.158.186.347.339.56.454l.01.005v-.024h.048c-.039-.087-.102-.157-.18-.205l-.002-.001c-.079-.044-.147-.088-.211-.136l.005.003q-.217-.217-.448-.484t-.423-.508q-.508-.702-.969-1.467t-.871-1.555q-.194-.387-.375-.798t-.351-.798c-.049-.099-.083-.213-.096-.334v-.005c-.006-.115-.072-.214-.168-.265l-.002-.001c-.121.206-.255.384-.408.545l.001-.001c-.159.167-.289.364-.382.58l-.005.013c-.141.342-.244.739-.289 1.154l-.002.019q-.072.641-.145 1.318l-.048.024-.024.024c-.26-.053-.474-.219-.59-.443l-.002-.005q-.182-.351-.326-.69c-.248-.637-.402-1.374-.423-2.144v-.009c-.009-.122-.013-.265-.013-.408 0-.666.105-1.308.299-1.91l-.012.044q.072-.266.314-.896t.097-.871c-.05-.165-.143-.304-.265-.41l-.001-.001c-.122-.106-.233-.217-.335-.335l-.003-.004q-.169-.244-.326-.52t-.278-.544c-.165-.382-.334-.861-.474-1.353l-.022-.089c-.159-.565-.336-1.043-.546-1.503l.026.064c-.111-.252-.24-.47-.39-.669l.006.008q-.244-.326-.436-.617-.244-.314-.484-.605c-.163-.197-.308-.419-.426-.657l-.009-.02c-.048-.097-.09-.21-.119-.327l-.002-.011c-.011-.035-.017-.076-.017-.117 0-.082.024-.159.066-.223l-.001.002c.011-.056.037-.105.073-.145.039-.035.089-.061.143-.072h.002c.085-.055.188-.088.3-.088.084 0 .165.019.236.053l-.003-.001c.219.062.396.124.569.195l-.036-.013q.459.194.847.375c.298.142.552.292.792.459l-.018-.012q.194.121.387.266t.411.291h.339q.387 0 .822.037c.293.023.564.078.822.164l-.024-.007c.481.143.894.312 1.286.515l-.041-.019q.593.302 1.125.641c.589.367 1.098.743 1.577 1.154l-.017-.014c.5.428.954.867 1.38 1.331l.01.012c.416.454.813.947 1.176 1.464l.031.047c.334.472.671 1.018.974 1.584l.042.085c.081.154.163.343.234.536l.011.033q.097.278.217.57.266.605.57 1.221t.57 1.198l.532 1.161c.187.406.396.756.639 1.079l-.011-.015c.203.217.474.369.778.422l.008.001c.368.092.678.196.978.319l-.047-.017c.143.065.327.134.516.195l.04.011c.212.065.396.151.565.259l-.009-.005c.327.183.604.363.868.559l-.021-.015q.411.302.822.57.194.145.651.423t.484.52c-.114-.004-.249-.007-.384-.007-.492 0-.976.032-1.45.094l.056-.006c-.536.072-1.022.203-1.479.39l.04-.014c-.113.049-.248.094-.388.129l-.019.004c-.142.021-.252.135-.266.277v.001c.061.076.11.164.143.26l.002.006c.034.102.075.19.125.272l-.003-.006c.119.211.247.393.391.561l-.004-.005c.141.174.3.325.476.454l.007.005q.244.194.508.399c.161.126.343.25.532.362l.024.013c.284.174.614.34.958.479l.046.016c.374.15.695.324.993.531l-.016-.011q.291.169.58.375t.556.399c.073.072.137.152.191.239l.003.005c.091.104.217.175.36.193h.003v-.048c-.088-.067-.153-.16-.184-.267l-.001-.004c-.025-.102-.062-.191-.112-.273l.002.004zm-18.576-19.205q-.194 0-.363.012c-.115.008-.222.029-.323.063l.009-.003v.024h.048q.097.145.244.326t.266.351l.387.798.048-.024c.113-.082.2-.192.252-.321l.002-.005c.052-.139.082-.301.082-.469 0-.018 0-.036-.001-.054v.003c-.045-.044-.082-.096-.108-.154l-.001-.003-.081-.182c-.053-.084-.127-.15-.214-.192l-.003-.001c-.094-.045-.174-.102-.244-.169z"/></svg>
-					<span class="min-text-width">PhpMyAdmin</span>
-				</li>
-				<li class="nav-items disabled-buttons" id="front-page" data-redirectTo="http://localhost:3000">
-					<svg width="25px" height="25px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-						<path d="M18 20.75H6C5.27065 20.75 4.57118 20.4603 4.05546 19.9445C3.53973 19.4288 3.25 18.7293 3.25 18V6C3.25 5.27065 3.53973 4.57118 4.05546 4.05546C4.57118 3.53973 5.27065 3.25 6 3.25H12C12.1989 3.25 12.3897 3.32902 12.5303 3.46967C12.671 3.61032 12.75 3.80109 12.75 4C12.75 4.19891 12.671 4.38968 12.5303 4.53033C12.3897 4.67098 12.1989 4.75 12 4.75H6C5.66848 4.75 5.35054 4.8817 5.11612 5.11612C4.8817 5.35054 4.75 5.66848 4.75 6V18C4.75 18.3315 4.8817 18.6495 5.11612 18.8839C5.35054 19.1183 5.66848 19.25 6 19.25H18C18.3315 19.25 18.6495 19.1183 18.8839 18.8839C19.1183 18.6495 19.25 18.3315 19.25 18V12C19.25 11.8011 19.329 11.6103 19.4697 11.4697C19.6103 11.329 19.8011 11.25 20 11.25C20.1989 11.25 20.3897 11.329 20.5303 11.4697C20.671 11.6103 20.75 11.8011 20.75 12V18C20.75 18.7293 20.4603 19.4288 19.9445 19.9445C19.4288 20.4603 18.7293 20.75 18 20.75Z" fill="#E2E8F0"/>
-						<path d="M20 8.75C19.8019 8.74741 19.6126 8.66756 19.4725 8.52747C19.3324 8.38737 19.2526 8.19811 19.25 8V4.75H16C15.8011 4.75 15.6103 4.67098 15.4697 4.53033C15.329 4.38968 15.25 4.19891 15.25 4C15.25 3.80109 15.329 3.61032 15.4697 3.46967C15.6103 3.32902 15.8011 3.25 16 3.25H20C20.1981 3.25259 20.3874 3.33244 20.5275 3.47253C20.6676 3.61263 20.7474 3.80189 20.75 4V8C20.7474 8.19811 20.6676 8.38737 20.5275 8.52747C20.3874 8.66756 20.1981 8.74741 20 8.75Z" fill="#E2E8F0"/>
-						<path d="M13.5 11.25C13.3071 11.2352 13.1276 11.1455 13 11C12.877 10.8625 12.809 10.6845 12.809 10.5C12.809 10.3155 12.877 10.1375 13 10L19.5 3.5C19.5687 3.42631 19.6515 3.36721 19.7435 3.32622C19.8355 3.28523 19.9348 3.26319 20.0355 3.26141C20.1362 3.25963 20.2362 3.27816 20.3296 3.31588C20.423 3.3536 20.5078 3.40974 20.579 3.48096C20.6503 3.55218 20.7064 3.63701 20.7441 3.7304C20.7818 3.82379 20.8004 3.92382 20.7986 4.02452C20.7968 4.12523 20.7748 4.22454 20.7338 4.31654C20.6928 4.40854 20.6337 4.49134 20.56 4.56L14 11C13.8724 11.1455 13.6929 11.2352 13.5 11.25Z" fill="#E2E8F0"/>
-					</svg>
-					<span class="min-text-width">InSystem App</span>
-				</li>
-			</ul>
-		</nav>
+<aside>
+	<div class="brand">
+		<img src="/assets/icon.svg" alt="">
+		<div>
+			<b>InSystem</b>
+			<small>Control panel</small>
+		</div>
+	</div>
 
-		<section class="navigation-footer">
-			<hr class="horizontal-line">
-			<div class="footer-content">
-				<div class="footer-left">
-					<div class="admin-info">
-						<p class="username" id="admin-username">admin@admin.com</p>
-						<p class="role">Admin</p>
-					</div>
-				</div>
-				<div class="footer-right">
-					<svg id="logoutBtn" width="40px" height="40px" viewBox="0 -0.5 25 25" fill="none" xmlns="http://www.w3.org/2000/svg">
-						<path d="M11.75 9.874C11.75 10.2882 12.0858 10.624 12.5 10.624C12.9142 10.624 13.25 10.2882 13.25 9.874H11.75ZM13.25 4C13.25 3.58579 12.9142 3.25 12.5 3.25C12.0858 3.25 11.75 3.58579 11.75 4H13.25ZM9.81082 6.66156C10.1878 6.48991 10.3542 6.04515 10.1826 5.66818C10.0109 5.29121 9.56615 5.12478 9.18918 5.29644L9.81082 6.66156ZM5.5 12.16L4.7499 12.1561L4.75005 12.1687L5.5 12.16ZM12.5 19L12.5086 18.25C12.5029 18.25 12.4971 18.25 12.4914 18.25L12.5 19ZM19.5 12.16L20.2501 12.1687L20.25 12.1561L19.5 12.16ZM15.8108 5.29644C15.4338 5.12478 14.9891 5.29121 14.8174 5.66818C14.6458 6.04515 14.8122 6.48991 15.1892 6.66156L15.8108 5.29644ZM13.25 9.874V4H11.75V9.874H13.25ZM9.18918 5.29644C6.49843 6.52171 4.7655 9.19951 4.75001 12.1561L6.24999 12.1639C6.26242 9.79237 7.65246 7.6444 9.81082 6.66156L9.18918 5.29644ZM4.75005 12.1687C4.79935 16.4046 8.27278 19.7986 12.5086 19.75L12.4914 18.25C9.08384 18.2892 6.28961 15.5588 6.24995 12.1513L4.75005 12.1687ZM12.4914 19.75C16.7272 19.7986 20.2007 16.4046 20.2499 12.1687L18.7501 12.1513C18.7104 15.5588 15.9162 18.2892 12.5086 18.25L12.4914 19.75ZM20.25 12.1561C20.2345 9.19951 18.5016 6.52171 15.8108 5.29644L15.1892 6.66156C17.3475 7.6444 18.7376 9.79237 18.75 12.1639L20.25 12.1561Z" fill="#E2E8F0"/>
-					</svg>
-				</div>
+	<nav aria-label="Dashboard">
+		<button class="nav-item" data-view="overview">
+			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+			Overview
+		</button>
+		<button class="nav-item" data-view="swagger">
+			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/></svg>
+			API reference
+		</button>
 
-			</div>
-		</section>
-	</aside>
-</header>
+		<p class="nav-label">Links</p>
+		<a class="nav-item" id="link-docs" target="_blank" rel="noopener">
+			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H19"/></svg>
+			Project docs
+			<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+		</a>
+		<a class="nav-item" id="link-pma" target="_blank" rel="noopener">
+			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+			phpMyAdmin
+			<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+		</a>
+		<a class="nav-item" id="link-app" target="_blank" rel="noopener">
+			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>
+			InSystem app
+			<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+		</a>
+	</nav>
+
+	<div class="account">
+		<span class="avatar" id="avatar">A</span>
+		<div class="who">
+			<p id="admin-email">admin</p>
+			<p class="role">Administrator</p>
+		</div>
+		<button class="icon-btn" id="logout" title="Sign out" aria-label="Sign out">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+		</button>
+	</div>
+</aside>
+
 <main>
-	<iframe src="homepage.html" id="custom-frame" frameborder="0"></iframe>
+	<div class="loading" id="loading"></div>
+	<iframe id="frame" title="Dashboard content"></iframe>
 </main>
-<footer>
-</footer>
+
+<script src="/assets/admin.js?v=1"></script>
 <script>
+	const session = AdminSession.read();
+	if (!session) location.replace("/login");
 
-    let urlObjects = document.querySelectorAll(".nav-items");
-    let iFrame = document.getElementById("custom-frame");
+	// Where the sidebar links go. The front-end URL comes from the token's audience (MAIN_URL_FE).
+	const LINKS = {
+		docs: "https://bxstefan.github.io/inventory-system-backend/",
+		pma: "/phpmyadmin",
+		app: session?.aud || "http://localhost:3000",
+	};
+	const VIEWS = {
+		overview: { src: "homepage.html", title: "Overview" },
+		swagger: { src: "/swagger/", title: "API reference" },
+	};
 
-    //check for session params
-	let token = sessionStorage.getItem("token");
+	const frame = document.getElementById("frame");
+	const loading = document.getElementById("loading");
 
-    if(token != null) {
-        //remove disabled state from all links
-		let decodedToken = JSON.parse(atob(token.split('.')[1]));
-		document.getElementById("admin-username").innerText = decodedToken.email;
-        urlObjects.forEach(function (item) {
-            item.classList.remove("disabled-buttons");
-        });
-    }
+	document.getElementById("link-docs").href = LINKS.docs;
+	document.getElementById("link-pma").href = LINKS.pma;
+	document.getElementById("link-app").href = LINKS.app;
+	if (session) {
+		document.getElementById("admin-email").textContent = session.email;
+		document.getElementById("admin-email").title = session.email;
+		document.getElementById("avatar").textContent = (session.email || "A").charAt(0);
+	}
 
-    let baseURLBE = "http://www.insystem-api.localhost";
-    let URL_FE = "http://localhost:3000";
+	function go(view) {
+		if (!VIEWS[view]) view = "overview";
+		if (!AdminSession.read()) return location.replace("/login");
 
-    document.getElementById("logoutBtn").addEventListener("click", function() {
-        sessionStorage.clear();
-        location.href = "/";
-    });
+		document.querySelectorAll("[data-view]").forEach((el) => {
+			if (el.dataset.view === view) el.setAttribute("aria-current", "page");
+			else el.removeAttribute("aria-current");
+		});
+		document.title = `InSystem | ${VIEWS[view].title}`;
+		if (location.hash.slice(1) !== view) history.replaceState(null, "", `#${view}`);
 
-    async function generateDocs(path) {
-        return await fetch(path);
-    }
+		// keeps public/swagger/openapi.json in step with the annotations; the UI itself loads the live /openapi.json
+		if (view === "swagger") fetch("/generate-docs").catch(() => {});
 
+		loading.className = "loading";
+		requestAnimationFrame(() => loading.classList.add("on"));
+		frame.src = VIEWS[view].src;
+	}
+	frame.addEventListener("load", () => loading.classList.add("done"));
 
-    urlObjects.forEach(function(item) {
-        item.addEventListener("click", async function() {
+	document.querySelectorAll("[data-view]").forEach((el) => el.addEventListener("click", () => go(el.dataset.view)));
+	window.addEventListener("hashchange", () => go(location.hash.slice(1)));
 
-			urlObjects.forEach(function(el) {
-				el.classList.remove("nav-item-active");
-			});
+	document.getElementById("logout").addEventListener("click", () => {
+		AdminSession.clear();
+		location.replace("/login");
+	});
 
-            let currentPath = this.dataset.redirectto;
+	// the token lasts 8 hours; send the admin back to sign in once it runs out
+	setInterval(() => { if (!AdminSession.read()) location.replace("/login"); }, 60000);
 
-			if (currentPath === "/home") {
-				this.classList.add("nav-item-active");
-				iFrame.setAttribute("src", "homepage.html");
-				document.title = "IMS | Home";
-			}
-			else if (currentPath.startsWith("http://")) {
-				window.open(URL_FE, "_blank");
-			}
-			else if (currentPath === "/phpmyadmin") {
-				window.open(baseURLBE + currentPath, "_blank");
-			}
-			else if (currentPath === "/docs") {
-				window.open(baseURLBE + currentPath);
-			}
-			else if (currentPath === "/swagger") {
-				this.classList.add("nav-item-active");
-				let resp = await generateDocs(baseURLBE + "/generate-docs");
-				let decodedResp = await resp.json();
-				console.log(decodedResp);
-				iFrame.setAttribute("src", baseURLBE + currentPath);
-				document.title = "IMS | Swagger";
-			}
-        });
-    });
+	window.Dashboard = { go, links: LINKS };
+	if (session) go(location.hash.slice(1));
 </script>
 </body>
 </html>
-
-
