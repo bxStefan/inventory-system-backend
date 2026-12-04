@@ -22,7 +22,7 @@
 <details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
 <details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
 <details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
-<a href="deployment.html" class="on">Deployment preparation</a>
+<details open><summary><a href="deployment.html" class="on">Deployment preparation</a></summary><div class="sub"><a href="build-script.html">Build script step by step</a></div></details>
 <a href="phpunit.html">PHPUnit</a>
 <a href="read-more.html">Read more</a>
 </nav>
@@ -47,18 +47,14 @@ NEW_URL_FE=<span class="t-str">&quot;https://your-frontend.example&quot;</span><
 <p>Run the script from inside <code>bin/</code>, because it moves one folder up before copying:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">cd</span> bin
 <span class="t-kw">./build.sh</span></code></pre></div>
-<h2 id="3-what-it-does">3. What the script does</h2>
-<p>It copies the files the app needs into <code>build/</code>:</p>
-<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">cp</span> <span class="t-ann">-rpv</span> app public src templates .env .htaccess composer.json composer.lock firebase.json <span class="t-str">&quot;$DEST_DIR/&quot;</span></code></pre></div>
-<p>installs only the packages needed in production, with an optimised autoloader:</p>
-<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">composer</span> install <span class="t-ann">--no-dev</span> <span class="t-ann">--prefer-dist</span> <span class="t-ann">--no-interaction</span> <span class="t-ann">--no-progress</span> <span class="t-ann">--optimize-autoloader</span>
-<span class="t-kw">composer</span> dump-autoload <span class="t-ann">--optimize</span></code></pre></div>
-<p>and finally uses <code>sed</code> to replace the database user and password, the URLs and the storage path in the copied <code>.env</code>. When it prints <i>Project is ready for deployment</i>, upload <code>build/</code> to your server however you like.</p>
+<h2 id="3-upload">3. Upload</h2>
+<p>When the script prints <i>Project is ready for deployment</i>, <code>build/</code> holds everything the server needs. Upload it with FTP, SFTP or whatever your host offers, and point the web server at it.</p>
+<div class="callout tip"><b>Tip</b><div>Want to know what every line does, or write a script like this yourself? Read <a href="build-script.html">Build script step by step</a>.</div></div>
 
-<nav class="pager"><a class="prev" href="swagger-ui.html"><small>Previous</small>Using Swagger UI</a><a class="next" href="phpunit.html"><small>Next</small>PHPUnit</a></nav>
+<nav class="pager"><a class="prev" href="swagger-ui.html"><small>Previous</small>Using Swagger UI</a><a class="next" href="build-script.html"><small>Next</small>Build script step by step</a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-build-vars">1. Set the production values</a><a href="#2-run">2. Run the build</a><a href="#3-what-it-does">3. What the script does</a></aside>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-build-vars">1. Set the production values</a><a href="#2-run">2. Run the build</a><a href="#3-upload">3. Upload</a></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

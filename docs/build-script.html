@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build script step by step | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<a href="index.html">Introduction</a>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<details open><summary><a href="deployment.html">Deployment preparation</a></summary><div class="sub"><a href="build-script.html" class="on">Build script step by step</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="deployment.html">Deployment preparation</a> / <span>Build script step by step</span></nav>
+<h1>Build script step by step</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+
+
+<p>Let's go through <code>bin/build.sh</code> from the first line to the last, and see why each line is there. By the end you'll be able to write a build script like this for any PHP project.</p>
+<ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg></span><b>Start the timer</b><small>date +%s</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span><b>Load values</b><small>build-vars.sh</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg></span><b>Copy files</b><small>into build/</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#885630"><use href="img/logos.svg#composer"/></svg></span><b>Install packages</b><small>without dev</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/></svg></span><b>Rewrite .env</b><small>with sed</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span><b>Done</b><small>print the time</small></li></ol>
+<h2 id="1-skeleton">1. The skeleton</h2>
+<p>Every Bash script starts with a <i>shebang</i>: the line that tells the system which program runs the file. We also wrap the whole script in a timer, so we can see how long a build takes:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-com">#!/bin/bash</span>
+
+start=<span class="t-var">$(date +%s)</span>
+
+<span class="t-com"># ... the build ...</span>
+
+end=<span class="t-var">$(date +%s)</span>
+<span class="t-kw">
+echo</span> <span class="t-str">&quot;Build done in $((end-start)) seconds&quot;</span>
+<span class="t-kw">echo</span> <span class="t-str">&#x27;Project is ready for deployment&#x27;</span></code></pre></div>
+<p><code>date +%s</code> prints the current time in seconds, and <code>$(...)</code> stores a command's output in a variable. <code>$((end-start))</code> is Bash arithmetic: the difference is the build time.</p>
+<h2 id="2-load-values">2. Load the production values</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">source</span> <span class="t-str">&quot;$(dirname &quot;$0&quot;)/build-vars.sh&quot;</span></code></pre></div>
+<p><code>source</code> runs another file inside the current script, so every variable defined in <code>build-vars.sh</code> becomes available here. <code>$0</code> is the path of the script itself and <code>dirname</code> cuts off the file name, so the line finds <code>build-vars.sh</code> right next to <code>build.sh</code>.</p>
+<p><code>build-vars.sh</code> is a plain list of pairs: the name of a variable in <code>.env</code>, and the value it should have on the server.</p>
+<div class="code"><div class="code-bar"><span>bin/example.build-vars.sh</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-com">#!/bin/bash</span>
+<span class="t-com"># Copy this file to bin/build-vars.sh and fill in the values for your deployment target.</span>
+<span class="t-com"># bin/build-vars.sh is gitignored; bin/build.sh sources it to rewrite the DB/URL</span>
+<span class="t-com"># values in the .env file copied into the build/ output.</span>
+
+<span class="t-com"># --- .env key names (match the keys in .env.example; only change if you rename them) ---</span>
+ENV_DB_USER=<span class="t-str">&quot;DB_USER&quot;</span>
+ENV_DB_PASSWD=<span class="t-str">&quot;DB_PASSWORD&quot;</span>
+ENV_URL_FE=<span class="t-str">&quot;MAIN_URL_FE&quot;</span>
+ENV_URL_BE=<span class="t-str">&quot;MAIN_URL_BE&quot;</span>
+ENV_LOCAL_STORAGE_URL=<span class="t-str">&quot;LOCAL_STORAGE_URL&quot;</span>
+
+<span class="t-com"># --- Values to write into the built .env for this deployment ---</span>
+NEW_DB_USER=<span class="t-str">&quot;your_production_db_user&quot;</span>
+NEW_DB_PASSWD=<span class="t-str">&quot;your_production_db_password&quot;</span>
+NEW_URL_FE=<span class="t-str">&quot;https://your-frontend-domain.example&quot;</span>
+NEW_URL_BE=<span class="t-str">&quot;https://your-backend-domain.example&quot;</span>
+NEW_LOCAL_STORAGE_URL=<span class="t-str">&quot;/var/www/inventory-system-backend&quot;</span></code></pre></div>
+<div class="callout warn"><b>Warning</b><div><code>build-vars.sh</code> holds production passwords, so it is in <code>.gitignore</code>. Only the example file is committed.</div></div>
+<h2 id="3-destination">3. Create the destination folder</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code>DEST_DIR=<span class="t-str">&#x27;build&#x27;</span>
+<span class="t-kw">
+cd</span> ../
+<span class="t-kw">
+mkdir</span> <span class="t-ann">-p</span> <span class="t-str">&quot;$DEST_DIR&quot;</span></code></pre></div>
+<p>The build goes into <code>build/</code> in the project root. The script lives in <code>bin/</code>, so <code>cd ../</code> first moves up to the root. That's also why you must start it from inside <code>bin/</code>. <code>mkdir -p</code> creates the folder and doesn't complain if it already exists.</p>
+<h2 id="4-copy">4. Copy what the server needs</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">cp</span> <span class="t-ann">-rpv</span> app public src templates .env .htaccess composer.json composer.lock firebase.json <span class="t-str">&quot;$DEST_DIR/&quot;</span></code></pre></div>
+<p>The flags: <code>-r</code> copies folders with everything inside them, <code>-p</code> keeps file permissions and dates, and <code>-v</code> prints every file as it is copied, so you can follow along.</p>
+<div class="tbl"><table>
+<thead><tr><th>Copied</th><th>Left out</th></tr></thead>
+<tbody><tr>
+<td><code>app</code> <code>public</code> <code>src</code> <code>templates</code>: the application<br><code>.env</code> <code>firebase.json</code>: settings and keys<br><code>.htaccess</code>: Apache rewrites<br><code>composer.json</code> <code>composer.lock</code>: the package list</td>
+<td><code>vendor</code>: installed fresh in the next step<br><code>tests</code> <code>phpunit.xml</code>: only needed during development<br><code>docker</code> <code>compose.yaml</code> <code>Dockerfile</code>: the local stack<br><code>bin</code> <code>docs</code> <code>.git</code>: tools and history</td>
+</tr></tbody></table></div>
+<h2 id="5-composer">5. Install production packages</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">cd</span> <span class="t-str">&quot;$DEST_DIR/&quot;</span> || exit
+<span class="t-kw">
+composer</span> install <span class="t-ann">--no-dev</span> <span class="t-ann">--prefer-dist</span> <span class="t-ann">--no-interaction</span> <span class="t-ann">--no-progress</span>  <span class="t-ann">--optimize-autoloader</span>
+<span class="t-kw">composer</span> dump-autoload <span class="t-ann">--optimize</span></code></pre></div>
+<p><code>|| exit</code> stops the script if the folder can't be entered, so it never installs packages in the wrong place. Then Composer installs exactly the versions in <code>composer.lock</code>:</p>
+<div class="tbl"><table><tbody>
+<tr><td><code>--no-dev</code></td><td>skips development packages such as PHPUnit</td></tr>
+<tr><td><code>--prefer-dist</code></td><td>downloads release archives instead of cloning Git repositories, which is faster</td></tr>
+<tr><td><code>--no-interaction</code> <code>--no-progress</code></td><td>never stops to ask a question and keeps the output short</td></tr>
+<tr><td><code>--optimize-autoloader</code></td><td>builds a map of every class, so PHP finds classes without searching folders</td></tr>
+</tbody></table></div>
+<h2 id="6-rewrite-env">6. Rewrite the .env file</h2>
+<p>The copied <code>.env</code> still has your local values. One <code>sed</code> command per setting swaps them for the production ones. Here is the first:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">sed</span> <span class="t-ann">-i</span> <span class="t-str">&quot;s/^${ENV_DB_USER}=.*/${ENV_DB_USER}=&#x27;$(printf &#x27;%s\n&#x27; &quot;$NEW_DB_USER&quot; | sed &#x27;s/[\/&amp;]/\\&amp;/g&#x27;)&#x27;/&quot;</span> ./.env</code></pre></div>
+<p>It looks scary, so let's take it apart:</p>
+<ol class="steps">
+<li><code>sed -i</code> edits <code>./.env</code> in place instead of printing the result.</li>
+<li><code>s/OLD/NEW/</code> is a search and replace.</li>
+<li><code>^${ENV_DB_USER}=.*</code> finds the line that starts with <code>DB_USER=</code> and matches the rest of it, whatever the old value was.</li>
+<li><code>${ENV_DB_USER}=&#x27;...&#x27;</code> writes the line again, with the new value in quotes.</li>
+<li>The inner <code>printf &#x27;%s\n&#x27; &quot;$NEW_DB_USER&quot; | sed &#x27;s/[\/&amp;]/\\&amp;/g&#x27;</code> puts a backslash before every <code>/</code> and <code>&amp;</code> in the new value. Both mean something special to <code>sed</code>, and URLs are full of slashes.</li>
+</ol>
+<p>The same line repeats for the database password, both URLs and the storage path.</p>
+<h2 id="full-script">The whole script</h2>
+<div class="code"><div class="code-bar"><span>bin/build.sh</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-com">#!/bin/bash</span>
+
+start=<span class="t-var">$(date +%s)</span>
+<span class="t-kw">
+source</span> <span class="t-str">&quot;$(dirname &quot;$0&quot;)/build-vars.sh&quot;</span>
+DEST_DIR=<span class="t-str">&#x27;build&#x27;</span>
+<span class="t-kw">
+cd</span> ../
+<span class="t-kw">
+mkdir</span> <span class="t-ann">-p</span> <span class="t-str">&quot;$DEST_DIR&quot;</span>
+<span class="t-kw">cp</span> <span class="t-ann">-rpv</span> app public src templates .env .htaccess composer.json composer.lock firebase.json <span class="t-str">&quot;$DEST_DIR/&quot;</span>
+<span class="t-kw">cd</span> <span class="t-str">&quot;$DEST_DIR/&quot;</span> || exit
+<span class="t-kw">
+composer</span> install <span class="t-ann">--no-dev</span> <span class="t-ann">--prefer-dist</span> <span class="t-ann">--no-interaction</span> <span class="t-ann">--no-progress</span>  <span class="t-ann">--optimize-autoloader</span>
+<span class="t-kw">composer</span> dump-autoload <span class="t-ann">--optimize</span>
+<span class="t-kw">
+sed</span> <span class="t-ann">-i</span> <span class="t-str">&quot;s/^${ENV_DB_USER}=.*/${ENV_DB_USER}=&#x27;$(printf &#x27;%s\n&#x27; &quot;$NEW_DB_USER&quot; | sed &#x27;s/[\/&amp;]/\\&amp;/g&#x27;)&#x27;/&quot;</span> ./.env
+<span class="t-kw">sed</span> <span class="t-ann">-i</span> <span class="t-str">&quot;s/^${ENV_DB_PASSWD}=.*/${ENV_DB_PASSWD}=&#x27;$(printf &#x27;%s\n&#x27; &quot;$NEW_DB_PASSWD&quot; | sed &#x27;s/[\/&amp;]/\\&amp;/g&#x27;)&#x27;/&quot;</span> ./.env
+<span class="t-kw">sed</span> <span class="t-ann">-i</span> <span class="t-str">&quot;s/^${ENV_URL_FE}=.*/${ENV_URL_FE}=&#x27;$(printf &#x27;%s\n&#x27; &quot;$NEW_URL_FE&quot; | sed &#x27;s/[\/&amp;]/\\&amp;/g&#x27;)&#x27;/&quot;</span> ./.env
+<span class="t-kw">sed</span> <span class="t-ann">-i</span> <span class="t-str">&quot;s/^${ENV_URL_BE}=.*/${ENV_URL_BE}=&#x27;$(printf &#x27;%s\n&#x27; &quot;$NEW_URL_BE&quot; | sed &#x27;s/[\/&amp;]/\\&amp;/g&#x27;)&#x27;/&quot;</span> ./.env
+<span class="t-kw">sed</span> <span class="t-ann">-i</span> <span class="t-str">&quot;s/^${ENV_LOCAL_STORAGE_URL}=.*/${ENV_LOCAL_STORAGE_URL}=&#x27;$(printf &#x27;%s\n&#x27; &quot;$NEW_LOCAL_STORAGE_URL&quot; | sed &#x27;s/[\/&amp;]/\\&amp;/g&#x27;)&#x27;/&quot;</span> ./.env
+
+end=<span class="t-var">$(date +%s)</span>
+<span class="t-kw">
+echo</span> <span class="t-str">&quot;Build done in $((end-start)) seconds&quot;</span>
+<span class="t-kw">echo</span> <span class="t-str">&#x27;Project is ready for deployment&#x27;</span></code></pre></div>
+<h2 id="running-it">Running it</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">cd</span> bin
+<span class="t-kw">./build.sh</span></code></pre></div>
+<p>On Windows, run it from Git Bash or WSL. On macOS, the built-in <code>sed</code> needs <code>-i &#x27;&#x27;</code> instead of <code>-i</code>. The <code>build/</code> folder is ignored by Git and you can delete it any time; the next build creates it again.</p>
+
+<nav class="pager"><a class="prev" href="deployment.html"><small>Previous</small>Deployment preparation</a><a class="next" href="phpunit.html"><small>Next</small>PHPUnit</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-skeleton">1. The skeleton</a><a href="#2-load-values">2. Load the production values</a><a href="#3-destination">3. Create the destination folder</a><a href="#4-copy">4. Copy what the server needs</a><a href="#5-composer">5. Install production packages</a><a href="#6-rewrite-env">6. Rewrite the .env file</a><a href="#full-script">The whole script</a><a href="#running-it">Running it</a></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

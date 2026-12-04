@@ -23,9 +23,9 @@
   for (const btn of document.querySelectorAll('.copy')) {
     btn.addEventListener('click', async () => {
       const text = btn.closest('.code').querySelector('pre').innerText;
-      try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+      try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; btn.classList.add('done'); }
       catch (e) { btn.textContent = 'Press Ctrl+C'; }
-      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1500);
     });
   }
 
