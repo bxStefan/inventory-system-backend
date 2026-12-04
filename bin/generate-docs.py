@@ -272,7 +272,7 @@ def uml(mid, vb, title, body, caption):
     # the round button opens the diagram full screen (docs.js); the icon is ICONS-style line art
     zoom = '<button class="uml-zoom" type="button" aria-label="Enlarge diagram"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>'
     return (f'<figure class="uml"><div class="uml-scroll"><svg viewBox="{vb}" role="img" aria-label="{E(title)}">{defs}{body}</svg></div>'
-            f'<figcaption>{caption}</figcaption>{zoom}</figure>')
+            f'<figcaption><span>{caption}</span>{zoom}</figcaption></figure>')
 
 # ================================================================== pages
 page("index.html", f'''

@@ -181,7 +181,6 @@
     const btn = fig.querySelector('.uml-zoom');
     btn?.addEventListener('click', () => openDiagram(fig, btn));
   }
-
   // highlight the current section in "On this page"
   const links = [...document.querySelectorAll('.toc a')];
   if (links.length) {
