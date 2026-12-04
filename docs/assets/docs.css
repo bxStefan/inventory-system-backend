@@ -133,31 +133,36 @@ td code{display:inline-block;margin:2px 2px 2px 0}
 .pipe b{display:block;margin-top:10px;font-size:15px;line-height:1.3}
 .pipe small{display:block;font-size:13px;color:var(--soft);line-height:1.35}
 
-/* UML deployment diagrams (inline SVG from bin/generate-docs.py) */
-.uml{margin:20px 0 28px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.uml-scroll{overflow-x:auto;padding:16px 12px 8px}
-.uml svg{display:block;width:100%;min-width:760px;height:auto}
-.uml figcaption{padding:10px 16px;border-top:1px solid var(--line);background:var(--chrome);font-size:13.5px;color:var(--soft);line-height:1.5}
+/* UML deployment diagrams (inline SVG from bin/generate-docs.py). On .wide pages the TOC is hidden and diagrams use the width of the main column */
+.uml{margin:24px 0 32px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.wide .toc{display:none}
+@media(min-width:1201px){.wide .shell{grid-template-columns:300px minmax(0,1fr)}}
+.wide .uml{position:relative;left:50%;transform:translateX(-50%);width:max(100%,min(1320px,calc(100vw - 300px - 48px)))}
+@media(max-width:1200px){.wide .uml{width:max(100%,min(1320px,calc(100vw - 280px - 48px)))}}
+@media(max-width:860px){.wide .uml{left:auto;transform:none;width:auto}}
+.uml-scroll{overflow-x:auto;padding:14px 10px 8px}
+.uml svg{display:block;width:100%;min-width:900px;height:auto}
+.uml figcaption{padding:10px 18px;border-top:1px solid var(--line);background:var(--chrome);font-size:13.5px;color:var(--soft);line-height:1.5}
 .uml text{font-family:Oxygen,system-ui,sans-serif}
-.u-dev{fill:var(--chrome);stroke:color-mix(in srgb,var(--soft) 45%,var(--line));stroke-width:1.2}
-.u-dev3{fill:color-mix(in srgb,var(--soft) 18%,var(--chrome));stroke:color-mix(in srgb,var(--soft) 45%,var(--line));stroke-width:1.2;stroke-linejoin:round}
-.u-env{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
-.u-cont{fill:var(--bg);stroke:color-mix(in srgb,var(--acc) 45%,var(--line));stroke-width:1.2}
-.u-art{fill:var(--chrome);stroke:var(--line)}
-.u-doc{fill:none;stroke:var(--soft);stroke-width:1.1;stroke-linejoin:round}
-.u-st{font-size:10.5px;fill:var(--soft)}
-.u-nm{font-size:13.5px;font-weight:700;fill:var(--ink)}
-.u-nm.s{font-size:12.5px}
-.u-sub{font-size:11px;fill:var(--soft)}
+.u-dev{fill:var(--chrome);stroke:color-mix(in srgb,var(--soft) 45%,var(--line));stroke-width:1.3}
+.u-dev3{fill:color-mix(in srgb,var(--soft) 18%,var(--chrome));stroke:color-mix(in srgb,var(--soft) 45%,var(--line));stroke-width:1.3;stroke-linejoin:round}
+.u-env{fill:var(--bg);stroke:var(--line);stroke-width:1.3}
+.u-cont{fill:var(--bg);stroke:color-mix(in srgb,var(--acc) 50%,var(--line));stroke-width:1.5}
+.u-art{fill:var(--chrome);stroke:color-mix(in srgb,var(--soft) 35%,var(--line));stroke-width:1.2;stroke-linejoin:round}
+.u-doc{fill:none;stroke:var(--soft);stroke-width:1.2;stroke-linejoin:round}
+.u-st{font-size:12px;fill:var(--soft)}
+.u-nm{font-size:16px;font-weight:700;fill:var(--ink)}
+.u-an{font-size:14.5px;font-weight:700;fill:var(--ink)}
+.u-sub{font-size:13px;fill:var(--soft)}
 .u-tile{fill:#fff;stroke:light-dark(#e4e6ea,#3a3a3f)}
 .u-tile-i{fill:var(--accbg)}
 .u-ico{fill:none;stroke:var(--acc);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.u-ln{fill:none;stroke:color-mix(in srgb,var(--acc) 65%,var(--line));stroke-width:1.6;stroke-linejoin:round}
-.u-ln.dash{stroke-dasharray:5 4}
+.u-ln{fill:none;stroke:color-mix(in srgb,var(--acc) 65%,var(--line));stroke-width:1.8;stroke-linejoin:round}
+.u-ln.dash{stroke-dasharray:6 5}
 .u-head{fill:color-mix(in srgb,var(--acc) 65%,var(--line))}
 .u-port{fill:var(--acc)}
-.u-pt{font-size:11px;font-weight:700;fill:var(--acc)}
-.u-lbl{font-size:10.5px;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.u-pt{font-size:13px;font-weight:700;fill:var(--acc)}
+.u-lbl{font-size:12.5px;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
 
 /* screenshots */
 .shot{margin:18px 0 26px}

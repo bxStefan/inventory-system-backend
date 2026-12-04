@@ -86,6 +86,7 @@ ICONS = {
     "terminal": "M3 5h18v14H3zM7 10l3 2-3 2M12 15h5",
     "layout": "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",
     "lock": "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
+    "server": "M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01",
 }
 def logo(name, size=""):
     if name == "slim":
@@ -137,7 +138,7 @@ def plain(h):
     return re.sub(r"\s+", " ", html.unescape(h)).strip()[:700]
 
 THEME_JS ="try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}"
-def page(fname, body, lead_img=None):
+def page(fname, body, lead_img=None, wide=False):
     title = TITLE[fname]
     heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body)
     toc = "".join(f'<a href="#{i}">{re.sub("<[^>]+>", "", t)}</a>' for i, t in heads)
@@ -160,7 +161,7 @@ def page(fname, body, lead_img=None):
 <link rel="stylesheet" href="assets/docs.css">
 <script>{THEME_JS}</script>
 </head>
-<body>
+<body{' class="wide"' if wide else ''}>
 <header class="top">
   <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
@@ -203,7 +204,7 @@ def chapter(items):
 
 # ------------------------------------------------------------------ UML deployment diagrams (inline SVG, styled by .uml in docs.css)
 E = html.escape
-def u_icon(name, x, y, s=24):
+def u_icon(name, x, y, s=28):
     if name in ICONS:
         return (f'<rect class="u-tile-i" x="{x}" y="{y}" width="{s}" height="{s}" rx="6"/>'
                 f'<svg x="{x}" y="{y}" width="{s}" height="{s}" viewBox="-5 -5 34 34"><path class="u-ico" d="{ICONS[name]}"/></svg>')
@@ -211,38 +212,48 @@ def u_icon(name, x, y, s=24):
     return (f'<rect class="u-tile" x="{x}" y="{y}" width="{s}" height="{s}" rx="6"/>'
             f'<use href="img/logos.svg#{name}" x="{x+p}" y="{y+p}" width="{s-2*p}" height="{s-2*p}" fill="{BRAND[name]}"/>')
 
-def u_head(x, y, stereo, name, icon, sub=None):
-    tx = x + (38 if icon else 12)
-    out = u_icon(icon, x + 10, y + 11) if icon else ""
-    out += f'<text class="u-st" x="{tx}" y="{y+20}">«{E(stereo)}»</text><text class="u-nm" x="{tx}" y="{y+35}">{E(name)}</text>'
-    if sub:
-        out += f'<text class="u-sub" x="{tx}" y="{y+50}">{E(sub)}</text>'
+# Oxygen advance widths per 1000 units for ASCII 32-126, then « » →, measured once in Chrome from docs/fonts/
+OXY = {400: [250, 286, 347, 554, 606, 917, 721, 207, 297, 297, 540, 550, 247, 328, 241, 465, 606, 306, 545, 539, 591, 575, 585, 514, 577, 569, 241, 253, 574, 600, 574, 422, 886, 636, 628, 630, 733, 558, 508, 713, 727, 264, 269, 606, 499, 887, 740, 794, 566, 794, 654, 599, 537, 702, 606, 983, 605, 583, 578, 330, 412, 330, 565, 530, 314, 536, 593, 473, 591, 541, 327, 580, 543, 250, 217, 508, 278, 866, 578, 586, 586, 591, 364, 465, 347, 537, 503, 784, 516, 499, 445, 358, 390, 360, 613, 488, 494, 1000],
+       700: [264, 218, 383, 582, 583, 874, 701, 215, 317, 317, 539, 576, 248, 331, 231, 463, 633, 335, 515, 526, 612, 556, 588, 506, 562, 593, 225, 219, 584, 587, 584, 433, 830, 664, 651, 635, 739, 563, 539, 716, 742, 294, 309, 658, 523, 899, 759, 794, 608, 794, 681, 581, 563, 717, 645, 1001, 653, 613, 590, 318, 441, 318, 563, 564, 251, 558, 614, 492, 615, 565, 371, 619, 612, 264, 257, 573, 342, 933, 612, 597, 613, 615, 390, 481, 392, 568, 549, 836, 565, 545, 477, 384, 371, 384, 633, 529, 570, 1000]}
+def text_w(t, size, bold=False):
+    tbl = OXY[700 if bold else 400]
+    extra = {"«": 95, "»": 96, "→": 97}
+    return sum(tbl[extra[ch]] if ch in extra else tbl[ord(ch) - 32] if 32 <= ord(ch) < 127 else 600 for ch in t) * size / 1000
+
+LINES = {"st": (12, False, 16), "nm": (16, True, 21), "an": (14.5, True, 19), "sub": (13, False, 17)}  # size, bold, line height
+def u_head(x, y, w, h, stereo, name, icon, sub=None, top=False, nk="nm"):
+    """Icon and text lines («stereotype», name, note), centred in the box; with top=True, centred across the top only."""
+    lines = ([("st", f"«{stereo}»")] if stereo else []) + [(nk, name)] + ([("sub", sub)] if sub else [])
+    tw = max(text_w(t, LINES[k][0], LINES[k][1]) for k, t in lines)
+    th = sum(LINES[k][2] for k, _ in lines)
+    bw = tw + (40 if icon else 0)
+    x0 = x + (w - bw) / 2
+    cy = y + (12 + max(th, 28) / 2 if top else h / 2)
+    out = u_icon(icon, round(x0), round(cy - 14), 28) if icon else ""
+    tx, ty = round(x0 + (40 if icon else 0), 1), cy - th / 2
+    for k, t in lines:
+        size, _, lh = LINES[k]
+        out += f'<text class="u-{k}" x="{tx}" y="{round(ty + lh / 2 + size * .35, 1)}">{E(t)}</text>'
+        ty += lh
     return out
 
-def u_node(x, y, w, h, stereo, name, icon=None, sub=None):
+def u_node(x, y, w, h, stereo, name, icon=None, sub=None, top=False):
     """A UML node (a machine): a 3D box."""
-    d = 8
+    d = 10
     return (f'<g><polygon class="u-dev3" points="{x},{y} {x+d},{y-d} {x+w+d},{y-d} {x+w},{y}"/>'
             f'<polygon class="u-dev3" points="{x+w},{y} {x+w+d},{y-d} {x+w+d},{y+h-d} {x+w},{y+h}"/>'
-            f'<rect class="u-dev" x="{x}" y="{y}" width="{w}" height="{h}"/>{u_head(x, y, stereo, name, icon, sub)}</g>')
+            f'<rect class="u-dev" x="{x}" y="{y}" width="{w}" height="{h}"/>{u_head(x, y, w, h, stereo, name, icon, sub, top)}</g>')
 
-def u_env(x, y, w, h, stereo, name, icon=None, sub=None, cls="u-env"):
+def u_env(x, y, w, h, name, icon=None, sub=None, cls="u-env", stereo=None, top=False):
     """An execution environment (a container, a browser, a service) inside a node."""
-    return f'<g><rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="8"/>{u_head(x, y, stereo, name, icon, sub)}</g>'
+    return f'<g><rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="10"/>{u_head(x, y, w, h, stereo, name, icon, sub, top)}</g>'
 
-def u_art(x, y, w, h, name, sub=None, icon=None):
-    """An artifact (files deployed on a node): a box with the UML document mark."""
-    tx = x + (40 if icon else 12)
-    cy = y + h / 2
-    out = f'<g><rect class="u-art" x="{x}" y="{y}" width="{w}" height="{h}" rx="4"/>'
-    out += f'<path class="u-doc" d="M{x+w-18} {y+7}h7l4 4v10h-11z M{x+w-11} {y+7}v4h4"/>'
-    if icon:
-        out += u_icon(icon, x + 9, cy - 12)
-    if sub:
-        out += f'<text class="u-nm s" x="{tx}" y="{cy-3}">{E(name)}</text><text class="u-sub" x="{tx}" y="{cy+12}">{E(sub)}</text>'
-    else:
-        out += f'<text class="u-nm s" x="{tx}" y="{cy+4}">{E(name)}</text>'
-    return out + "</g>"
+def u_art(x, y, w, h, name, icon=None):
+    """An artifact (files deployed on a node): the UML document shape, a box with a folded corner."""
+    f = 14
+    out = (f'<g><path class="u-art" d="M{x} {y}h{w-f}l{f} {f}v{h-f}h{-w}z"/>'
+           f'<path class="u-doc" d="M{x+w-f} {y}v{f}h{f}"/>')
+    return out + u_head(x, y, w, h, None, name, icon, nk="an") + "</g>"
 
 def u_line(pts, mid, label=None, at=None, dashed=False, arrow=True, anchor="middle"):
     d = " ".join(f"{a},{b}" for a, b in pts)
@@ -253,11 +264,11 @@ def u_line(pts, mid, label=None, at=None, dashed=False, arrow=True, anchor="midd
         out += f'<text class="u-lbl" x="{lx}" y="{ly}" text-anchor="{anchor}">{E(label)}</text>'
     return out
 
-def u_port(x, y, label, dx=10, anchor="start"):
-    return f'<rect class="u-port" x="{x-5}" y="{y-5}" width="10" height="10"/><text class="u-pt" x="{x+dx}" y="{y-8}" text-anchor="{anchor}">{E(label)}</text>'
+def u_port(x, y, label, dx=-10, anchor="end"):
+    return f'<rect class="u-port" x="{x-6}" y="{y-6}" width="12" height="12"/><text class="u-pt" x="{x+dx}" y="{y-10}" text-anchor="{anchor}">{E(label)}</text>'
 
 def uml(mid, vb, title, body, caption):
-    defs = f'<defs><marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="u-head" d="M0 0L10 5L0 10z"/></marker></defs>'
+    defs = f'<defs><marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="u-head" d="M0 0L10 5L0 10z"/></marker></defs>'
     return (f'<figure class="uml"><div class="uml-scroll"><svg viewBox="{vb}" role="img" aria-label="{E(title)}">{defs}{body}</svg></div>'
             f'<figcaption>{caption}</figcaption></figure>')
 
@@ -360,126 +371,118 @@ $dEnv->safeLoad();''')}
 ''', ("img/dotenv.png", "phpdotenv by Vance Lucas and Graham Campbell"))
 
 M = "ua1"
-DEV_DIAGRAM = uml(M, "0 0 1000 556", "UML deployment diagram of the local Docker stack", "".join([
-    # the user's machine
-    u_node(16, 30, 220, 400, "device", "User's computer", "browser"),
-    u_env(30, 78, 192, 326, "execution environment", "Web browser"),
-    u_art(42, 126, 168, 52, "phpMyAdmin", "database admin", "database"),
-    u_art(42, 200, 168, 52, "InSystem app", "React frontend", "react"),
-    u_art(42, 268, 168, 52, "Admin panel", "/login, /dashboard", "layout"),
-    u_art(42, 336, 168, 52, "Swagger UI", "/swagger/", "swagger"),
-    u_node(16, 462, 220, 74, "device", "Scheduler", "clock", "cron, every morning"),
-    # requests into the host
-    u_line([(210, 152), (320, 152)], M, "HTTP", (262, 167), arrow=False),
-    u_line([(210, 226), (262, 226), (262, 499), (236, 499)], M, arrow=False),
-    u_line([(210, 294), (262, 294)], M, arrow=False),
-    u_line([(210, 362), (262, 362)], M, arrow=False),
-    u_line([(262, 294), (320, 294)], M, "HTTP", (290, 309), arrow=False),
-    # the Docker host
-    u_node(320, 30, 460, 506, "device", "Docker host", "docker", "docker compose up"),
-    u_port(320, 152, ":8080", -9, "end"), u_port(320, 294, ":8000", -9, "end"),
-    u_port(680, 30, ""), '<text class="u-pt" x="690" y="66">:3306 (DB_HOST_PORT)</text>',
-    u_line([(680, 36), (680, 98)], M),
-    u_env(360, 100, 170, 84, "container", "phpMyAdmin 5", "database", "PMA_HOST=mariadb", "u-cont"),
-    u_env(590, 100, 170, 156, "container", "MariaDB 11.4", "mariadb", None, "u-cont"),
-    u_art(602, 146, 146, 44, "mariadb-data", "named volume"),
-    u_art(602, 198, 146, 44, "init/*.sql", "imported once"),
-    u_env(360, 246, 170, 146, "container", "nginx 1.27", "nginx", None, "u-cont"),
-    u_art(372, 292, 146, 44, "public/", "read-only mount"),
-    u_art(372, 340, 146, 40, "default.conf"),
-    u_env(590, 290, 170, 150, "container", "PHP-FPM 8.2", "php", None, "u-cont"),
-    u_art(602, 336, 146, 44, "Slim app", "./ → /var/www/html"),
-    u_art(602, 386, 146, 44, ".env, firebase.json", "settings and keys"),
-    u_line([(325, 152), (358, 152)], M), u_line([(325, 294), (358, 294)], M),
-    u_line([(530, 152), (588, 152)], M, "TCP 3306", (559, 145)),
-    u_line([(530, 330), (588, 330)], M, "FastCGI", (559, 323)),
-    u_line([(680, 290), (680, 258)], M, "PDO", (688, 278), anchor="start"),
-    u_art(360, 470, 400, 48, "Project folder on the host", "bind-mounted into nginx (public/ only) and PHP (all of it)", "folder"),
-    u_line([(445, 392), (445, 468)], M, "mount", (453, 434), dashed=True, anchor="start"),
-    u_line([(675, 440), (675, 468)], M, dashed=True),
-    # outside services
-    u_node(822, 300, 160, 64, "external", "SMTP server", "mail"),
-    u_node(822, 390, 160, 64, "external", "Firebase Storage", "firebase"),
-    u_line([(760, 332), (820, 332)], M, "SMTP", (801, 325)),
-    u_line([(760, 422), (820, 422)], M, "HTTPS", (801, 415)),
-]), "The local Docker stack from <code>compose.yaml</code>. Arrows point from the side that opens the connection.")
+SYSTEM_DIAGRAM = uml(M, "0 0 1200 636", "UML deployment diagram of the inventory system", "".join([
+    # where people use it
+    u_node(20, 100, 240, 184, "device", "User's device", "browser", "workers and employers", top=True),
+    u_env(36, 170, 208, 98, "Web browser", top=True),
+    u_art(48, 214, 184, 44, "InSystem app", "react"),
+    u_node(20, 400, 240, 172, "device", "Admin's computer", "browser", top=True),
+    u_env(36, 454, 208, 100, "Web browser", top=True),
+    u_art(48, 498, 184, 44, "Admin panel", "layout"),
+    # the React app is downloaded from its own host
+    u_node(420, 40, 240, 110, "device", "Frontend host", "server", top=True),
+    u_art(436, 92, 208, 46, "React build", "react"),
+    u_line([(232, 226), (300, 226), (300, 115), (418, 115)], M, "HTTPS", (359, 107)),
+    # the app and the admin panel call the API
+    u_line([(232, 246), (330, 246), (330, 520), (232, 520)], M, arrow=False),
+    u_line([(330, 356), (420, 356)], M, "HTTPS + JWT", (375, 376), arrow=False),
+    u_node(420, 190, 520, 420, "device", "API server", "ubuntu", "a VPS with Docker", top=True),
+    u_port(420, 356, ":443"),
+    u_env(450, 326, 150, 60, "Caddy", "caddy"),
+    u_env(450, 456, 150, 60, "cron", "clock"),
+    u_line([(426, 356), (448, 356)], M),
+    u_line([(525, 456), (525, 388)], M, "reminders", (535, 428), anchor="start"),
+    u_env(632, 272, 284, 314, "Docker Compose", "docker", top=True),
+    u_env(650, 326, 248, 64, "nginx", "nginx", "serves the admin panel", "u-cont"),
+    u_env(650, 416, 248, 64, "PHP-FPM", "php", "the Slim REST API", "u-cont"),
+    u_env(650, 506, 248, 64, "MariaDB", "mariadb", "data in a Docker volume", "u-cont"),
+    u_line([(600, 356), (648, 356)], M),
+    u_line([(774, 390), (774, 414)], M),
+    u_line([(774, 480), (774, 504)], M),
+    # services run by others
+    u_node(1000, 400, 186, 64, "external", "SMTP server", "mail"),
+    u_node(1000, 496, 186, 64, "external", "Firebase Storage", "firebase"),
+    u_line([(898, 432), (998, 432)], M, "emails", (970, 424)),
+    u_line([(898, 462), (966, 462), (966, 528), (998, 528)], M, "files", (982, 520)),
+]), "The whole system. Arrows point from the side that opens the connection.")
 
 M = "ua2"
-PROD_DIAGRAM = uml(M, "0 0 1000 456", "UML deployment diagram of a production VPS", "".join([
-    u_node(16, 30, 210, 410, "device", "Your computer", "browser"),
-    u_env(28, 76, 186, 170, "execution environment", "Web browser"),
-    u_art(40, 122, 162, 48, "InSystem app", "app.example.com", "react"),
-    u_art(40, 182, 162, 48, "Admin panel", "/login, /dashboard", "layout"),
-    u_env(28, 266, 186, 156, "execution environment", "Terminal", "terminal"),
-    u_art(40, 312, 162, 44, "ssh", "deploy and update"),
-    u_art(40, 364, 162, 44, "SSH tunnel", "localhost:8080"),
-    u_line([(202, 146), (254, 146), (254, 206), (202, 206)], M, arrow=False),
-    u_line([(254, 176), (300, 176)], M, "HTTPS", (277, 192), arrow=False),
-    u_line([(202, 334), (254, 334), (254, 386), (202, 386)], M, arrow=False),
-    u_line([(254, 363), (300, 363)], M, "SSH", (277, 379), arrow=False),
-    u_node(300, 30, 480, 410, "device", "VPS", "ubuntu", "Ubuntu 24.04 with ufw"),
-    u_port(300, 176, ":443 :80"), u_port(300, 363, ":22"),
-    u_env(360, 130, 140, 92, "service", "Caddy", "caddy", "Let's Encrypt TLS"),
-    u_env(360, 250, 140, 62, "service", "cron", "clock", "daily reminders"),
-    u_env(360, 333, 140, 62, "service", "sshd", "lock"),
-    u_line([(305, 176), (358, 176)], M), u_line([(305, 363), (358, 363)], M),
-    u_line([(430, 250), (430, 224)], M, "HTTPS", (438, 241), anchor="start"),
-    u_env(524, 76, 248, 350, "execution environment", "Docker Compose", "docker", "+ compose.override.yaml"),
-    u_env(536, 136, 104, 80, "container", "nginx", None, "127.0.0.1:8000", "u-cont"),
-    u_env(668, 136, 92, 80, "container", "PHP-FPM", None, "Slim app", "u-cont"),
-    u_env(536, 250, 104, 80, "container", "phpMyAdmin", None, "127.0.0.1:8080", "u-cont"),
-    u_env(668, 250, 92, 80, "container", "MariaDB", None, "not published", "u-cont"),
-    u_line([(500, 176), (534, 176)], M), u_line([(640, 176), (666, 176)], M),
-    u_line([(714, 216), (714, 248)], M), u_line([(640, 290), (666, 290)], M),
-    u_line([(500, 375), (588, 375), (588, 332)], M, "tunnel", (544, 368), dashed=True),
-    u_node(822, 120, 160, 60, "external", "SMTP server", "mail"),
-    u_node(822, 210, 160, 60, "external", "Firebase Storage", "firebase"),
-    u_line([(760, 150), (820, 150)], M),
-    u_line([(760, 200), (796, 200), (796, 240), (820, 240)], M),
-]), "The same containers on a VPS, as set up in <a href='deploy-docker.html'>With Docker on a VPS</a>. Only Caddy and SSH face the internet.")
+DEV_DIAGRAM = uml(M, "0 0 1200 420", "UML deployment diagram of the system on a developer's computer", "".join([
+    u_node(20, 40, 920, 360, "device", "Your computer", "terminal", top=True),
+    u_env(44, 100, 208, 160, "Web browser", top=True),
+    u_art(56, 144, 184, 46, "InSystem app", "react"),
+    u_art(56, 200, 184, 46, "Admin panel", "layout"),
+    u_env(44, 300, 208, 76, "React dev server", "react", "localhost:3000"),
+    u_line([(148, 260), (148, 298)], M, "loads the app", (158, 284), anchor="start"),
+    u_line([(240, 167), (282, 167), (282, 223), (240, 223)], M, arrow=False),
+    u_line([(282, 182), (330, 182)], M),
+    u_env(306, 100, 614, 280, "Docker Compose", "docker", top=True),
+    u_env(332, 150, 180, 64, "nginx", "nginx", "localhost:8000", "u-cont"),
+    u_env(560, 150, 170, 64, "PHP-FPM", "php", "Slim REST API", "u-cont"),
+    u_env(778, 150, 124, 64, "MariaDB", None, "localhost:3306", "u-cont"),
+    u_line([(512, 182), (558, 182)], M, "FastCGI", (535, 174)),
+    u_line([(730, 182), (776, 182)], M, "PDO", (753, 174)),
+    u_art(332, 300, 570, 52, "Project folder, mounted into nginx and PHP", "folder"),
+    u_line([(422, 214), (422, 298)], M, dashed=True),
+    u_line([(645, 214), (645, 298)], M, dashed=True),
+    u_node(1000, 204, 186, 64, "external", "SMTP server", "mail"),
+    u_node(1000, 290, 186, 64, "external", "Firebase Storage", "firebase"),
+    u_line([(700, 214), (700, 236), (998, 236)], M, "emails", (850, 228)),
+    u_line([(675, 214), (675, 266), (970, 266), (970, 322), (998, 322)], M, "files", (850, 258)),
+]), "The same system on one computer, for development. Arrows point from the side that opens the connection.")
 
 page("architecture.html", f'''
-<p>This page shows the infrastructure: the machines and containers the system runs on, what is deployed on each of them and how they talk to each other. How the PHP code is organised inside the API is covered in <a href="layers.html">Controllers, services and repositories</a>.</p>
+<p>This page shows the system as a whole: where it is used, which machines and containers it runs on, and how they talk to each other. How the PHP code is organised inside the API is covered in <a href="layers.html">Controllers, services and repositories</a>.</p>
 {h2("reading-the-diagrams", "Reading the diagrams")}
-<p>The diagrams are UML <i>deployment diagrams</i>. They use four kinds of shapes:</p>
+<p>The diagrams are UML <i>deployment diagrams</i>. They use these shapes:</p>
 <div class="tbl"><table><tbody>
-<tr><td><b>Node</b></td><td>A 3D box is a machine: your computer, the server, or a service run by someone else, marked {c("«external»")}.</td></tr>
-<tr><td><b>Execution environment</b></td><td>A rounded box inside a node is something that runs software: a browser, a Docker container, a system service.</td></tr>
-<tr><td><b>Artifact</b></td><td>A box with a page in its corner is a file or a set of files deployed there, like the code or the database volume.</td></tr>
-<tr><td><b>Communication path</b></td><td>A line with its protocol. The arrow points away from the side that opens the connection. A small square on a node's edge is a published port.</td></tr>
+<tr><td><b>Node</b></td><td>A 3D box is a machine: a phone, a computer, a server, or a service run by someone else, marked {c("«external»")}.</td></tr>
+<tr><td><b>Execution environment</b></td><td>A rounded box inside a node runs software: a browser, a Docker container, a system service.</td></tr>
+<tr><td><b>Artifact</b></td><td>A box with a page in its corner is a set of files deployed there, like the React app.</td></tr>
+<tr><td><b>Communication path</b></td><td>A line between them. The arrow points away from the side that opens the connection. A small square on a node's edge is an open port.</td></tr>
 </tbody></table></div>
-{h2("local-stack", "The local Docker stack")}
-{DEV_DIAGRAM}
-<p>Everything in the middle box is started by {c("docker compose up")}. The browser sees only two ports: <b>8000</b> for everything the API serves (the API itself, Swagger UI and the admin panel) and <b>8080</b> for phpMyAdmin. The React app lives in its <a href="https://github.com/cofi333/inventory-system-frontend">own repository</a> and calls the API on port 8000 from the browser.</p>
-{h2("nodes", "What each part does")}
+{h2("the-system", "The system")}
+{SYSTEM_DIAGRAM}
+<p>Follow a worker who scans an item:</p>
+<ol class="steps">
+<li>They open the InSystem app. The browser downloads the React app from the <b>frontend host</b>, which only serves static files. The frontend lives in its <a href="https://github.com/cofi333/inventory-system-frontend">own repository</a>.</li>
+<li>From then on the app talks only to the <b>API server</b>: it sends JSON over HTTPS, with the JWT from login in the {c("Authorization")} header.</li>
+<li>On the server, <b>Caddy</b> handles HTTPS and passes the request to <b>nginx</b>, nginx hands it to <b>PHP-FPM</b>, where the Slim app runs, and the Slim app reads and writes <b>MariaDB</b>.</li>
+<li>When needed, the API sends emails through an <b>SMTP server</b> (activation, password reset, new tasks) and stores pictures and QR codes in <b>Firebase Storage</b>.</li>
+</ol>
+<p>Admins work in the <a href="dashboard.html">admin panel</a>. It isn't a separate app: nginx serves it from {c("public/")} on the API server, next to Swagger UI. Once a day, <b>cron</b> on the server calls {c("POST /api/tasks/reminders")}, and the API emails reminders about tasks that are due.</p>
+{h2("parts", "What each part does")}
 <div class="tbl"><table>
-<thead><tr><th>Part</th><th>Job</th><th>Reached at</th></tr></thead>
+<thead><tr><th>Part</th><th>Job</th></tr></thead>
 <tbody>
-<tr><td>nginx</td><td>Serves the files in {c("public/")} directly and passes every other request to PHP</td><td>{c("localhost:8000")}</td></tr>
-<tr><td>PHP-FPM</td><td>Runs {c("public/index.php")}, the Slim app. Built from the project's {c("Dockerfile")} with the {c("gd")} and {c("pdo_mysql")} extensions</td><td>Only from nginx, port 9000</td></tr>
-<tr><td>MariaDB</td><td>The database. Its files live in the {c("mariadb-data")} volume, so they survive restarts</td><td>{c("mariadb:3306")} inside Docker, {c("localhost:3306")} from your machine</td></tr>
-<tr><td>phpMyAdmin</td><td>A web interface for the database, linked from the <a href="dashboard.html">admin dashboard</a></td><td>{c("localhost:8080")}</td></tr>
-<tr><td>SMTP server</td><td>Delivers activation, password reset and task emails sent with PHPMailer</td><td>{c("EMAIL_HOST")}:{c("EMAIL_PORT")}</td></tr>
-<tr><td>Firebase Storage</td><td>Keeps uploaded pictures and QR codes. Files are written to {c("public/tmp/")} first, then uploaded</td><td>{c("BUCKET_URL")}</td></tr>
-<tr><td>Scheduler</td><td>Calls {c("POST /api/tasks/reminders")} once a day so workers get reminder emails</td><td>Any cron, see <a href="deploy-docker.html#backups-and-cron">Backups and scheduled jobs</a></td></tr>
+<tr><td>InSystem app</td><td>The React frontend workers and employers use. Runs in their browser</td></tr>
+<tr><td>Frontend host</td><td>Serves the built React files. Any static hosting works</td></tr>
+<tr><td>Caddy</td><td>The only program facing the internet: gets the HTTPS certificate from Let's Encrypt and forwards requests to nginx</td></tr>
+<tr><td>nginx</td><td>Serves the files in {c("public/")} (admin panel, Swagger UI) and passes every other request to PHP</td></tr>
+<tr><td>PHP-FPM</td><td>Runs {c("public/index.php")}, the Slim app: checks the JWT, applies the rules, talks to the database</td></tr>
+<tr><td>MariaDB</td><td>The database. Its files live in the {c("mariadb-data")} volume, so they survive restarts. No port is open to the internet</td></tr>
+<tr><td>cron</td><td>Starts the daily task reminders</td></tr>
+<tr><td>SMTP server</td><td>Delivers the emails the API sends with PHPMailer ({c("EMAIL_*")} settings)</td></tr>
+<tr><td>Firebase Storage</td><td>Keeps uploaded pictures and QR codes ({c("BUCKET_URL")})</td></tr>
 </tbody></table></div>
+<p>How to set up the server is described in <a href="deploy-docker.html">With Docker on a VPS</a>.</p>
 {h2("where-data-lives", "Where data lives")}
 <ul>
-<li><b>Database rows</b> are in the {c("mariadb-data")} Docker volume. {c("docker compose down")} keeps it; {c("docker compose down -v")} deletes it, and the next start imports {c("docker/mariadb/init/*.sql")} again.</li>
-<li><b>Code</b> is not copied into the containers during development. The project folder is mounted into them, so a saved file is live at once.</li>
-<li><b>Uploaded files</b> end up in Firebase Storage. Nothing in the containers needs a backup apart from the database.</li>
-<li><b>Settings and keys</b> come from {c(".env")} and {c("firebase.json")} in the project folder, read by PHP at startup.</li>
+<li><b>Records</b> (companies, rooms, items, teams, tasks, scans) are in MariaDB, so the {c("mariadb-data")} volume is the one thing to back up.</li>
+<li><b>Files</b> (item pictures, QR codes, profile pictures) are in Firebase Storage. The API writes them to {c("public/tmp/")} only on the way there.</li>
+<li><b>Login</b> state isn't stored on the server at all. The JWT carries it and the browser keeps it.</li>
+<li><b>Settings and keys</b> come from {c(".env")} and {c("firebase.json")} next to the code.</li>
 </ul>
-{h2("production", "In production")}
-{PROD_DIAGRAM}
-<p>A server runs the same containers, with three differences:</p>
-<ol class="steps">
-<li><b>Caddy</b> sits in front and is the only thing on ports 80 and 443. It gets the HTTPS certificate and forwards requests to nginx.</li>
-<li><b>No container port faces the internet.</b> {c("compose.override.yaml")} binds nginx and phpMyAdmin to {c("127.0.0.1")} and doesn't publish MariaDB at all. You reach phpMyAdmin through an SSH tunnel.</li>
-<li><b>cron</b> on the server calls the reminders endpoint through the public address, like any other client.</li>
-</ol>
-<p>On shared hosting there is no Docker: the host's Apache and MySQL take the place of nginx, PHP-FPM and MariaDB, and you upload a build instead (see <a href="deploy-build-script.html">With the build script</a>).</p>
-''')
+{h2("on-your-computer", "On your computer")}
+{DEV_DIAGRAM}
+<p>For development everything runs on one machine, with the same containers. The differences:</p>
+<ul>
+<li>There is no Caddy and no HTTPS: the API answers on <a href="http://localhost:8000">localhost:8000</a>, and the React app runs from its own dev server.</li>
+<li>The project folder is mounted into the containers instead of copied, so a saved file is live at once.</li>
+<li>MariaDB is published on port 3306 (or {c("DB_HOST_PORT")}) so you can connect with a database client.</li>
+</ul>
+{note(f"The local stack also starts phpMyAdmin on <a href='http://localhost:8080'>localhost:8080</a>, for looking at the database while you work. It's a tool, not part of the system, so the diagrams leave it out.", "tip")}
+''', wide=True)
 
 page("basic-slim-setup.html", f'''
 <img class="inline-logo" src="img/slim.png" alt="Slim, a micro framework for PHP">
