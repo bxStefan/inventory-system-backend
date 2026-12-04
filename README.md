@@ -374,7 +374,9 @@ This packages a production build into a sibling `build/` directory: it copies th
 
 ## Documentation
 
-[Project documentation site](https://programatori.stud.vts.su.ac.rs/public/docs/starter-topic.html)
+Project docs page: [`docs/index.html`](docs/index.html) (setup, architecture, Swagger, tests, deployment; served by GitHub Pages from the `/docs` folder).
+
+The older Writerside docs are still in `public/docs/` and at the [legacy documentation site](https://programatori.stud.vts.su.ac.rs/public/docs/starter-topic.html).
 
 ## Authors
 

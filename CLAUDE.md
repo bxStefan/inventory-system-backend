@@ -25,6 +25,8 @@ docker compose exec php vendor/bin/phpunit
 
 In Docker, nginx (`docker/nginx/default.conf`) replaces the `.htaccess` rewrites. Compose interpolates the MariaDB credentials from the same `.env` `DB_*` vars the app reads, so `.env` needs `DB_HOST=mariadb`, `DB_DRIVER=mysql`, a non-root `DB_USER`, and `LOCAL_STORAGE_URL=/var/www/html/public/` (services write uploads to `public/tmp/` relative to FPM's cwd). PHP-FPM doesn't pass container env vars to PHP (`clear_env`), so config comes only from the `.env` file. There's no schema in the repo: `.sql` files placed in `docker/mariadb/init/` are imported on first start of an empty volume.
 
+The project docs page is `docs/index.html`, one self-contained HTML file (no build step, no external assets) meant for GitHub Pages from the `/docs` folder; keep it in step with setup/architecture changes. `public/docs/` holds the older Writerside build.
+
 There is no lint/static-analysis tooling configured (no phpcs/phpstan in composer.json).
 
 Environment config is a `.env` file at the repo root (copy from `.env.example`) plus a `firebase.json` service-account file (gitignored) required by `Utilities\FirebaseUtility`. Key vars: `DB_*` (PDO/MySQL), `EMAIL_*` (SMTP via PHPMailer), `JWT_SECRET`, `MAIN_URL_BE`/`MAIN_URL_FE` (also used for CORS), `IS_DEV` (toggles verbose error responses), `BUCKET_URL`/`PROJECT_ID`/`LOCAL_STORAGE_URL` (Firebase).
