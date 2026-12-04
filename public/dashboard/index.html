@@ -27,6 +27,7 @@
 
 		nav { display: grid; align-content: start; gap: 2px; flex: 1; padding: 0 12px; overflow-y: auto; }
 		.nav-label { padding: 18px 10px 6px; color: var(--mute); font-size: 12px; }
+		.nav-label:first-child { padding-top: 0; }
 		.nav-item {
 			display: flex;
 			align-items: center;
@@ -143,6 +144,7 @@
 	</div>
 
 	<nav aria-label="Dashboard">
+		<p class="nav-label">Main</p>
 		<button class="nav-item" data-view="overview">
 			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
 			Overview
@@ -152,7 +154,7 @@
 			API reference
 		</button>
 
-		<p class="nav-label">Links</p>
+		<p class="nav-label">Docs</p>
 		<a class="nav-item" id="link-docs" target="_blank" rel="noopener">
 			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H19"/></svg>
 			Project docs
@@ -163,11 +165,13 @@
 			Legacy docs
 			<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
 		</a>
+		<p class="nav-label">Infrastructure</p>
 		<a class="nav-item" id="link-pma" target="_blank" rel="noopener">
 			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
 			phpMyAdmin
 			<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
 		</a>
+		<p class="nav-label">Apps</p>
 		<a class="nav-item" id="link-app" target="_blank" rel="noopener">
 			<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>
 			InSystem app
