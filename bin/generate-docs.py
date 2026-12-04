@@ -67,7 +67,7 @@ def note(text, kind="note"):
 
 # ------------------------------------------------------------------ logos and icons
 BRAND = {"php": "#777BB4", "mariadb": "#003545", "docker": "#2496ED", "nginx": "#009639", "swagger": "#4E9A2B", "composer": "#885630",
-         "firebase": "#DD2C00", "apache": "#D22128", "phpunit": "#3C9CD7", "git": "#F05032", "ubuntu": "#E95420", "caddy": "#1F88C0", "jsonwebtokens": "#000000", "github": "#181717", "openapiinitiative": "#6BA539", "react": "#087EA4"}
+         "firebase": "#DD2C00", "apache": "#D22128", "phpunit": "#3C9CD7", "git": "#F05032", "ubuntu": "#E95420", "caddy": "#1F88C0", "jsonwebtokens": "#000000", "github": "#181717", "openapiinitiative": "#6BA539", "react": "#087EA4", "html5": "#E34F26", "javascript": "#F7DF1E"}
 ICONS = {
     "browser": "M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01",
     "braces": "M8 4c-2 0-3 1-3 3v2c0 1.2-.8 2-2 2 1.2 0 2 .8 2 2v4c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.2.8 2 2 2-1.2 0-2 .8-2 2v4c0 2-1 3-3 3",
@@ -279,7 +279,7 @@ page("index.html", f'''
 {h2("overview", "Overview")}
 <p>This is the documentation for the backend of a web based inventory system: a REST API written in PHP with the Slim framework. Companies store their equipment in rooms, workers are grouped into teams, and teams run stocktaking tasks where every item is checked by scanning its QR code.</p>
 <div class="stack">
-{"".join(f'<div>{logo(l)}<span>{n}</span></div>' for l, n in [("php","PHP 8.2"),("slim","Slim 4"),("mariadb","MariaDB 11.4"),("docker","Docker"),("nginx","nginx"),("composer","Composer"),("swagger","Swagger UI"),("jsonwebtokens","JWT"),("firebase","Firebase"),("phpunit","PHPUnit")])}
+{"".join(f'<div>{logo(l)}<span>{n}</span></div>' for l, n in [("php","PHP 8.2"),("slim","Slim 4"),("mariadb","MariaDB 11.4"),("docker","Docker"),("nginx","nginx"),("composer","Composer"),("swagger","Swagger UI"),("jsonwebtokens","JWT"),("firebase","Firebase"),("phpunit","PHPUnit"),("html5","HTML"),("javascript","JavaScript")])}
 </div>
 {h2("about", "About")}
 <p>Here you can find how the project is put together and how to run it yourself: starting the stack with Docker, configuring it, how a Slim app is structured and split into layers, documenting an API with swagger-php, writing unit tests and preparing a build for deployment.</p>
