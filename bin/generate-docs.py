@@ -35,6 +35,7 @@ RULES = {
     "apache": [(r"#[^\n]*", "com"), (r"<[^>]+>", "kw"), (r"\b(?:RewriteEngine|RewriteRule|RewriteCond|RewriteBase|DocumentRoot|ServerName|Require|AllowOverride)\b", "kw"), (r"\"[^\"]*\"", "str"), (r"\[[^\]]*\]", "ann"), (r"%\{[^}]*\}", "var")],
     "xml": [(r"<!--[\s\S]*?-->", "com"), (r"</?[\w:.-]+|/?>|<\?xml|\?>", "kw"), (r"\b[\w:-]+(?==)", "ann"), (r"\"[^\"]*\"", "str")],
     "json": [(r"\"(?:\\.|[^\"\\])*\"(?=\s*:)", "var"), (r"\"(?:\\.|[^\"\\])*\"", "str"), (r"\b(?:true|false|null)\b|\b\d+\b", "num")],
+    "js": [(r"'[^'\n]*'|\"[^\"\n]*\"|`[^`]*`", "str"), (r"(?<![:\w])//[^\n]*", "com"), (r"\b(?:const|let|var|function|return|new|if|else)\b", "kw"), (r"\b\d+\b", "num")],
     "text": [],
 }
 def hl(code, lang):
@@ -51,7 +52,7 @@ def hl(code, lang):
     out.append(html.escape(code[pos:]))
     return "".join(out)
 
-LANG_LABEL = {"php": "PHP", "bash": "Shell", "ini": ".env", "apache": "Apache", "xml": "XML", "json": "JSON", "text": "Text"}
+LANG_LABEL = {"php": "PHP", "bash": "Shell", "ini": ".env", "apache": "Apache", "xml": "XML", "json": "JSON", "js": "JavaScript", "text": "Text"}
 def code(lang, src, title=None):
     src = src.strip("\n")
     label = title or LANG_LABEL[lang]
@@ -66,7 +67,7 @@ def note(text, kind="note"):
 
 # ------------------------------------------------------------------ logos and icons
 BRAND = {"php": "#777BB4", "mariadb": "#003545", "docker": "#2496ED", "nginx": "#009639", "swagger": "#4E9A2B", "composer": "#885630",
-         "firebase": "#DD2C00", "apache": "#D22128", "phpunit": "#3C9CD7", "git": "#F05032", "ubuntu": "#E95420", "caddy": "#1F88C0", "jsonwebtokens": "#000000", "github": "#181717", "openapiinitiative": "#6BA539"}
+         "firebase": "#DD2C00", "apache": "#D22128", "phpunit": "#3C9CD7", "git": "#F05032", "ubuntu": "#E95420", "caddy": "#1F88C0", "jsonwebtokens": "#000000", "github": "#181717", "openapiinitiative": "#6BA539", "react": "#087EA4"}
 ICONS = {
     "browser": "M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01",
     "braces": "M8 4c-2 0-3 1-3 3v2c0 1.2-.8 2-2 2 1.2 0 2 .8 2 2v4c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.2.8 2 2 2-1.2 0-2 .8-2 2v4c0 2-1 3-3 3",
@@ -78,6 +79,13 @@ ICONS = {
     "upload": "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
     "file": "M6 3h8l5 5v13H6zM14 3v5h5",
     "book": "M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h8",
+    "clock": "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2",
+    "mail": "M3 6h18v12H3zM3 7l9 6 9-6",
+    "database": "M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+    "folder": "M3 6h6l2 2h10v11H3z",
+    "terminal": "M3 5h18v14H3zM7 10l3 2-3 2M12 15h5",
+    "layout": "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",
+    "lock": "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
 }
 def logo(name, size=""):
     if name == "slim":
@@ -94,8 +102,10 @@ def pipe(steps):
 NAV = [
     ("index.html", "Introduction", []),
     ("getting-started.html", "Getting started", [("docker.html", "Running with Docker"), ("local-setup.html", "Running without Docker"), ("environment-variables.html", "Environment variables")]),
+    ("architecture.html", "Architecture", []),
     ("basic-slim-setup.html", "Basic Slim setup", [("slimphp-installation.html", "SlimPHP installation and setup"), ("project-structure.html", "Project structure"), ("decoupling.html", "Decoupling"), ("layers.html", "Controllers, services and repositories")]),
     ("api-documentation.html", "API documentation", [("swagger-php.html", "SwaggerPHP step by step"), ("swagger-ui.html", "Using Swagger UI")]),
+    ("dashboard.html", "Admin dashboard", []),
     ("deployment.html", "Deployment", [("deploy-build-script.html", "With the build script"), ("build-script.html", "Build script step by step"), ("deploy-docker.html", "With Docker on a VPS")]),
     ("phpunit.html", "PHPUnit", []),
     ("read-more.html", "Read more", []),
@@ -122,6 +132,7 @@ def sidebar(cur):
 SEARCH = []
 def plain(h):
     h = re.sub(r'<div class="code-bar">.*?</div>', " ", h)
+    h = re.sub(r"<svg[\s\S]*?</svg>\s*</div>", " ", h)  # diagram labels are not prose
     h = re.sub(r"<[^>]+>", " ", h)
     return re.sub(r"\s+", " ", html.unescape(h)).strip()[:700]
 
@@ -190,6 +201,66 @@ def h2(i, t):
 def chapter(items):
     return '<ul class="covers">' + "".join(f'<li><a href="{f}">{logo(l)}<span><b>{TITLE[f]}</b><small>{d}</small></span></a></li>' for f, l, d in items) + "</ul>"
 
+# ------------------------------------------------------------------ UML deployment diagrams (inline SVG, styled by .uml in docs.css)
+E = html.escape
+def u_icon(name, x, y, s=24):
+    if name in ICONS:
+        return (f'<rect class="u-tile-i" x="{x}" y="{y}" width="{s}" height="{s}" rx="6"/>'
+                f'<svg x="{x}" y="{y}" width="{s}" height="{s}" viewBox="-5 -5 34 34"><path class="u-ico" d="{ICONS[name]}"/></svg>')
+    p = round(s * .17)
+    return (f'<rect class="u-tile" x="{x}" y="{y}" width="{s}" height="{s}" rx="6"/>'
+            f'<use href="img/logos.svg#{name}" x="{x+p}" y="{y+p}" width="{s-2*p}" height="{s-2*p}" fill="{BRAND[name]}"/>')
+
+def u_head(x, y, stereo, name, icon, sub=None):
+    tx = x + (38 if icon else 12)
+    out = u_icon(icon, x + 10, y + 11) if icon else ""
+    out += f'<text class="u-st" x="{tx}" y="{y+20}">«{E(stereo)}»</text><text class="u-nm" x="{tx}" y="{y+35}">{E(name)}</text>'
+    if sub:
+        out += f'<text class="u-sub" x="{tx}" y="{y+50}">{E(sub)}</text>'
+    return out
+
+def u_node(x, y, w, h, stereo, name, icon=None, sub=None):
+    """A UML node (a machine): a 3D box."""
+    d = 8
+    return (f'<g><polygon class="u-dev3" points="{x},{y} {x+d},{y-d} {x+w+d},{y-d} {x+w},{y}"/>'
+            f'<polygon class="u-dev3" points="{x+w},{y} {x+w+d},{y-d} {x+w+d},{y+h-d} {x+w},{y+h}"/>'
+            f'<rect class="u-dev" x="{x}" y="{y}" width="{w}" height="{h}"/>{u_head(x, y, stereo, name, icon, sub)}</g>')
+
+def u_env(x, y, w, h, stereo, name, icon=None, sub=None, cls="u-env"):
+    """An execution environment (a container, a browser, a service) inside a node."""
+    return f'<g><rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="8"/>{u_head(x, y, stereo, name, icon, sub)}</g>'
+
+def u_art(x, y, w, h, name, sub=None, icon=None):
+    """An artifact (files deployed on a node): a box with the UML document mark."""
+    tx = x + (40 if icon else 12)
+    cy = y + h / 2
+    out = f'<g><rect class="u-art" x="{x}" y="{y}" width="{w}" height="{h}" rx="4"/>'
+    out += f'<path class="u-doc" d="M{x+w-18} {y+7}h7l4 4v10h-11z M{x+w-11} {y+7}v4h4"/>'
+    if icon:
+        out += u_icon(icon, x + 9, cy - 12)
+    if sub:
+        out += f'<text class="u-nm s" x="{tx}" y="{cy-3}">{E(name)}</text><text class="u-sub" x="{tx}" y="{cy+12}">{E(sub)}</text>'
+    else:
+        out += f'<text class="u-nm s" x="{tx}" y="{cy+4}">{E(name)}</text>'
+    return out + "</g>"
+
+def u_line(pts, mid, label=None, at=None, dashed=False, arrow=True, anchor="middle"):
+    d = " ".join(f"{a},{b}" for a, b in pts)
+    m = f' marker-end="url(#{mid})"' if arrow else ""
+    out = f'<polyline class="u-ln{" dash" if dashed else ""}" points="{d}"{m}/>'
+    if label:
+        lx, ly = at
+        out += f'<text class="u-lbl" x="{lx}" y="{ly}" text-anchor="{anchor}">{E(label)}</text>'
+    return out
+
+def u_port(x, y, label, dx=10, anchor="start"):
+    return f'<rect class="u-port" x="{x-5}" y="{y-5}" width="10" height="10"/><text class="u-pt" x="{x+dx}" y="{y-8}" text-anchor="{anchor}">{E(label)}</text>'
+
+def uml(mid, vb, title, body, caption):
+    defs = f'<defs><marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="u-head" d="M0 0L10 5L0 10z"/></marker></defs>'
+    return (f'<figure class="uml"><div class="uml-scroll"><svg viewBox="{vb}" role="img" aria-label="{E(title)}">{defs}{body}</svg></div>'
+            f'<figcaption>{caption}</figcaption></figure>')
+
 # ================================================================== pages
 page("index.html", f'''
 {h2("overview", "Overview")}
@@ -200,7 +271,7 @@ page("index.html", f'''
 {h2("about", "About")}
 <p>Here you can find how the project is put together and how to run it yourself: starting the stack with Docker, configuring it, how a Slim app is structured and split into layers, documenting an API with swagger-php, writing unit tests and preparing a build for deployment.</p>
 <p>Every chapter explains the why as well as the how, so you can read it from the start or jump to the topic you need.</p>
-{chapter([("getting-started.html","docker","Run the project with Docker or on your own PHP install."),("basic-slim-setup.html","slim","From a single index.php to a layered Slim app."),("api-documentation.html","swagger","Annotations, the live OpenAPI spec and Swagger UI."),("deployment.html","box","Put the API on a server, with the build script or with Docker."),("phpunit.html","phpunit","Write and run unit tests."),("read-more.html","book","Official docs of the tools we use.")])}
+{chapter([("getting-started.html","docker","Run the project with Docker or on your own PHP install."),("architecture.html","layout","The machines and containers the system runs on, as UML diagrams."),("basic-slim-setup.html","slim","From a single index.php to a layered Slim app."),("api-documentation.html","swagger","Annotations, the live OpenAPI spec and Swagger UI."),("dashboard.html","lock","The control panel for admins: token, API reference, links."),("deployment.html","box","Put the API on a server, with the build script or with Docker."),("phpunit.html","phpunit","Write and run unit tests."),("read-more.html","book","Official docs of the tools we use.")])}
 {h2("upgrading", "Upgrading")}
 <p>To try the project, install the exact versions from {c("composer.lock")} and follow <a href="getting-started.html">Getting started</a>.</p>
 {code("bash", "composer install")}
@@ -287,6 +358,128 @@ $dEnv->safeLoad();''')}
 </tbody></table></div>
 {note(f"Never commit {c('.env')} or {c('firebase.json')}. If a secret does get pushed, change it, because it stays in the Git history.", "warn")}
 ''', ("img/dotenv.png", "phpdotenv by Vance Lucas and Graham Campbell"))
+
+M = "ua1"
+DEV_DIAGRAM = uml(M, "0 0 1000 556", "UML deployment diagram of the local Docker stack", "".join([
+    # the user's machine
+    u_node(16, 30, 220, 400, "device", "User's computer", "browser"),
+    u_env(30, 78, 192, 326, "execution environment", "Web browser"),
+    u_art(42, 126, 168, 52, "phpMyAdmin", "database admin", "database"),
+    u_art(42, 200, 168, 52, "InSystem app", "React frontend", "react"),
+    u_art(42, 268, 168, 52, "Admin panel", "/login, /dashboard", "layout"),
+    u_art(42, 336, 168, 52, "Swagger UI", "/swagger/", "swagger"),
+    u_node(16, 462, 220, 74, "device", "Scheduler", "clock", "cron, every morning"),
+    # requests into the host
+    u_line([(210, 152), (320, 152)], M, "HTTP", (262, 167), arrow=False),
+    u_line([(210, 226), (262, 226), (262, 499), (236, 499)], M, arrow=False),
+    u_line([(210, 294), (262, 294)], M, arrow=False),
+    u_line([(210, 362), (262, 362)], M, arrow=False),
+    u_line([(262, 294), (320, 294)], M, "HTTP", (290, 309), arrow=False),
+    # the Docker host
+    u_node(320, 30, 460, 506, "device", "Docker host", "docker", "docker compose up"),
+    u_port(320, 152, ":8080", -9, "end"), u_port(320, 294, ":8000", -9, "end"),
+    u_port(680, 30, ""), '<text class="u-pt" x="690" y="66">:3306 (DB_HOST_PORT)</text>',
+    u_line([(680, 36), (680, 98)], M),
+    u_env(360, 100, 170, 84, "container", "phpMyAdmin 5", "database", "PMA_HOST=mariadb", "u-cont"),
+    u_env(590, 100, 170, 156, "container", "MariaDB 11.4", "mariadb", None, "u-cont"),
+    u_art(602, 146, 146, 44, "mariadb-data", "named volume"),
+    u_art(602, 198, 146, 44, "init/*.sql", "imported once"),
+    u_env(360, 246, 170, 146, "container", "nginx 1.27", "nginx", None, "u-cont"),
+    u_art(372, 292, 146, 44, "public/", "read-only mount"),
+    u_art(372, 340, 146, 40, "default.conf"),
+    u_env(590, 290, 170, 150, "container", "PHP-FPM 8.2", "php", None, "u-cont"),
+    u_art(602, 336, 146, 44, "Slim app", "./ → /var/www/html"),
+    u_art(602, 386, 146, 44, ".env, firebase.json", "settings and keys"),
+    u_line([(325, 152), (358, 152)], M), u_line([(325, 294), (358, 294)], M),
+    u_line([(530, 152), (588, 152)], M, "TCP 3306", (559, 145)),
+    u_line([(530, 330), (588, 330)], M, "FastCGI", (559, 323)),
+    u_line([(680, 290), (680, 258)], M, "PDO", (688, 278), anchor="start"),
+    u_art(360, 470, 400, 48, "Project folder on the host", "bind-mounted into nginx (public/ only) and PHP (all of it)", "folder"),
+    u_line([(445, 392), (445, 468)], M, "mount", (453, 434), dashed=True, anchor="start"),
+    u_line([(675, 440), (675, 468)], M, dashed=True),
+    # outside services
+    u_node(822, 300, 160, 64, "external", "SMTP server", "mail"),
+    u_node(822, 390, 160, 64, "external", "Firebase Storage", "firebase"),
+    u_line([(760, 332), (820, 332)], M, "SMTP", (801, 325)),
+    u_line([(760, 422), (820, 422)], M, "HTTPS", (801, 415)),
+]), "The local Docker stack from <code>compose.yaml</code>. Arrows point from the side that opens the connection.")
+
+M = "ua2"
+PROD_DIAGRAM = uml(M, "0 0 1000 456", "UML deployment diagram of a production VPS", "".join([
+    u_node(16, 30, 210, 410, "device", "Your computer", "browser"),
+    u_env(28, 76, 186, 170, "execution environment", "Web browser"),
+    u_art(40, 122, 162, 48, "InSystem app", "app.example.com", "react"),
+    u_art(40, 182, 162, 48, "Admin panel", "/login, /dashboard", "layout"),
+    u_env(28, 266, 186, 156, "execution environment", "Terminal", "terminal"),
+    u_art(40, 312, 162, 44, "ssh", "deploy and update"),
+    u_art(40, 364, 162, 44, "SSH tunnel", "localhost:8080"),
+    u_line([(202, 146), (254, 146), (254, 206), (202, 206)], M, arrow=False),
+    u_line([(254, 176), (300, 176)], M, "HTTPS", (277, 192), arrow=False),
+    u_line([(202, 334), (254, 334), (254, 386), (202, 386)], M, arrow=False),
+    u_line([(254, 363), (300, 363)], M, "SSH", (277, 379), arrow=False),
+    u_node(300, 30, 480, 410, "device", "VPS", "ubuntu", "Ubuntu 24.04 with ufw"),
+    u_port(300, 176, ":443 :80"), u_port(300, 363, ":22"),
+    u_env(360, 130, 140, 92, "service", "Caddy", "caddy", "Let's Encrypt TLS"),
+    u_env(360, 250, 140, 62, "service", "cron", "clock", "daily reminders"),
+    u_env(360, 333, 140, 62, "service", "sshd", "lock"),
+    u_line([(305, 176), (358, 176)], M), u_line([(305, 363), (358, 363)], M),
+    u_line([(430, 250), (430, 224)], M, "HTTPS", (438, 241), anchor="start"),
+    u_env(524, 76, 248, 350, "execution environment", "Docker Compose", "docker", "+ compose.override.yaml"),
+    u_env(536, 136, 104, 80, "container", "nginx", None, "127.0.0.1:8000", "u-cont"),
+    u_env(668, 136, 92, 80, "container", "PHP-FPM", None, "Slim app", "u-cont"),
+    u_env(536, 250, 104, 80, "container", "phpMyAdmin", None, "127.0.0.1:8080", "u-cont"),
+    u_env(668, 250, 92, 80, "container", "MariaDB", None, "not published", "u-cont"),
+    u_line([(500, 176), (534, 176)], M), u_line([(640, 176), (666, 176)], M),
+    u_line([(714, 216), (714, 248)], M), u_line([(640, 290), (666, 290)], M),
+    u_line([(500, 375), (588, 375), (588, 332)], M, "tunnel", (544, 368), dashed=True),
+    u_node(822, 120, 160, 60, "external", "SMTP server", "mail"),
+    u_node(822, 210, 160, 60, "external", "Firebase Storage", "firebase"),
+    u_line([(760, 150), (820, 150)], M),
+    u_line([(760, 200), (796, 200), (796, 240), (820, 240)], M),
+]), "The same containers on a VPS, as set up in <a href='deploy-docker.html'>With Docker on a VPS</a>. Only Caddy and SSH face the internet.")
+
+page("architecture.html", f'''
+<p>This page shows the infrastructure: the machines and containers the system runs on, what is deployed on each of them and how they talk to each other. How the PHP code is organised inside the API is covered in <a href="layers.html">Controllers, services and repositories</a>.</p>
+{h2("reading-the-diagrams", "Reading the diagrams")}
+<p>The diagrams are UML <i>deployment diagrams</i>. They use four kinds of shapes:</p>
+<div class="tbl"><table><tbody>
+<tr><td><b>Node</b></td><td>A 3D box is a machine: your computer, the server, or a service run by someone else, marked {c("«external»")}.</td></tr>
+<tr><td><b>Execution environment</b></td><td>A rounded box inside a node is something that runs software: a browser, a Docker container, a system service.</td></tr>
+<tr><td><b>Artifact</b></td><td>A box with a page in its corner is a file or a set of files deployed there, like the code or the database volume.</td></tr>
+<tr><td><b>Communication path</b></td><td>A line with its protocol. The arrow points away from the side that opens the connection. A small square on a node's edge is a published port.</td></tr>
+</tbody></table></div>
+{h2("local-stack", "The local Docker stack")}
+{DEV_DIAGRAM}
+<p>Everything in the middle box is started by {c("docker compose up")}. The browser sees only two ports: <b>8000</b> for everything the API serves (the API itself, Swagger UI and the admin panel) and <b>8080</b> for phpMyAdmin. The React app lives in its <a href="https://github.com/cofi333/inventory-system-frontend">own repository</a> and calls the API on port 8000 from the browser.</p>
+{h2("nodes", "What each part does")}
+<div class="tbl"><table>
+<thead><tr><th>Part</th><th>Job</th><th>Reached at</th></tr></thead>
+<tbody>
+<tr><td>nginx</td><td>Serves the files in {c("public/")} directly and passes every other request to PHP</td><td>{c("localhost:8000")}</td></tr>
+<tr><td>PHP-FPM</td><td>Runs {c("public/index.php")}, the Slim app. Built from the project's {c("Dockerfile")} with the {c("gd")} and {c("pdo_mysql")} extensions</td><td>Only from nginx, port 9000</td></tr>
+<tr><td>MariaDB</td><td>The database. Its files live in the {c("mariadb-data")} volume, so they survive restarts</td><td>{c("mariadb:3306")} inside Docker, {c("localhost:3306")} from your machine</td></tr>
+<tr><td>phpMyAdmin</td><td>A web interface for the database, linked from the <a href="dashboard.html">admin dashboard</a></td><td>{c("localhost:8080")}</td></tr>
+<tr><td>SMTP server</td><td>Delivers activation, password reset and task emails sent with PHPMailer</td><td>{c("EMAIL_HOST")}:{c("EMAIL_PORT")}</td></tr>
+<tr><td>Firebase Storage</td><td>Keeps uploaded pictures and QR codes. Files are written to {c("public/tmp/")} first, then uploaded</td><td>{c("BUCKET_URL")}</td></tr>
+<tr><td>Scheduler</td><td>Calls {c("POST /api/tasks/reminders")} once a day so workers get reminder emails</td><td>Any cron, see <a href="deploy-docker.html#backups-and-cron">Backups and scheduled jobs</a></td></tr>
+</tbody></table></div>
+{h2("where-data-lives", "Where data lives")}
+<ul>
+<li><b>Database rows</b> are in the {c("mariadb-data")} Docker volume. {c("docker compose down")} keeps it; {c("docker compose down -v")} deletes it, and the next start imports {c("docker/mariadb/init/*.sql")} again.</li>
+<li><b>Code</b> is not copied into the containers during development. The project folder is mounted into them, so a saved file is live at once.</li>
+<li><b>Uploaded files</b> end up in Firebase Storage. Nothing in the containers needs a backup apart from the database.</li>
+<li><b>Settings and keys</b> come from {c(".env")} and {c("firebase.json")} in the project folder, read by PHP at startup.</li>
+</ul>
+{h2("production", "In production")}
+{PROD_DIAGRAM}
+<p>A server runs the same containers, with three differences:</p>
+<ol class="steps">
+<li><b>Caddy</b> sits in front and is the only thing on ports 80 and 443. It gets the HTTPS certificate and forwards requests to nginx.</li>
+<li><b>No container port faces the internet.</b> {c("compose.override.yaml")} binds nginx and phpMyAdmin to {c("127.0.0.1")} and doesn't publish MariaDB at all. You reach phpMyAdmin through an SSH tunnel.</li>
+<li><b>cron</b> on the server calls the reminders endpoint through the public address, like any other client.</li>
+</ol>
+<p>On shared hosting there is no Docker: the host's Apache and MySQL take the place of nginx, PHP-FPM and MariaDB, and you upload a build instead (see <a href="deploy-build-script.html">With the build script</a>).</p>
+''')
 
 page("basic-slim-setup.html", f'''
 <img class="inline-logo" src="img/slim.png" alt="Slim, a micro framework for PHP">
@@ -547,6 +740,70 @@ page("swagger-ui.html", f'''
 <p>Download a new release from <a href="https://github.com/swagger-api/swagger-ui/releases">GitHub</a> and copy the files from its {c("dist/")} folder into {c("public/swagger/")}, but keep our {c("swagger-initializer.js")}: it contains the search and timing additions. Then raise the {c("?v=")} numbers in {c("index.html")} so browsers load the new files. The project currently uses version 5.36.0.</p>
 ''')
 
+def shot(src_, alt, caption, width=None):
+    w = f' style="max-width:{width}px"' if width else ""
+    return f'<figure class="shot"><img src="img/{src_}" alt="{E(alt)}" loading="lazy"{w}><figcaption>{caption}</figcaption></figure>'
+
+page("dashboard.html", f'''
+<p>The API comes with a small control panel for admins. It is a plain HTML site in {c("public/login/")} and {c("public/dashboard/")}, served by the same nginx or Apache as the API, so it needs no build step and no extra server. In one place, an admin gets their API token, tries the endpoints in Swagger UI and opens the docs, the database and the app.</p>
+{pipe([("lock","Sign in","/login"),("jsonwebtokens","Admin JWT","POST /api/auth/admin/login"),("browser","sessionStorage","kept for this tab"),("layout","Dashboard","/dashboard")])}
+{h2("signing-in", "Signing in")}
+{shot("dashboard-login.webp", "The admin sign-in page: an isometric warehouse illustration on the left and the sign-in form on the right", "The sign-in page at <code>/login</code>.")}
+<p>Open <a href="http://localhost:8000/login">localhost:8000/login</a> and sign in with an admin account. Admins are stored in the {c("admins")} table, separately from workers, so a worker's email and password won't work here; workers use the InSystem app.</p>
+<p>The page sends the form to {c("POST /api/auth/admin/login")} and keeps the returned JWT in the browser's {c("sessionStorage")} under {c("token")}. That storage belongs to one tab: closing the tab signs you out, and a second tab asks you to sign in again. If you open {c("/login")} while still signed in, it takes you straight to the dashboard.</p>
+<p>The token is valid for 8 hours. The dashboard checks it once a minute and sends you back to the sign-in page when it runs out.</p>
+{h2("layout", "Layout")}
+<p>The sidebar on the left stays put; the area to its right shows the page you picked. The sidebar is grouped by what the links open:</p>
+<div class="tbl"><table>
+<thead><tr><th>Group</th><th>Item</th><th>Opens</th></tr></thead>
+<tbody>
+<tr><td>Main</td><td>Overview</td><td>Your token and shortcuts, inside the panel</td></tr>
+<tr><td></td><td>API reference</td><td>Swagger UI, inside the panel</td></tr>
+<tr><td>Docs</td><td>Project docs</td><td>This site on GitHub Pages, in a new tab</td></tr>
+<tr><td></td><td>Legacy docs</td><td>The older Writerside docs in {c("public/docs/")}</td></tr>
+<tr><td>Infrastructure</td><td>phpMyAdmin</td><td>The phpMyAdmin container on port 8080</td></tr>
+<tr><td>Apps</td><td>InSystem app</td><td>The React frontend, at the address in the token's {c("aud")} claim ({c("MAIN_URL_FE")})</td></tr>
+</tbody></table></div>
+<p>Items that leave the panel open in a new tab and show a small arrow when you point at them. The address bar remembers the current page ({c("#overview")} or {c("#swagger")}), so reloading keeps you where you were. Your email and the sign-out button are at the bottom of the sidebar.</p>
+{h2("overview", "Overview")}
+{shot("dashboard-overview.webp", "The Overview page: the sidebar on the left, the API token card with a Copy button, and three shortcut cards", "Overview, the page the panel opens on.")}
+<p>The <b>API token</b> card shows your JWT with its middle hidden. <b>Copy</b> puts the whole token on the clipboard, also on plain HTTP servers where the browser's clipboard API isn't allowed. Below it you see when the token was issued and how long it has left; the dot turns amber in the last 30 minutes.</p>
+<p>The three cards underneath are shortcuts to the API reference, these docs and the InSystem app.</p>
+{h2("api-reference", "API reference")}
+{shot("dashboard-api-reference.webp", "The API reference page: Swagger UI inside the control panel, with the endpoint search box and the FirebaseStorage endpoints", "Swagger UI inside the panel.")}
+<p>This is the same Swagger UI as at {c("/swagger/")} (see <a href="swagger-ui.html">Using Swagger UI</a>), shown inside the panel. It loads the live spec from {c("/openapi.json")}, so it always matches the code. Opening it also calls {c("GET /generate-docs")}, which saves the spec to {c("public/swagger/openapi.json")} in the repository.</p>
+<p>To call protected endpoints, copy your token on the Overview, click <b>Authorize</b> in Swagger UI and paste it.</p>
+{h2("signing-out", "Signing out")}
+{shot("dashboard-sign-out.webp", "The sign-out dialog with Cancel and Sign out buttons", "Signing out asks first.", 400)}
+<p>The button next to your email asks before signing you out. <b>Cancel</b>, {c("Esc")} or a click outside the dialog closes it. <b>Sign out</b> removes the token from the tab and goes back to {c("/login")}.</p>
+{note("A JWT can't be withdrawn: signing out only forgets it in this browser. Anyone who copied the token can use it until it expires, so treat it like a password.", "warn")}
+{h2("files", "Files")}
+<div class="tbl"><table><tbody>
+<tr><td>{c("public/login/index.html")}</td><td>The sign-in page, including the warehouse illustration, which is drawn by a small script</td></tr>
+<tr><td>{c("public/dashboard/index.html")}</td><td>The sidebar, the sign-out dialog and the frame the pages load into</td></tr>
+<tr><td>{c("public/dashboard/homepage.html")}</td><td>The Overview page</td></tr>
+<tr><td>{c("public/assets/admin.css")}</td><td>Colours, fonts and buttons shared by all of them</td></tr>
+<tr><td>{c("public/assets/admin.js")}</td><td>{c("AdminSession")}: reads, saves and clears the token, and decodes its payload</td></tr>
+</tbody></table></div>
+{h2("changing-it", "Adding a page or a link")}
+<p>Two objects at the bottom of {c("public/dashboard/index.html")} decide what the sidebar does:</p>
+{code("js", '''const LINKS = {
+    docs: "https://bxstefan.github.io/inventory-system-backend/",
+    legacy: "/docs/",
+    pma: `${location.protocol}//${location.hostname}:8080/`,
+    app: session?.aud || "http://localhost:3000",
+};
+const VIEWS = {
+    overview: { src: "homepage.html", title: "Overview" },
+    swagger: { src: "/swagger/", title: "API reference" },
+};''', "public/dashboard/index.html")}
+<ul>
+<li><b>A link to another site:</b> add an {c('<a class="nav-item">')} to the sidebar and set its {c("href")} from a new {c("LINKS")} entry, like the existing ones.</li>
+<li><b>A page inside the panel:</b> add an HTML file next to {c("homepage.html")}, a {c("VIEWS")} entry pointing to it, and a sidebar button with a matching {c("data-view")}.</li>
+<li><b>phpMyAdmin on another port:</b> if you set {c("PMA_HOST_PORT")} in {c(".env")}, change {c("8080")} in the {c("pma")} link too.</li>
+</ul>
+''')
+
 page("deployment.html", f'''
 <p>There are two ways to put the API on a server. Pick the one that matches the server you have.</p>
 {h2("what-this-covers", "What this covers")}
@@ -588,6 +845,9 @@ COMPOSE_OVERRIDE = """services:
   nginx:
     ports: !override
       - "127.0.0.1:8000:80"   # only Caddy on this server can reach the API
+  phpmyadmin:
+    ports: !override
+      - "127.0.0.1:8080:80"   # reach it through an SSH tunnel
   mariadb:
     ports: !reset []          # the database is never published"""
 
@@ -620,7 +880,7 @@ DB_PASSWORD=a-long-random-password""")}
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/""")}
 {note(f"Set {c('IS_DEV=false')}. Otherwise error responses show file paths and code details to anyone.", "warn")}
 {h2("5-override", "5. Adjust Docker for production")}
-<p>{c("compose.yaml")} is made for development: it publishes the API on port 8000 and the database on 3306 to the whole network. Docker opens those ports past the firewall, so on a public server we close them. Create {c("compose.override.yaml")} next to it; Docker Compose reads it automatically:</p>
+<p>{c("compose.yaml")} is made for development: it publishes the API on port 8000, phpMyAdmin on 8080 and the database on 3306 to the whole network. Docker opens those ports past the firewall, so on a public server we close them. Create {c("compose.override.yaml")} next to it; Docker Compose reads it automatically:</p>
 {code("text", COMPOSE_OVERRIDE, "compose.override.yaml")}
 <p>{c("!override")} and {c("!reset")} replace the port lists from {c("compose.yaml")} instead of adding to them. They need Docker Compose 2.24 or newer, which the install script above gives you.</p>
 {h2("6-start", "6. Start the stack")}
@@ -642,6 +902,10 @@ docker compose ps""")}
 sudo ufw allow 80,443/tcp
 sudo ufw enable""")}
 <p>Only SSH and the web ports stay open. Port 80 is needed for Caddy to get its certificate and to redirect visitors to HTTPS.</p>
+{h2("phpmyadmin", "Using phpMyAdmin")}
+<p>phpMyAdmin listens only on the server itself. To open it, forward the port over SSH from your computer:</p>
+{code("bash", "ssh -L 8080:127.0.0.1:8080 your-user@api.example.com")}
+<p>While that connection is open, <a href="http://localhost:8080">localhost:8080</a> on your computer shows the server's phpMyAdmin, so the admin dashboard's link works too.</p>
 {h2("updating", "Updating")}
 <p>When there is new code, pull it and rebuild:</p>
 {code("bash", """git pull

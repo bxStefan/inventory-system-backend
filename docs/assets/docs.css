@@ -133,6 +133,37 @@ td code{display:inline-block;margin:2px 2px 2px 0}
 .pipe b{display:block;margin-top:10px;font-size:15px;line-height:1.3}
 .pipe small{display:block;font-size:13px;color:var(--soft);line-height:1.35}
 
+/* UML deployment diagrams (inline SVG from bin/generate-docs.py) */
+.uml{margin:20px 0 28px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.uml-scroll{overflow-x:auto;padding:16px 12px 8px}
+.uml svg{display:block;width:100%;min-width:760px;height:auto}
+.uml figcaption{padding:10px 16px;border-top:1px solid var(--line);background:var(--chrome);font-size:13.5px;color:var(--soft);line-height:1.5}
+.uml text{font-family:Oxygen,system-ui,sans-serif}
+.u-dev{fill:var(--chrome);stroke:color-mix(in srgb,var(--soft) 45%,var(--line));stroke-width:1.2}
+.u-dev3{fill:color-mix(in srgb,var(--soft) 18%,var(--chrome));stroke:color-mix(in srgb,var(--soft) 45%,var(--line));stroke-width:1.2;stroke-linejoin:round}
+.u-env{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.u-cont{fill:var(--bg);stroke:color-mix(in srgb,var(--acc) 45%,var(--line));stroke-width:1.2}
+.u-art{fill:var(--chrome);stroke:var(--line)}
+.u-doc{fill:none;stroke:var(--soft);stroke-width:1.1;stroke-linejoin:round}
+.u-st{font-size:10.5px;fill:var(--soft)}
+.u-nm{font-size:13.5px;font-weight:700;fill:var(--ink)}
+.u-nm.s{font-size:12.5px}
+.u-sub{font-size:11px;fill:var(--soft)}
+.u-tile{fill:#fff;stroke:light-dark(#e4e6ea,#3a3a3f)}
+.u-tile-i{fill:var(--accbg)}
+.u-ico{fill:none;stroke:var(--acc);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.u-ln{fill:none;stroke:color-mix(in srgb,var(--acc) 65%,var(--line));stroke-width:1.6;stroke-linejoin:round}
+.u-ln.dash{stroke-dasharray:5 4}
+.u-head{fill:color-mix(in srgb,var(--acc) 65%,var(--line))}
+.u-port{fill:var(--acc)}
+.u-pt{font-size:11px;font-weight:700;fill:var(--acc)}
+.u-lbl{font-size:10.5px;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+
+/* screenshots */
+.shot{margin:18px 0 26px}
+.shot img{display:block;width:100%;border:1px solid var(--line);border-radius:10px}
+.shot figcaption{margin-top:8px;font-size:13.5px;color:var(--soft)}
+
 /* numbered steps */
 ol.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0 22px}
 ol.steps li{counter-increment:s;position:relative;padding:0 0 14px 44px}
