@@ -142,9 +142,10 @@ td code{display:inline-block;margin:2px 2px 2px 0}
 .uml{margin:24px 0 32px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
 .wide .toc{display:none}
 @media(min-width:1201px){.wide .shell{grid-template-columns:300px minmax(0,1fr)}}
-.wide .uml{position:relative;left:50%;transform:translateX(-50%);width:max(100%,min(1320px,calc(100vw - 300px - 48px)))}
-@media(max-width:1200px){.wide .uml{width:max(100%,min(1320px,calc(100vw - 280px - 48px)))}}
-@media(max-width:860px){.wide .uml{left:auto;transform:none;width:auto}}
+/* centred with margins, not a transform: margins land on whole pixels, so thin lines (the zoom icon) stay sharp */
+.wide .uml{--w:max(100%,min(1320px,calc(100vw - 300px - 48px)));width:var(--w);margin-left:calc((100% - var(--w)) / 2)}
+@media(max-width:1200px){.wide .uml{--w:max(100%,min(1320px,calc(100vw - 280px - 48px)))}}
+@media(max-width:860px){.wide .uml{width:auto;margin-left:0}}
 .uml-scroll{overflow-x:auto;padding:14px 10px 8px}
 .uml-scroll>svg{display:block;width:100%;min-width:900px;height:auto}
 .uml figcaption{padding:10px 18px;border-top:1px solid var(--line);background:var(--chrome);font-size:13.5px;color:var(--soft);line-height:1.5}
