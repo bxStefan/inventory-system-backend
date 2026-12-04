@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project structure | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<a href="index.html">Introduction</a>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details open><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html" class="on">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<a href="deployment.html">Deployment preparation</a>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="basic-slim-setup.html">Basic Slim setup</a> / <span>Project structure</span></nav>
+<h1>Project structure</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+
+
+<div class="code"><div class="code-bar"><span>Project tree</span><button class="copy" type="button">Copy</button></div><pre><code>root/
+├── app/
+│   ├── config/         routes.php, config.php, error handlers
+│   └── middleware/     base, cors, authorization, error
+├── bin/                build.sh for deployment
+├── docker/             nginx config, MariaDB init folder
+├── docs/               this documentation
+├── public/             the only folder visible on the web
+│   ├── swagger/        Swagger UI
+│   ├── .htaccess
+│   └── index.php
+├── src/
+│   ├── Controllers/
+│   ├── Interfaces/
+│   ├── Models/
+│   ├── Providers/
+│   ├── Repositories/
+│   ├── Services/
+│   └── Utilities/
+├── templates/          email and PDF templates
+├── tests/              PHPUnit tests
+├── vendor/             installed by Composer
+├── .env.example
+├── compose.yaml
+├── Dockerfile
+└── composer.json</code></pre></div>
+<h2 id="breakdown">Breakdown</h2>
+<div class="tbl"><table><tbody>
+<tr><td><code>app/</code></td><td>Application setup: routes, settings and middleware, each in its own PHP file</td></tr>
+<tr><td><code>bin/</code></td><td>Command line scripts, such as the deployment build</td></tr>
+<tr><td><code>docker/</code></td><td>Configuration for the Docker containers</td></tr>
+<tr><td><code>public/</code></td><td>Everything a browser may load directly. The web server points here</td></tr>
+<tr><td><code>src/</code></td><td>All the PHP classes: the actual application code</td></tr>
+<tr><td><code>templates/</code></td><td>HTML for emails and the task report PDF</td></tr>
+<tr><td><code>tests/</code></td><td>Unit tests</td></tr>
+<tr><td><code>vendor/</code></td><td>Packages installed by Composer. Not committed</td></tr>
+</tbody></table></div>
+<div class="callout note"><b>Note</b><div>Only <code>public/</code> should be reachable from the web. Keeping <code>src/</code>, <code>.env</code> and the rest outside of it means nobody can download your code or secrets.</div></div>
+<h2 id="autoloading">Autoloading</h2>
+<p>Each folder in <code>src/</code> is a namespace. <code>composer.json</code> maps them, so Composer can find any class without a <code>require</code>:</p>
+<div class="code"><div class="code-bar"><span>composer.json</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">&quot;autoload&quot;</span>: {
+    <span class="t-var">&quot;psr-4&quot;</span>: {
+        <span class="t-var">&quot;Controllers\\&quot;</span>: <span class="t-str">&quot;./src/Controllers&quot;</span>,
+        <span class="t-var">&quot;Services\\&quot;</span>: <span class="t-str">&quot;./src/Services&quot;</span>,
+        <span class="t-var">&quot;Repositories\\&quot;</span>: <span class="t-str">&quot;./src/Repositories&quot;</span>,
+        <span class="t-var">&quot;Utilities\\&quot;</span>: <span class="t-str">&quot;./src/Utilities&quot;</span>
+    }
+}</code></pre></div>
+<p>After adding a new folder, run <code>composer dump-autoload</code>.</p>
+
+<nav class="pager"><a class="prev" href="slimphp-installation.html"><small>Previous</small>SlimPHP installation and setup</a><a class="next" href="decoupling.html"><small>Next</small>Decoupling</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#breakdown">Breakdown</a><a href="#autoloading">Autoloading</a></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

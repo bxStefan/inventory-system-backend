@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwaggerPHP step by step | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<a href="index.html">Introduction</a>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details open><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html" class="on">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<a href="deployment.html">Deployment preparation</a>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="api-documentation.html">API documentation</a> / <span>SwaggerPHP step by step</span></nav>
+<h1>SwaggerPHP step by step</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+
+
+<h2 id="1-install">1. Install dependencies</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">composer</span> require zircote/swagger-php
+<span class="t-kw">composer</span> require doctrine/annotations</code></pre></div>
+<p>swagger-php reads PHPDoc comments and builds an OpenAPI document from them. It needs <code>doctrine/annotations</code> to understand the <code>@OA</code> tags; without it the scan finds nothing, even when everything else is right.</p>
+<h2 id="2-describe-api">2. Describe the API</h2>
+<p>Above the <code>WebAPIController</code> class we describe the API as a whole: its name and version, the server address and how to log in:</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">use</span> <span class="t-cls">OpenApi</span>\Annotations <span class="t-kw">as</span> OA;
+
+<span class="t-com">/**
+ * @OA\Info(title=&quot;Inventory management system API&quot;, version=&quot;1.1.0&quot;)
+ * @OA\Server(url=MAIN_URL, description=&quot;API server&quot;)
+ * @OA\SecurityScheme(
+ *     securityScheme=&quot;bearerAuth&quot;,
+ *     type=&quot;http&quot;,
+ *     scheme=&quot;bearer&quot;,
+ *     bearerFormat=&quot;JWT&quot;
+ * )
+ */</span>
+<span class="t-kw">class</span> WebAPIController { <span class="t-com">/* ... */</span> }</code></pre></div>
+<h2 id="3-annotate">3. Annotate each endpoint</h2>
+<p>Every controller method gets an annotation right above it. Always fill in both <code>summary</code> (a short title) and <code>description</code> (what it does):</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-com">/**
+ * @OA\Get(
+ *     path=&quot;/api/rooms/{room_id}/items&quot;,
+ *     operationId=&quot;getItemsByRoom&quot;,
+ *     summary=&quot;List items in a room&quot;,
+ *     description=&quot;Returns all items in the given room.&quot;,
+ *     tags={&quot;Items&quot;},
+ *     @OA\Parameter(name=&quot;room_id&quot;, in=&quot;path&quot;, required=true, @OA\Schema(type=&quot;string&quot;)),
+ *     @OA\Response(response=&quot;200&quot;, description=&quot;Items in the room&quot;),
+ *     security={{&quot;bearerAuth&quot;: {}}}
+ * )
+ */</span>
+<span class="t-kw">public</span> <span class="t-kw">function</span> getItemsByRoom(Request <span class="t-var">$request</span>, Response <span class="t-var">$response</span>, <span class="t-kw">array</span> <span class="t-var">$args</span>): Response</code></pre></div>
+<div class="callout tip"><b>Tip</b><div>Keep each annotation next to its method. When they live in a separate file, they drift apart from the code.</div></div>
+<h2 id="4-serve">4. Serve the spec from Slim</h2>
+<p>Two routes turn the annotations into JSON:</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/openapi.json&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;getOpenApiSpec&#x27;</span>]);   <span class="t-com">// live spec for Swagger UI</span>
+<span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/generate-docs&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;generateDocs&#x27;</span>]);     <span class="t-com">// saves it to public/swagger/openapi.json</span></code></pre></div>
+<p><code>/openapi.json</code> calls <code>OpenApi\Generator::scan()</code> on <code>src/</code>. A scan takes a couple of seconds, so the result is cached in the system's temp folder and rebuilt only when a PHP file in <code>src/</code> changes. That way Swagger UI always shows the code as it is now.</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$openapi</span> = <span class="t-cls">Generator</span>::<span class="t-fn">scan</span>([<span class="t-var">$srcDir</span>])-&gt;<span class="t-fn">toJson</span>();
+file_put_contents(<span class="t-var">$cacheFile</span>, <span class="t-var">$openapi</span>, LOCK_EX);</code></pre></div>
+<h2 id="5-swagger-ui">5. Point Swagger UI to the spec</h2>
+<p>Swagger UI's files live in <code>public/swagger/</code>. In <code>swagger-initializer.js</code>, the <code>url</code> option points to our route instead of the example Petstore API:</p>
+<div class="code"><div class="code-bar"><span>public/swagger/swagger-initializer.js</span><button class="copy" type="button">Copy</button></div><pre><code>window.ui = SwaggerUIBundle({
+    url: <span class="t-kw">new</span> URL(<span class="t-str">&quot;../openapi.json&quot;</span>, window.location.href).href,
+    dom_id: <span class="t-str">&quot;#swagger-ui&quot;</span>,
+    displayRequestDuration: <span class="t-kw">true</span>,
+    filter: <span class="t-kw">true</span>,
+});</code></pre></div>
+<h2 id="possible-errors">Possible errors</h2>
+<p><b>Required @OA\Info() not found.</b> The scan didn't reach the controller, or the class can't be autoloaded. Check the namespace and run <code>composer dump-autoload</code>.</p>
+<p><b>Unable to merge @OA\Get.</b> Two annotations use the same path and method. Check their <code>path</code>.</p>
+<p><b>Skipping unknown \SomeClass.</b> A class used in an annotation can't be found. See the <a href="https://zircote.github.io/swagger-php/guide/faq.html">swagger-php FAQ</a>.</p>
+<h2 id="references">References</h2>
+<p><a href="https://zircote.github.io/swagger-php/">swagger-php guide</a>, <a href="https://zircote.github.io/swagger-php/reference/annotations.html">annotation reference</a>, <a href="https://swagger.io/tools/swagger-ui/">Swagger UI</a>.</p>
+
+<nav class="pager"><a class="prev" href="api-documentation.html"><small>Previous</small>API documentation</a><a class="next" href="swagger-ui.html"><small>Next</small>Using Swagger UI</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-install">1. Install dependencies</a><a href="#2-describe-api">2. Describe the API</a><a href="#3-annotate">3. Annotate each endpoint</a><a href="#4-serve">4. Serve the spec from Slim</a><a href="#5-swagger-ui">5. Point Swagger UI to the spec</a><a href="#possible-errors">Possible errors</a><a href="#references">References</a></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

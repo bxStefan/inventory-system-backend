@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running with Docker | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<a href="index.html">Introduction</a>
+<details open><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html" class="on">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<a href="deployment.html">Deployment preparation</a>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="getting-started.html">Getting started</a> / <span>Running with Docker</span></nav>
+<h1>Running with Docker</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+
+
+<p>Docker runs everything the API needs in three containers, so you don't have to install PHP, a web server or a database on your machine. Your project folder is shared with the PHP container, which means every change you save is live right away.</p>
+<ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>Browser</b><small>localhost:8000</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#009639"><use href="img/logos.svg#nginx"/></svg></span><b>nginx</b><small>serves public/</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="img/logos.svg#php"/></svg></span><b>PHP-FPM 8.2</b><small>runs index.php</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#003545"><use href="img/logos.svg#mariadb"/></svg></span><b>MariaDB 11.4</b><small>the database</small></li></ol>
+<h2 id="1-install-docker">1. Install Docker</h2>
+<p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running. Everything below is described in <code>compose.yaml</code> in the project root.</p>
+<h2 id="2-create-env">2. Create the .env file</h2>
+<p>Copy <code>.env.example</code> to <code>.env</code> and fill it in (see <a href="environment-variables.html">Environment variables</a>). For Docker, the database settings must point to the MariaDB container:</p>
+<div class="code"><div class="code-bar"><span>.env</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">DB_DRIVER</span>=<span class="t-str">mysql</span>
+<span class="t-var">DB_HOST</span>=<span class="t-str">mariadb</span>
+<span class="t-var">DB_CHARSET</span>=<span class="t-str">utf8mb4</span>
+<span class="t-var">DB_USER</span>=<span class="t-str">inventory</span>
+<span class="t-var">LOCAL_STORAGE_URL</span>=<span class="t-str">/var/www/html/public/</span></code></pre></div>
+<p>Compose reads the same <code>DB_NAME</code>, <code>DB_USER</code> and <code>DB_PASSWORD</code> values to create the database and its user, so you only set them once. Don't use <code>root</code> as the user. Put the Firebase service account file <code>firebase.json</code> next to <code>.env</code>.</p>
+<h2 id="3-database">3. Add the database</h2>
+<p>The repository doesn't contain a schema. Put a <code>.sql</code> dump into <code>docker/mariadb/init/</code> and MariaDB imports it the first time it starts.</p>
+<div class="callout note"><b>Note</b><div>The dump is imported only into an empty database volume. To import it again, remove the volume with <code>docker compose down -v</code>.</div></div>
+<h2 id="4-start">4. Install dependencies and start</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose run <span class="t-ann">--rm</span> php composer install
+<span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
+<p>Composer runs inside the container so packages are installed for the same PHP version the app uses. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
+<h2 id="possible-problems">Possible problems</h2>
+<p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set <code>DB_HOST_PORT=3307</code> in <code>.env</code> and start again.</p>
+<p><b>Settings are ignored.</b> PHP-FPM doesn't pass container environment variables to PHP, so every setting has to be in <code>.env</code>.</p>
+
+<nav class="pager"><a class="prev" href="getting-started.html"><small>Previous</small>Getting started</a><a class="next" href="local-setup.html"><small>Next</small>Running without Docker</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-install-docker">1. Install Docker</a><a href="#2-create-env">2. Create the .env file</a><a href="#3-database">3. Add the database</a><a href="#4-start">4. Install dependencies and start</a><a href="#possible-problems">Possible problems</a></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

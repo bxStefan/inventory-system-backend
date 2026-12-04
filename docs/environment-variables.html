@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Environment variables | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<a href="index.html">Introduction</a>
+<details open><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html" class="on">Environment variables</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<a href="deployment.html">Deployment preparation</a>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="getting-started.html">Getting started</a> / <span>Environment variables</span></nav>
+<h1>Environment variables</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+<img class="lead-img" src="img/dotenv.png" alt="phpdotenv by Vance Lucas and Graham Campbell">
+
+<p>Passwords, keys and addresses don't belong in the code. We keep them in a <code>.env</code> file, which <a href="https://github.com/vlucas/phpdotenv">phpdotenv</a> loads when the app starts.</p>
+<h2 id="env-files">The .env and .env.example files</h2>
+<p><code>.env.example</code> is committed to Git and lists every setting with a placeholder value. Each developer copies it to <code>.env</code> and fills in their own values. <code>.env</code> is in <code>.gitignore</code>, so real secrets never end up in the repository.</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">cp</span> .env.example .env</code></pre></div>
+<h2 id="loading">Loading the variables</h2>
+<p><code>public/index.php</code> loads the file once, before anything else runs:</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">use</span> <span class="t-cls">Dotenv</span>\Dotenv <span class="t-kw">as</span> dotSetup;
+
+<span class="t-var">$dEnv</span> = dotSetup::<span class="t-fn">createImmutable</span>(__DIR__ . <span class="t-str">&#x27;/../&#x27;</span>);
+<span class="t-var">$dEnv</span>-&gt;<span class="t-fn">safeLoad</span>();</code></pre></div>
+<p>After that every value is available through <code>$_ENV</code>, for example <code>$_ENV[&#x27;JWT_SECRET&#x27;]</code>. <code>safeLoad()</code> doesn't fail when the file is missing, which is handy on servers that set variables another way.</p>
+<h2 id="variables">What each variable is for</h2>
+<div class="tbl"><table>
+<thead><tr><th>Variables</th><th>Used for</th></tr></thead>
+<tbody>
+<tr><td><code>DB_DRIVER</code> <code>DB_HOST</code> <code>DB_USER</code> <code>DB_PASSWORD</code> <code>DB_NAME</code> <code>DB_CHARSET</code></td><td>The database connection, opened by <code>DatabaseController</code></td></tr>
+<tr><td><code>EMAIL_HOST</code> <code>EMAIL_PORT</code> <code>EMAIL_SMTP_SECURE</code> <code>EMAIL_USERNAME</code> <code>EMAIL_PASSWORD</code> <code>EMAIL_FROM</code> <code>EMAIL_FROM_USR</code></td><td>Sending account activation, password reset and task emails with PHPMailer</td></tr>
+<tr><td><code>JWT_SECRET</code></td><td>Signing and checking login tokens</td></tr>
+<tr><td><code>MAIN_URL_BE</code> <code>MAIN_URL_FE</code></td><td>The backend and frontend addresses, used for CORS and as the server URL in Swagger</td></tr>
+<tr><td><code>IS_DEV</code></td><td>When true, errors return the full exception message, file and line</td></tr>
+<tr><td><code>BUCKET_URL</code> <code>PROJECT_ID</code> <code>LOCAL_STORAGE_URL</code></td><td>Firebase Storage and the local folder for uploads</td></tr>
+</tbody></table></div>
+<div class="callout warn"><b>Warning</b><div>Never commit <code>.env</code> or <code>firebase.json</code>. If a secret does get pushed, change it, because it stays in the Git history.</div></div>
+
+<nav class="pager"><a class="prev" href="local-setup.html"><small>Previous</small>Running without Docker</a><a class="next" href="basic-slim-setup.html"><small>Next</small>Basic Slim setup</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#env-files">The .env and .env.example files</a><a href="#loading">Loading the variables</a><a href="#variables">What each variable is for</a></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

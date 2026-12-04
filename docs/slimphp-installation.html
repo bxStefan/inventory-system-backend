@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlimPHP installation and setup | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<a href="index.html">Introduction</a>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details open><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html" class="on">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<a href="deployment.html">Deployment preparation</a>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="basic-slim-setup.html">Basic Slim setup</a> / <span>SlimPHP installation and setup</span></nav>
+<h1>SlimPHP installation and setup</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+
+
+<h2 id="1-install">1. Install dependencies</h2>
+<p>Install Slim and a PSR-7 implementation (the objects that represent requests and responses) with Composer:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">composer</span> require slim/slim:<span class="t-str">&quot;4.*&quot;</span>
+<span class="t-kw">composer</span> require slim/psr7</code></pre></div>
+<h2 id="2-htaccess">2. Send every request to index.php</h2>
+<p>A Slim app has a single entry point, <code>public/index.php</code>. On Apache two small <code>.htaccess</code> files take care of that; they are shown in <a href="local-setup.html#apache">Running without Docker</a>. With Docker, nginx does the same job.</p>
+<h2 id="3-first-route">3. Write the first lines</h2>
+<p>In <code>public/index.php</code>, load Composer's autoloader, create the app, add the basic middleware and one route:</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code>&lt;?php
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ResponseInterface <span class="t-kw">as</span> Response;
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ServerRequestInterface <span class="t-kw">as</span> Request;
+<span class="t-kw">use</span> <span class="t-cls">Slim</span>\<span class="t-cls">Factory</span>\AppFactory;
+<span class="t-kw">use</span> <span class="t-cls">Selective</span>\<span class="t-cls">BasePath</span>\BasePathMiddleware;
+
+<span class="t-kw">require</span> __DIR__ . <span class="t-str">&#x27;/../vendor/autoload.php&#x27;</span>;
+
+<span class="t-var">$app</span> = <span class="t-cls">AppFactory</span>::<span class="t-fn">create</span>();
+
+<span class="t-var">$app</span>-&gt;<span class="t-fn">addBodyParsingMiddleware</span>();
+<span class="t-var">$app</span>-&gt;<span class="t-fn">add</span>(<span class="t-kw">new</span> BasePathMiddleware(<span class="t-var">$app</span>));
+<span class="t-var">$app</span>-&gt;<span class="t-fn">addRoutingMiddleware</span>();
+<span class="t-var">$app</span>-&gt;<span class="t-fn">addErrorMiddleware</span>(<span class="t-kw">true</span>, <span class="t-kw">false</span>, <span class="t-kw">false</span>);
+
+<span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/&#x27;</span>, <span class="t-kw">function</span> (Request <span class="t-var">$request</span>, Response <span class="t-var">$response</span>) {
+    <span class="t-var">$response</span>-&gt;<span class="t-fn">getBody</span>()-&gt;<span class="t-fn">write</span>(<span class="t-str">&#x27;Hello World&#x27;</span>);
+    <span class="t-kw">return</span> <span class="t-var">$response</span>;
+});
+
+<span class="t-var">$app</span>-&gt;<span class="t-fn">run</span>();</code></pre></div>
+<p>Open the site and you'll see Hello World. That's a complete Slim app.</p>
+<h2 id="4-why-split">4. Why we don't stop here</h2>
+<p>This works, but a real API has many middleware and dozens of routes (this project has more than sixty). Kept in one file, it quickly becomes hard to read. The next pages show how we split it up.</p>
+
+<nav class="pager"><a class="prev" href="basic-slim-setup.html"><small>Previous</small>Basic Slim setup</a><a class="next" href="project-structure.html"><small>Next</small>Project structure</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-install">1. Install dependencies</a><a href="#2-htaccess">2. Send every request to index.php</a><a href="#3-first-route">3. Write the first lines</a><a href="#4-why-split">4. Why we don't stop here</a></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

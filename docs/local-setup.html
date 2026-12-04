@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running without Docker | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<a href="index.html">Introduction</a>
+<details open><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html" class="on">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<a href="deployment.html">Deployment preparation</a>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="getting-started.html">Getting started</a> / <span>Running without Docker</span></nav>
+<h1>Running without Docker</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+
+
+<p>If you'd rather use your own PHP install, for example XAMPP, you need PHP 8.2 with the <code>gd</code> and <code>pdo_mysql</code> extensions, <a href="https://getcomposer.org/">Composer</a> and a MySQL or MariaDB server.</p>
+<h2 id="built-in-server">PHP's built-in server</h2>
+<p>The quickest way. Install dependencies, then start the server from the <code>public/</code> folder, because <code>index.php</code> loads files with paths relative to it:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">composer</span> install
+<span class="t-kw">cd</span> public
+<span class="t-kw">php</span> <span class="t-ann">-S</span> localhost:8000</code></pre></div>
+<h2 id="apache">Apache</h2>
+<img class="inline-logo" src="img/apache.png" alt="Apache HTTP Server">
+<p>On Apache, two <code>.htaccess</code> files send every request to <code>public/index.php</code>. The one in the project root forwards everything into <code>public/</code>:</p>
+<div class="code"><div class="code-bar"><span>.htaccess</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">RewriteEngine</span> on
+<span class="t-kw">RewriteRule</span> ^$ public/ <span class="t-ann">[L]</span>
+<span class="t-kw">RewriteRule</span> (.*) public/$1 <span class="t-ann">[L]</span>
+
+<span class="t-kw">RewriteRule</span> .* - <span class="t-ann">[env=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</span></code></pre></div>
+<p>and <code>public/.htaccess</code> hands every path that isn't a real file or folder to Slim:</p>
+<div class="code"><div class="code-bar"><span>public/.htaccess</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-com"># Redirect to front controller</span>
+<span class="t-kw">RewriteEngine</span> On
+<span class="t-com"># RewriteBase /</span>
+<span class="t-kw">RewriteCond</span> <span class="t-var">%{REQUEST_FILENAME}</span> !-d
+<span class="t-kw">RewriteCond</span> <span class="t-var">%{REQUEST_FILENAME}</span> !-f
+<span class="t-kw">RewriteRule</span> ^ index.php <span class="t-ann">[QSA,L]</span>
+
+<span class="t-kw">RewriteRule</span> .* - <span class="t-ann">[env=HTTP_AUTHORIZATION:%{HTTP:Authorization}]</span></code></pre></div>
+<div class="callout note"><b>Note</b><div>The last line of both files passes the <code>Authorization</code> header on to PHP. Without it the JWT never reaches the app and every protected route returns 401.</div></div>
+<h2 id="virtual-host">A domain of your own</h2>
+<p>Instead of opening <code>localhost/inventory-system-backend</code>, you can give the project its own address. In Apache's <code>httpd.conf</code>, uncomment <code>Include conf/extra/httpd-vhosts.conf</code>, then add the site to <code>httpd-vhosts.conf</code>:</p>
+<div class="code"><div class="code-bar"><span>httpd-vhosts.conf</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">&lt;VirtualHost *:80&gt;</span>
+    <span class="t-kw">DocumentRoot</span> <span class="t-str">&quot;C:/xampp/htdocs/inventory-system-backend&quot;</span>
+    <span class="t-kw">ServerName</span> inventory.localhost
+    <span class="t-kw">&lt;Directory &quot;C:/xampp/htdocs/inventory-system-backend&quot;&gt;</span>
+        <span class="t-kw">Require</span> all granted
+        <span class="t-kw">AllowOverride</span> All
+    <span class="t-kw">&lt;/Directory&gt;</span>
+<span class="t-kw">&lt;/VirtualHost&gt;</span></code></pre></div>
+<p>Restart Apache and open <code>inventory.localhost</code>. Names ending in <code>.localhost</code> work without any other change; for any other name, also add a line such as <code>127.0.0.1 inventory.test</code> to your hosts file.</p>
+
+<nav class="pager"><a class="prev" href="docker.html"><small>Previous</small>Running with Docker</a><a class="next" href="environment-variables.html"><small>Next</small>Environment variables</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#built-in-server">PHP's built-in server</a><a href="#apache">Apache</a><a href="#virtual-host">A domain of your own</a></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

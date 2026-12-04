@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using Swagger UI | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<a href="index.html">Introduction</a>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details open><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html" class="on">Using Swagger UI</a></div></details>
+<a href="deployment.html">Deployment preparation</a>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="api-documentation.html">API documentation</a> / <span>Using Swagger UI</span></nav>
+<h1>Using Swagger UI</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+
+
+<p>With the stack running, open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a>. Every endpoint is listed by topic, with its parameters, request body and possible responses.</p>
+<h2 id="1-log-in">1. Log in</h2>
+<p>Most endpoints need a token. Open <code>POST /api/auth/login</code>, click <b>Try it out</b>, enter an email and password and click <b>Execute</b>. Copy the token from the response, click <b>Authorize</b> at the top of the page and paste it. From now on Swagger sends it with every request.</p>
+<h2 id="2-try">2. Try a request</h2>
+<p>Open any endpoint, click <b>Try it out</b>, fill in the parameters and <b>Execute</b>. Below the response you'll see how long the request took, for errors too.</p>
+<h2 id="3-search">3. Find an endpoint</h2>
+<p>The search box at the top matches paths, methods, summaries and descriptions. Several words narrow it down: <code>post users</code> shows the POST endpoints for users.</p>
+<h2 id="upgrading">Upgrading Swagger UI</h2>
+<p>Download a new release from <a href="https://github.com/swagger-api/swagger-ui/releases">GitHub</a> and copy the files from its <code>dist/</code> folder into <code>public/swagger/</code>, but keep our <code>swagger-initializer.js</code>: it contains the search and timing additions. Then raise the <code>?v=</code> numbers in <code>index.html</code> so browsers load the new files. The project currently uses version 5.36.0.</p>
+
+<nav class="pager"><a class="prev" href="swagger-php.html"><small>Previous</small>SwaggerPHP step by step</a><a class="next" href="deployment.html"><small>Next</small>Deployment preparation</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-log-in">1. Log in</a><a href="#2-try">2. Try a request</a><a href="#3-search">3. Find an endpoint</a><a href="#upgrading">Upgrading Swagger UI</a></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

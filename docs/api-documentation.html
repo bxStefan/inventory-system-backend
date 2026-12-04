@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API documentation | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <a class="gh" href="https://github.com/bxStefan/inventory-system-backend" aria-label="Source on GitHub"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg></a>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<a href="index.html">Introduction</a>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details open><summary><a href="api-documentation.html" class="on">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<a href="deployment.html">Deployment preparation</a>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a>
+</nav>
+<main>
+<article>
+
+<h1>API documentation</h1>
+<p class="mod">Last modified: 4 December 2026</p>
+
+
+<p>An API is only as useful as its documentation. Ours is written as annotations next to the code and shown in Swagger UI, where you can also try every request.</p>
+<ol class="pipe"><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="img/logos.svg#php"/></svg></span><b>Annotations</b><small>in WebAPIController</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#6BA539"><use href="img/logos.svg#openapiinitiative"/></svg></span><b>OpenAPI spec</b><small>GET /openapi.json</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#4E9A2B"><use href="img/logos.svg#swagger"/></svg></span><b>Swagger UI</b><small>/swagger/</small></li></ol>
+<h2 id="what-this-covers">What this covers</h2>
+<ul class="covers"><li><a href="swagger-php.html"><span class="tile"><svg viewBox="0 0 24 24" style="color:#6BA539"><use href="img/logos.svg#openapiinitiative"/></svg></span><span><b>SwaggerPHP step by step</b><small>Write annotations and serve the spec from Slim.</small></span></a></li><li><a href="swagger-ui.html"><span class="tile"><svg viewBox="0 0 24 24" style="color:#4E9A2B"><use href="img/logos.svg#swagger"/></svg></span><span><b>Using Swagger UI</b><small>Log in, try requests and search endpoints.</small></span></a></li></ul>
+<p>The complete list of routes, and how old route names map to the new ones, is in the <a href="https://github.com/bxStefan/inventory-system-backend/blob/insys-refresh/README.md#api-reference">README</a>.</p>
+
+<nav class="pager"><a class="prev" href="layers.html"><small>Previous</small>Controllers, services and repositories</a><a class="next" href="swagger-php.html"><small>Next</small>SwaggerPHP step by step</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#what-this-covers">What this covers</a></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
