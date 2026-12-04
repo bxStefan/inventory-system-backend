@@ -103,7 +103,7 @@ def pipe(steps):
 NAV = [
     ("index.html", "Introduction", []),
     ("getting-started.html", "Getting started", [("docker.html", "Running with Docker"), ("local-setup.html", "Running without Docker"), ("environment-variables.html", "Environment variables")]),
-    ("architecture.html", "Architecture", []),
+    ("architecture.html", "Architecture", [("architecture-docker.html", "With Docker"), ("architecture-virtualmin.html", "Bare metal with Virtualmin")]),
     ("basic-slim-setup.html", "Basic Slim setup", [("slimphp-installation.html", "SlimPHP installation and setup"), ("project-structure.html", "Project structure"), ("decoupling.html", "Decoupling"), ("layers.html", "Controllers, services and repositories")]),
     ("api-documentation.html", "API documentation", [("swagger-php.html", "SwaggerPHP step by step"), ("swagger-ui.html", "Using Swagger UI")]),
     ("dashboard.html", "Admin dashboard", []),
@@ -269,8 +269,10 @@ def u_port(x, y, label, dx=-10, anchor="end"):
 
 def uml(mid, vb, title, body, caption):
     defs = f'<defs><marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="u-head" d="M0 0L10 5L0 10z"/></marker></defs>'
+    # the round button opens the diagram full screen (docs.js); the icon is ICONS-style line art
+    zoom = '<button class="uml-zoom" type="button" aria-label="Enlarge diagram"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>'
     return (f'<figure class="uml"><div class="uml-scroll"><svg viewBox="{vb}" role="img" aria-label="{E(title)}">{defs}{body}</svg></div>'
-            f'<figcaption>{caption}</figcaption></figure>')
+            f'<figcaption>{caption}</figcaption>{zoom}</figure>')
 
 # ================================================================== pages
 page("index.html", f'''
@@ -282,7 +284,7 @@ page("index.html", f'''
 {h2("about", "About")}
 <p>Here you can find how the project is put together and how to run it yourself: starting the stack with Docker, configuring it, how a Slim app is structured and split into layers, documenting an API with swagger-php, writing unit tests and preparing a build for deployment.</p>
 <p>Every chapter explains the why as well as the how, so you can read it from the start or jump to the topic you need.</p>
-{chapter([("getting-started.html","docker","Run the project with Docker or on your own PHP install."),("architecture.html","layout","The machines and containers the system runs on, as UML diagrams."),("basic-slim-setup.html","slim","From a single index.php to a layered Slim app."),("api-documentation.html","swagger","Annotations, the live OpenAPI spec and Swagger UI."),("dashboard.html","lock","The control panel for admins: token, API reference, links."),("deployment.html","box","Put the API on a server, with the build script or with Docker."),("phpunit.html","phpunit","Write and run unit tests."),("read-more.html","book","Official docs of the tools we use.")])}
+{chapter([("getting-started.html","docker","Run the project with Docker or on your own PHP install."),("architecture.html","layout","The machines the system runs on, with Docker or with Virtualmin, as UML diagrams."),("basic-slim-setup.html","slim","From a single index.php to a layered Slim app."),("api-documentation.html","swagger","Annotations, the live OpenAPI spec and Swagger UI."),("dashboard.html","lock","The control panel for admins: token, API reference, links."),("deployment.html","box","Put the API on a server, with the build script or with Docker."),("phpunit.html","phpunit","Write and run unit tests."),("read-more.html","book","Official docs of the tools we use.")])}
 {h2("upgrading", "Upgrading")}
 <p>To try the project, install the exact versions from {c("composer.lock")} and follow <a href="getting-started.html">Getting started</a>.</p>
 {code("bash", "composer install")}
@@ -431,8 +433,47 @@ DEV_DIAGRAM = uml(M, "0 0 1200 420", "UML deployment diagram of the system on a 
     u_line([(675, 214), (675, 266), (970, 266), (970, 322), (998, 322)], M, "files", (850, 258)),
 ]), "The same system on one computer, for development. Arrows point from the side that opens the connection.")
 
+VIRTUALMIN_DIAGRAM = uml("ua3", "0 0 1200 646", "UML deployment diagram of the inventory system on a server managed with Virtualmin", "".join([
+    # where people use it: the same as with Docker
+    u_node(20, 100, 240, 184, "device", "User's device", "browser", "workers and employers", top=True),
+    u_env(36, 170, 208, 98, "Web browser", top=True),
+    u_art(48, 214, 184, 44, "InSystem app", "react"),
+    u_node(20, 400, 240, 172, "device", "Admin's computer", "browser", top=True),
+    u_env(36, 454, 208, 100, "Web browser", top=True),
+    u_art(48, 498, 184, 44, "Admin panel", "layout"),
+    # the React app comes from Vercel
+    u_node(420, 40, 240, 110, "external", "Vercel", "server", top=True),
+    u_art(436, 92, 208, 46, "React build", "react"),
+    u_line([(232, 226), (300, 226), (300, 115), (418, 115)], "ua3", "HTTPS", (359, 107)),
+    # the app and the admin panel call the API
+    u_line([(232, 246), (330, 246), (330, 520), (232, 520)], "ua3", arrow=False),
+    u_line([(330, 370), (420, 370)], "ua3", "HTTPS + JWT", (375, 390), arrow=False),
+    u_node(420, 190, 520, 430, "device", "Server", "ubuntu", "Ubuntu, Debian or Rocky Linux", top=True),
+    u_port(420, 370, ":443"),
+    u_env(440, 262, 480, 340, "Virtualmin", "cog", "admin UI on port 10000", top=True),
+    u_env(460, 340, 150, 60, "Apache", "apache", None, "u-cont"),
+    u_env(460, 450, 150, 60, "cron", "clock", None, "u-cont"),
+    u_line([(426, 370), (458, 370)], "ua3"),
+    u_line([(535, 450), (535, 402)], "ua3", "reminders", (545, 430), anchor="start"),
+    u_env(640, 340, 260, 60, "PHP-FPM", "php", "the Slim REST API", "u-cont"),
+    u_env(640, 430, 260, 60, "MariaDB", "mariadb", "system service, no open port", "u-cont"),
+    u_art(640, 520, 260, 56, "Code in public_html", "folder"),
+    u_line([(610, 370), (638, 370)], "ua3"),
+    u_line([(770, 400), (770, 428)], "ua3"),
+    # services run by others, and the developer who uploads the code
+    u_node(1000, 338, 186, 64, "external", "SMTP server", "mail"),
+    u_node(1000, 428, 186, 64, "external", "Firebase Storage", "firebase"),
+    u_node(1000, 516, 186, 64, "device", "Your computer", "terminal", "FileZilla"),
+    u_line([(900, 362), (998, 362)], "ua3", "emails", (970, 354)),
+    u_line([(900, 386), (962, 386), (962, 460), (998, 460)], "ua3", "files", (980, 452)),
+    u_line([(998, 548), (902, 548)], "ua3", "SFTP", (970, 568), dashed=True),
+    u_port(940, 548, ":22", 16, "start"),
+]), "The same system on one server managed with Virtualmin, without Docker. Arrows point from the side that opens the connection.")
+
 page("architecture.html", f'''
-<p>This page shows the system as a whole: where it is used, which machines and containers it runs on, and how they talk to each other. How the PHP code is organised inside the API is covered in <a href="layers.html">Controllers, services and repositories</a>.</p>
+<p>This chapter shows the system as a whole: where it is used, which machines it runs on, and how they talk to each other. How the PHP code is organised inside the API is covered in <a href="layers.html">Controllers, services and repositories</a>.</p>
+<p>The same code can be hosted in different ways. Two are drawn here, so you can compare them: one server running Docker, and one server where the programs are installed directly and managed with Virtualmin.</p>
+{chapter([("architecture-docker.html","docker","The API in Docker containers behind Caddy, and the same stack on your own computer."),("architecture-virtualmin.html","cog","One Linux server with Apache, PHP and MariaDB installed directly, managed with Virtualmin.")])}
 {h2("reading-the-diagrams", "Reading the diagrams")}
 <p>The diagrams are UML <i>deployment diagrams</i>. They use these shapes:</p>
 <div class="tbl"><table><tbody>
@@ -441,14 +482,36 @@ page("architecture.html", f'''
 <tr><td><b>Artifact</b></td><td>A box with a page in its corner is a set of files deployed there, like the React app.</td></tr>
 <tr><td><b>Communication path</b></td><td>A line between them. The arrow points away from the side that opens the connection. A small square on a node's edge is an open port.</td></tr>
 </tbody></table></div>
+<p>Every diagram has a round button in its bottom right corner that opens it full screen, which helps on a phone.</p>
+{h2("the-system", "The system")}
+<p>Whatever runs on the server, the system has the same parts:</p>
+<ul>
+<li><b>Workers and employers</b> use the InSystem app, a React frontend that runs in their browser. Its files come from a static host such as Vercel. The frontend lives in its <a href="https://github.com/cofi333/inventory-system-frontend">own repository</a>.</li>
+<li><b>The API server</b> runs this project: the Slim REST API and its database. The app talks only to the API, by sending JSON over HTTPS with the JWT from login in the {c("Authorization")} header.</li>
+<li><b>Admins</b> use the <a href="dashboard.html">admin panel</a>, a page served from {c("public/")} on the API server, next to Swagger UI.</li>
+<li><b>Two outside services</b> help the API: an <b>SMTP server</b> delivers its emails (activation, password reset, new tasks), and <b>Firebase Storage</b> keeps uploaded pictures and QR codes.</li>
+<li><b>A daily timer</b> (cron) on the server calls {c("POST /api/tasks/reminders")}, and the API emails reminders about tasks that are due.</li>
+</ul>
+<p>The two pages differ only in what happens inside the API server.</p>
+{h2("where-data-lives", "Where data lives")}
+<ul>
+<li><b>Records</b> (companies, rooms, items, teams, tasks, scans) are in MariaDB, so the database is the one thing to back up. With Docker its files are in the {c("mariadb-data")} volume. With Virtualmin they are in the database server's own data folder, and Virtualmin's backups can include it.</li>
+<li><b>Files</b> (item pictures, QR codes, profile pictures) are in Firebase Storage. The API writes them to {c("public/tmp/")} only on the way there.</li>
+<li><b>Login</b> state isn't stored on the server at all. The JWT carries it and the browser keeps it.</li>
+<li><b>Settings and keys</b> come from {c(".env")} and {c("firebase.json")} next to the code.</li>
+</ul>
+''')
+
+page("architecture-docker.html", f'''
+<p>Here the API server is a Linux VPS with Docker. nginx, PHP and MariaDB run in containers, the same ones you run at home, and Caddy in front of them takes care of HTTPS. If the shapes are new to you, read <a href="architecture.html#reading-the-diagrams">Reading the diagrams</a> first.</p>
 {h2("the-system", "The system")}
 {SYSTEM_DIAGRAM}
 <p>Follow a worker who scans an item:</p>
 <ol class="steps">
-<li>They open the InSystem app. The browser downloads the React app from the <b>frontend host</b>, which only serves static files. The frontend lives in its <a href="https://github.com/cofi333/inventory-system-frontend">own repository</a>.</li>
+<li>They open the InSystem app. The browser downloads the React app from the <b>frontend host</b>, which only serves static files.</li>
 <li>From then on the app talks only to the <b>API server</b>: it sends JSON over HTTPS, with the JWT from login in the {c("Authorization")} header.</li>
 <li>On the server, <b>Caddy</b> handles HTTPS and passes the request to <b>nginx</b>, nginx hands it to <b>PHP-FPM</b>, where the Slim app runs, and the Slim app reads and writes <b>MariaDB</b>.</li>
-<li>When needed, the API sends emails through an <b>SMTP server</b> (activation, password reset, new tasks) and stores pictures and QR codes in <b>Firebase Storage</b>.</li>
+<li>When needed, the API sends emails through an <b>SMTP server</b> and stores pictures and QR codes in <b>Firebase Storage</b>.</li>
 </ol>
 <p>Admins work in the <a href="dashboard.html">admin panel</a>. It isn't a separate app: nginx serves it from {c("public/")} on the API server, next to Swagger UI. Once a day, <b>cron</b> on the server calls {c("POST /api/tasks/reminders")}, and the API emails reminders about tasks that are due.</p>
 {h2("parts", "What each part does")}
@@ -466,13 +529,6 @@ page("architecture.html", f'''
 <tr><td>Firebase Storage</td><td>Keeps uploaded pictures and QR codes ({c("BUCKET_URL")})</td></tr>
 </tbody></table></div>
 <p>How to set up the server is described in <a href="deploy-docker.html">With Docker on a VPS</a>.</p>
-{h2("where-data-lives", "Where data lives")}
-<ul>
-<li><b>Records</b> (companies, rooms, items, teams, tasks, scans) are in MariaDB, so the {c("mariadb-data")} volume is the one thing to back up.</li>
-<li><b>Files</b> (item pictures, QR codes, profile pictures) are in Firebase Storage. The API writes them to {c("public/tmp/")} only on the way there.</li>
-<li><b>Login</b> state isn't stored on the server at all. The JWT carries it and the browser keeps it.</li>
-<li><b>Settings and keys</b> come from {c(".env")} and {c("firebase.json")} next to the code.</li>
-</ul>
 {h2("on-your-computer", "On your computer")}
 {DEV_DIAGRAM}
 <p>For development everything runs on one machine, with the same containers. The differences:</p>
@@ -482,6 +538,61 @@ page("architecture.html", f'''
 <li>MariaDB is published on port 3306 (or {c("DB_HOST_PORT")}) so you can connect with a database client.</li>
 </ul>
 {note(f"The local stack also starts phpMyAdmin on <a href='http://localhost:8080'>localhost:8080</a>, for looking at the database while you work. It's a tool, not part of the system, so the diagrams leave it out.", "tip")}
+''', wide=True)
+
+page("architecture-virtualmin.html", f'''
+<p>Not every server runs Docker. Many hosting companies and schools give you a plain Linux server with <a href="https://www.virtualmin.com/">Virtualmin</a>, a web control panel built on top of Webmin. Apache, PHP and MariaDB are then installed directly on the operating system (on <i>bare metal</i>, people say, even when the server is a VPS), and you manage them from your browser instead of the command line.</p>
+<p>The outside of the system stays the same as on the <a href="architecture-docker.html">Docker page</a>. Only the inside of the API server changes.</p>
+{h2("the-system", "The system")}
+{VIRTUALMIN_DIAGRAM}
+<p>Follow the same worker who scans an item:</p>
+<ol class="steps">
+<li>They open the InSystem app. The browser downloads the React app from <b>Vercel</b>, which hosts the built frontend.</li>
+<li>The app sends its requests over HTTPS to the <b>server</b>, with the JWT in the {c("Authorization")} header.</li>
+<li><b>Apache</b> receives them. It handles HTTPS itself, with a certificate Virtualmin got from Let's Encrypt, and finds the site by its domain name. The {c(".htaccess")} files send the request to {c("public/index.php")}.</li>
+<li>Apache hands the request to <b>PHP-FPM</b>, where the Slim app runs. The app reads and writes <b>MariaDB</b>, which runs on the same machine and can't be reached from outside.</li>
+<li>As before, emails go out through an <b>SMTP server</b> and files go to <b>Firebase Storage</b>.</li>
+</ol>
+<p>Admins open the admin panel from {c("public/")}, served by Apache this time. <b>cron</b> calls {c("POST /api/tasks/reminders")} once a day. The code gets onto the server when you upload it from <b>your computer</b> with FileZilla over SFTP.</p>
+{h2("parts", "What each part does")}
+<div class="tbl"><table>
+<thead><tr><th>Part</th><th>Job</th></tr></thead>
+<tbody>
+<tr><td>Vercel</td><td>Hosts the built React app, the InSystem frontend</td></tr>
+<tr><td>Virtualmin</td><td>The control panel, at {c("https://your-server:10000")}. It creates <i>virtual servers</i> (one per domain, each with its own Linux user, home folder, website and database) and sets up Apache, PHP, MariaDB and certificates for them</td></tr>
+<tr><td>Apache</td><td>The web server facing the internet on port 443. It serves the files in {c("public/")} (admin panel, Swagger UI) and passes every other request to PHP</td></tr>
+<tr><td>PHP-FPM</td><td>Runs {c("public/index.php")}, the Slim app. Virtualmin gives every virtual server its own PHP-FPM pool, so one site can't read another's files</td></tr>
+<tr><td>MariaDB</td><td>The database, installed as a system service. Virtualmin creates the database and its user. No port is open to the internet</td></tr>
+<tr><td>Code in public_html</td><td>The project files, uploaded into the virtual server's {c("public_html")} folder</td></tr>
+<tr><td>cron</td><td>Starts the daily task reminders</td></tr>
+<tr><td>SMTP server</td><td>An outside mail service that delivers the emails the API sends ({c("EMAIL_*")} settings). Virtualmin can run its own mail server too, but the API doesn't use it</td></tr>
+<tr><td>Firebase Storage</td><td>Keeps uploaded pictures and QR codes ({c("BUCKET_URL")})</td></tr>
+<tr><td>Your computer</td><td>Where you build the project and upload it with FileZilla</td></tr>
+</tbody></table></div>
+{h2("setting-it-up", "Setting it up")}
+<p>Virtualmin supports, among others, Ubuntu 24.04 LTS, Debian 12 and Rocky Linux or AlmaLinux 8 to 10 (see its <a href="https://www.virtualmin.com/docs/os-support/">OS support</a> page). Once it is installed, the steps are:</p>
+<ol class="steps">
+<li><b>Create a virtual server</b> for the API's domain, for example {c("api.example.com")}. Virtualmin makes a Linux user, a home folder such as {c("/home/example")} with a {c("public_html")} folder inside, an Apache site and, if you tick it, a database.</li>
+<li><b>Choose PHP 8.2</b> for the site under <i>Web Configuration › PHP Options</i>. PHP-FPM is Virtualmin's default way of running PHP. The app needs the {c("gd")} and {c("pdo_mysql")} extensions.</li>
+<li><b>Get a certificate</b>: <i>Manage Virtual Server › Setup SSL Certificate › SSL Providers</i>, pick Let's Encrypt, click <i>Request Certificate</i> and turn on automatic renewal. Certificates are valid for 90 days, so renewal matters.</li>
+<li><b>Build and upload the code.</b> Run {c("bin/build.sh")} as described in <a href="deploy-build-script.html">With the build script</a>, then connect with FileZilla over SFTP (port 22, the virtual server's user and password) and upload the contents of {c("build/")} into {c("public_html")}.</li>
+<li><b>Import the database</b>: upload your SQL dump and import it into the database Virtualmin created.</li>
+<li><b>Add the reminder job</b> in <i>Webmin › System › Scheduled Cron Jobs</i>: once a day, as the virtual server's user, a command such as {c("curl -s -X POST https://api.example.com/api/tasks/reminders")}.</li>
+</ol>
+<p>The uploaded {c(".env")} needs the production values: the database name, user and password from Virtualmin, {c("MAIN_URL_BE")} and {c("MAIN_URL_FE")} (the Vercel address, used for CORS), {c("IS_DEV=false")}, and {c("LOCAL_STORAGE_URL")} pointing at the real {c("public/")} folder, for example {c("/home/example/public_html/public/")}. {c("firebase.json")} goes next to it.</p>
+{note(f"The site works only if Apache reads the two {c('.htaccess')} files (<a href='local-setup.html#apache'>shown here</a>): the root one forwards everything into {c('public/')}, so the rest of the code stays out of reach, and both pass the {c('Authorization')} header on to PHP. If every route returns 404, or every protected route returns 401, check that first.", "warn")}
+{h2("compared-with-docker", "Compared with Docker")}
+<div class="tbl"><table>
+<thead><tr><th></th><th>With Docker</th><th>With Virtualmin</th></tr></thead>
+<tbody>
+<tr><td>Web server and HTTPS</td><td>Caddy in front, nginx inside the stack</td><td>Apache does both</td></tr>
+<tr><td>How PHP, MariaDB and the web server get there</td><td>Containers, described in {c("compose.yaml")}</td><td>Installed on the system, set up through Virtualmin</td></tr>
+<tr><td>How code gets there</td><td>The server pulls it with Git</td><td>You build it and upload it with FileZilla</td></tr>
+<tr><td>Same as on your computer?</td><td>Yes, the same containers</td><td>Close, but the versions are whatever the server has installed</td></tr>
+<tr><td>Managing it</td><td>The command line over SSH</td><td>Mostly clicks in a web panel</td></tr>
+<tr><td>Several sites on one server</td><td>Possible, but you wire it up yourself</td><td>What it's made for: one virtual server per domain</td></tr>
+</tbody></table></div>
+<p>Neither is better in general. Docker gives you exactly what you tested at home, while Virtualmin is friendlier if you don't want to learn Docker, or if the server already hosts other sites.</p>
 ''', wide=True)
 
 page("basic-slim-setup.html", f'''

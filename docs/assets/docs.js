@@ -117,6 +117,71 @@
   });
   if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelectorAll('.search-btn kbd').forEach(k => { k.textContent = '⌘ K'; });
 
+  // diagrams: the round button opens a full-screen copy in a <dialog>, growing out of the figure
+  const COLLAPSE = '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let zoomed = 0;
+  const openDiagram = (fig, btn) => {
+    const src = fig.querySelector('svg');
+    const copy = src.cloneNode(true);
+    // ids must stay unique: give the copy's arrow markers their own
+    const sfx = '-z' + (++zoomed);
+    for (const el of copy.querySelectorAll('[id]')) {
+      const old = el.id;
+      el.id = old + sfx;
+      for (const ln of copy.querySelectorAll('[marker-end="url(#' + old + ')"]')) ln.setAttribute('marker-end', 'url(#' + el.id + ')');
+    }
+    const vb = src.viewBox.baseVal;
+    const dlg = document.createElement('dialog');
+    dlg.className = 'uml-dlg';
+    dlg.setAttribute('aria-label', src.getAttribute('aria-label') || 'Diagram');
+    dlg.style.setProperty('--ar', vb.width / vb.height);
+    dlg.innerHTML = '<div class="uml-zpanel"><div class="uml-zscroll"></div>' +
+      '<button class="uml-zoom" type="button" aria-label="Close enlarged diagram">' + COLLAPSE + '</button></div>';
+    const panel = dlg.querySelector('.uml-zpanel');
+    dlg.querySelector('.uml-zscroll').appendChild(copy);
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    document.body.style.overflow = 'hidden';
+
+    // FLIP: start with the copy lying exactly over the original, then let it grow into place
+    const flip = () => {
+      const from = src.getBoundingClientRect(), to = copy.getBoundingClientRect(), p = panel.getBoundingClientRect();
+      const s = from.width / to.width;
+      const x = from.left - p.left - (to.left - p.left) * s, y = from.top - p.top - (to.top - p.top) * s;
+      return `translate(${x}px, ${y}px) scale(${s})`;
+    };
+    const timing = { duration: 340, easing: 'cubic-bezier(.2,.7,.3,1)' };
+    if (!still()) {
+      panel.animate([{ transform: flip(), opacity: .4 }, { transform: 'none', opacity: 1 }], timing);
+      try { dlg.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, pseudoElement: '::backdrop' }); } catch (e) {}
+    }
+    dlg.querySelector('.uml-zoom').focus();
+
+    let closing = false;
+    const close = async () => {
+      if (closing) return;
+      closing = true;
+      if (!still()) {
+        const t = { ...timing, duration: 260, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' };
+        const a = panel.animate([{ transform: 'none', opacity: 1 }, { transform: flip(), opacity: .4 }], t);
+        try { dlg.animate([{ opacity: 1 }, { opacity: 0 }], { ...t, pseudoElement: '::backdrop' }); } catch (e) {}
+        await a.finished.catch(() => {});
+      }
+      dlg.close();
+      dlg.remove();
+      document.body.style.overflow = '';
+      btn.focus();
+    };
+    dlg.querySelector('.uml-zoom').addEventListener('click', close);
+    dlg.addEventListener('cancel', ev => { ev.preventDefault(); close(); });   // Esc
+    dlg.addEventListener('click', ev => { if (ev.target === dlg) close(); });  // the backdrop
+  };
+  for (const fig of document.querySelectorAll('figure.uml')) {
+    const btn = fig.querySelector('.uml-zoom');
+    btn?.addEventListener('click', () => openDiagram(fig, btn));
+  }
+
   // highlight the current section in "On this page"
   const links = [...document.querySelectorAll('.toc a')];
   if (links.length) {
