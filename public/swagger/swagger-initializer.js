@@ -30,25 +30,42 @@ const EndpointSearchPlugin = () => ({
   },
 });
 
-// Swagger UI's displayRequestDuration only measures successful (2xx) responses; for 4xx/5xx
-// it drops the timing. This times every executed request and fills in the missing duration.
+// Fixes Swagger UI's "Request duration":
+// - upstream times with Date.now() from the click until it has processed the response, so its own
+//   work (and a hidden or busy tab, where the browser slows timers) is counted: 12 ms requests showed
+//   100+ ms. Here the duration is the browser's network timing of that request (Resource Timing:
+//   request start to last byte), the same figure the Network tab shows.
+// - upstream drops the duration for 4xx/5xx responses; this sets it for every response.
+// Falls back to the clock when no timing entry is found.
 const RequestDurationPlugin = () => {
   const startedAt = new Map();
   const key = (path, method) => `${String(method).toLowerCase()} ${path}`;
+  // the browser keeps 250 entries by default; drop old ones instead of losing new ones
+  performance.addEventListener("resourcetimingbufferfull", () => performance.clearResourceTimings());
+
+  const networkDuration = (url, started) => {
+    if (!url) return null;
+    const href = new URL(url, window.location.href).href;
+    const entry = performance.getEntriesByType("resource")
+      .filter((e) => e.name === href && e.startTime >= started - 1 && e.responseEnd > 0)
+      .pop();
+    return entry ? Math.round(entry.responseEnd - entry.startTime) : null;
+  };
 
   return {
     statePlugins: {
       spec: {
         wrapActions: {
           executeRequest: (original) => (request) => {
-            startedAt.set(key(request.pathName, request.method), Date.now());
+            startedAt.set(key(request.pathName, request.method), performance.now());
             return original(request);
           },
           setResponse: (original) => (path, method, res) => {
             const started = startedAt.get(key(path, method));
-            const errorResponse = res && res.error && res.err && res.err.response;
-            if (started !== undefined && errorResponse && errorResponse.duration == null) {
-              errorResponse.duration = Date.now() - started;
+            const response = res && res.error ? res.err && res.err.response : res;
+            if (started !== undefined && response) {
+              response.duration = networkDuration(response.url, started)
+                ?? Math.round(performance.now() - started);
             }
             return original(path, method, res);
           },
