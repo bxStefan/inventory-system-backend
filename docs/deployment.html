@@ -45,7 +45,7 @@
 <tr><td>Server</td><td>Shared hosting with PHP 8.2, Apache and MySQL</td><td>Any Linux server you can SSH into</td></tr>
 <tr><td>How code gets there</td><td>You build <code>build/</code> and upload it by FTP or SFTP</td><td>The server pulls it with Git</td></tr>
 <tr><td>Database</td><td>The host's MySQL or MariaDB</td><td>The MariaDB container</td></tr>
-<tr><td>Updating</td><td>Build and upload again</td><td><code>git pull</code> and restart the containers</td></tr>
+<tr><td>Updating</td><td>Build and upload again</td><td><code>git pull</code> and rebuild the containers</td></tr>
 </tbody></table></div>
 <p>If your school or host gives you a hosting account with a control panel, use the build script. If you rent a small VPS, Docker is simpler in the long run, because the server runs exactly what you tested locally.</p>
 

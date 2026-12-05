@@ -59,7 +59,7 @@ sudo usermod <span class="t-ann">-aG</span> docker <span class="t-var">$USER</sp
 <span class="t-var">DB_USER</span>=<span class="t-str">inventory</span>
 <span class="t-var">DB_PASSWORD</span>=<span class="t-str">a-long-random-password</span>
 <span class="t-var">COMPOSER_NO_DEV</span>=<span class="t-str">1</span></code></pre></div>
-<p><code>COMPOSER_NO_DEV=1</code> leaves development packages such as PHPUnit out of the server's install. <code>firebase.json</code> and the database dump are not in Git, so copy them from your computer:</p>
+<p><code>COMPOSER_NO_DEV=1</code> leaves development packages such as PHPUnit out of the server's image. <code>firebase.json</code> and the database dump are not in Git, so copy them from your computer:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code>scp firebase.json your-user@api.example.com:inventory-system-backend/
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/</code></pre></div>
 <div class="callout warn"><b>Warning</b><div>Set <code>IS_DEV=false</code>. Otherwise error responses show file paths and code details to anyone.</div></div>

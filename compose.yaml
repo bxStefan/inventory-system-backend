@@ -12,18 +12,19 @@ services:
       - php
 
   php:
-    build: .
+    # The app runs from the copy built into the image, not from the project folder: on Docker
+    # Desktop for Windows/macOS every file access through a folder mount crosses into the VM
+    # (~2 ms per file), which made requests take 90-350 ms after a few seconds idle instead of ~12 ms.
+    # So code changes need a rebuild: docker compose up -d --build
+    build:
+      context: .
+      args:
+        # 1 leaves dev packages (PHPUnit) out, for servers; set it in .env
+        COMPOSER_NO_DEV: ${COMPOSER_NO_DEV:-0}
     volumes:
-      - .:/var/www/html
-      # vendor/ lives in a Docker volume, not in the bind-mounted project folder: on Docker Desktop
-      # for Windows/macOS every file access through the bind mount is slow, and a request loads
-      # ~200 files from vendor/ (about 0.8 s per request when it was bind-mounted). The container
-      # runs composer install on start whenever composer.lock changed (docker/php/entrypoint.sh, copied into the image);
-      # the host's vendor/ is not used.
-      - vendor:/var/www/html/vendor
-    environment:
-      # 1 leaves dev packages (PHPUnit) out, for servers; set it in .env
-      COMPOSER_NO_DEV: ${COMPOSER_NO_DEV:-0}
+      # the secrets stay out of the image (.dockerignore) and are mounted read-only
+      - ./.env:/var/www/html/.env:ro
+      - ./firebase.json:/var/www/html/firebase.json:ro
     depends_on:
       mariadb:
         condition: service_healthy
@@ -62,4 +63,3 @@ services:
 
 volumes:
   mariadb-data:
-  vendor:

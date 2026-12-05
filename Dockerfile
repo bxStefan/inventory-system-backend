@@ -12,17 +12,16 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-autoloader --prefer-dist --no-interaction --no-progress
+# 1 leaves dev packages (PHPUnit) out, for servers; compose.yaml passes it from .env.
+# Composer reads it from the environment
+ARG COMPOSER_NO_DEV=0
 
+# packages first, so a code change doesn't reinstall them (this layer stays cached until the lock changes)
+COPY composer.json composer.lock ./
+RUN composer install --no-autoloader --prefer-dist --no-interaction --no-progress
+
+# the app runs from this copy: the project folder is not mounted (see compose.yaml)
 COPY . .
 RUN composer dump-autoload --optimize \
     && mkdir -p public/tmp \
-    && chown -R www-data:www-data public/tmp
-
-# keeps the vendor volume in step with composer.lock on every start (see the script); copied out of
-# /var/www/html so the bind mount in compose.yaml can't hide it or drop its executable bit
-COPY docker/php/entrypoint.sh /usr/local/bin/insys-entrypoint
-RUN chmod +x /usr/local/bin/insys-entrypoint
-ENTRYPOINT ["insys-entrypoint"]
-CMD ["php-fpm"]
+    && chown -R www-data:www-data public/tmp public/swagger

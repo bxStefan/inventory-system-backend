@@ -139,7 +139,7 @@ Start the server
 
 ## Run with Docker
 
-The `compose.yaml` stack runs nginx → PHP 8.2-FPM → MariaDB 11.4, with the repo bind-mounted into the PHP container for live editing. `vendor/` is the exception: it lives in a Docker volume, because reading the ~200 package files a request needs through a Docker Desktop bind mount made every request take most of a second.
+The `compose.yaml` stack runs nginx → PHP 8.2-FPM → MariaDB 11.4, The PHP container runs the copy of the project built into its image, not the project folder: on Docker Desktop (Windows/macOS) reading code through a mounted folder made requests take up to 350 ms instead of ~15 ms. So **after changing PHP code, run `docker compose up -d --build` again**. Only `.env` and `firebase.json` are mounted (read-only), and nginx serves `public/` straight from the folder, so dashboard and Swagger UI changes only need a browser refresh.
 
 Copy `.env.example` to `.env` (and add `firebase.json`), then set the DB values for the compose network:
 
@@ -151,7 +151,7 @@ DB_USER=inventory        # any user except root — MariaDB creates it on first 
 LOCAL_STORAGE_URL=/var/www/html/public/
 ```
 
-Start the stack. Packages are installed inside the container, against PHP 8.2, into the `vendor` volume: on every start the PHP container checks whether `composer.lock` changed since the last install and runs `composer install` if it did, so after pulling new packages a rebuild (or just a restart) is enough
+Start the stack. The build installs the packages inside the image, against PHP 8.2; that layer is cached until `composer.lock` changes, so later rebuilds take seconds. `COMPOSER_NO_DEV=1` in `.env` leaves dev packages (PHPUnit) out, for servers
 
 ```bash
   docker compose up -d --build

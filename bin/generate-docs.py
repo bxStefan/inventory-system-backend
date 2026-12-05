@@ -301,7 +301,7 @@ page("getting-started.html", f'''
 ''')
 
 page("docker.html", f'''
-<p>Docker runs everything the API needs in three containers, so you don't have to install PHP, a web server or a database on your machine. Your project folder is shared with the PHP container, which means every change you save is live right away.</p>
+<p>Docker runs everything the API needs in three containers, so you don't have to install PHP, a web server or a database on your machine. The PHP container runs a copy of the project that is built into its image, so after you change PHP code you rebuild it with one command.</p>
 {pipe([("browser","Browser","localhost:8000"),("nginx","nginx","serves public/"),("php","PHP-FPM 8.2","runs index.php"),("mariadb","MariaDB 11.4","the database")])}
 {h2("1-install-docker", "1. Install Docker")}
 <p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running. Everything below is described in {c("compose.yaml")} in the project root.</p>
@@ -314,7 +314,8 @@ page("docker.html", f'''
 {note(f"The dump is imported only into an empty database volume. To import it again, remove the volume with {c('docker compose down -v')}.")}
 {h2("4-start", "4. Install dependencies and start")}
 {code("bash", "docker compose up -d --build")}
-<p>The PHP container installs the packages itself, for the same PHP version the app uses, into a Docker volume instead of your project folder. Each time it starts it checks whether {c("composer.lock")} changed since the last install and runs {c("composer install")} only then, so after new packages arrive a rebuild or a restart is all it takes. The first start takes a minute while Composer downloads everything. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
+<p>The build copies the project into the PHP image and installs the packages there, for the same PHP version the app uses. Only {c(".env")} and {c("firebase.json")} are not copied: the container reads them from your project folder. The first build takes a minute while Composer downloads everything. Later builds reuse the installed packages until {c("composer.lock")} changes, so they take a few seconds. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
+{note(f"Changed PHP code? Run {c('docker compose up -d --build')} again: the API keeps running the old copy until then. Files in {c('public/')} (the dashboard, Swagger UI) are served by nginx straight from your folder and only need a browser refresh. The project is copied instead of shared because Docker Desktop on Windows and macOS reads shared folders slowly: with the folder shared, a request took up to 350 ms instead of about 15 ms.", "tip")}
 <p>phpMyAdmin starts with the stack at <a href="http://localhost:8080">localhost:8080</a>. Sign in with your {c("DB_USER")} and {c("DB_PASSWORD")}.</p>
 {h2("possible-problems", "Possible problems")}
 <p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set {c("DB_HOST_PORT=3307")} in {c(".env")} and start again.</p>
@@ -424,7 +425,7 @@ DEV_DIAGRAM = uml(M, "0 0 1200 420", "UML deployment diagram of the system on a 
     u_env(778, 150, 124, 64, "MariaDB", None, "localhost:3306", "u-cont"),
     u_line([(512, 182), (558, 182)], M, "FastCGI", (535, 174)),
     u_line([(730, 182), (776, 182)], M, "PDO", (753, 174)),
-    u_art(332, 300, 570, 52, "Project folder, mounted into nginx and PHP", "folder"),
+    u_art(332, 300, 570, 52, "Project folder: public/ served by nginx, the rest built into PHP", "folder"),
     u_line([(422, 214), (422, 298)], M, dashed=True),
     u_line([(645, 214), (645, 298)], M, dashed=True),
     u_node(1000, 204, 186, 64, "external", "SMTP server", "mail"),
@@ -534,7 +535,7 @@ page("architecture-docker.html", f'''
 <p>For development everything runs on one machine, with the same containers. The differences:</p>
 <ul>
 <li>There is no Caddy and no HTTPS: the API answers on <a href="http://localhost:8000">localhost:8000</a>, and the React app runs from its own dev server.</li>
-<li>The project folder is mounted into the containers instead of copied, so a saved file is live at once. Only {c("vendor/")} is kept in a Docker volume: reading package files through the mount is slow on Windows and macOS.</li>
+<li>nginx serves {c("public/")} straight from the project folder. PHP runs the copy built into its image, so a PHP change needs {c("docker compose up -d --build")}; reading code through a shared folder is slow on Windows and macOS.</li>
 <li>MariaDB is published on port 3306 (or {c("DB_HOST_PORT")}) so you can connect with a database client. Like phpMyAdmin, it listens on {c("127.0.0.1")} only, so other computers on the network can't reach it.</li>
 </ul>
 {note(f"The local stack also starts phpMyAdmin on <a href='http://localhost:8080'>localhost:8080</a>, for looking at the database while you work. It's a tool, not part of the system, so the diagrams leave it out.", "tip")}
@@ -899,7 +900,7 @@ page("dashboard.html", f'''
 <p>The three cards underneath are shortcuts to the API reference, these docs and the InSystem app.</p>
 {h2("api-reference", "API reference")}
 {shot("dashboard-api-reference.webp", "The API reference page: Swagger UI inside the control panel, with the endpoint search box and the FirebaseStorage endpoints", "Swagger UI inside the panel.")}
-<p>This is the same Swagger UI as at {c("/swagger/")} (see <a href="swagger-ui.html">Using Swagger UI</a>), shown inside the panel. It loads the live spec from {c("/openapi.json")}, so it always matches the code, and that route also keeps {c("public/swagger/openapi.json")} in the repository up to date.</p>
+<p>This is the same Swagger UI as at {c("/swagger/")} (see <a href="swagger-ui.html">Using Swagger UI</a>), shown inside the panel. It loads the live spec from {c("/openapi.json")}, so it always matches the code. That route keeps {c("public/swagger/openapi.json")} up to date as its cache: in the repository when the API runs from your folder, inside the container when it runs in Docker.</p>
 <p>To call protected endpoints, copy your token on the Overview, click <b>Authorize</b> in Swagger UI and paste it.</p>
 {h2("signing-out", "Signing out")}
 {shot("dashboard-sign-out.webp", "The sign-out dialog with Cancel and Sign out buttons", "Signing out asks first.", 400)}
@@ -948,7 +949,7 @@ page("deployment.html", f'''
 <tr><td>Server</td><td>Shared hosting with PHP 8.2, Apache and MySQL</td><td>Any Linux server you can SSH into</td></tr>
 <tr><td>How code gets there</td><td>You build {c("build/")} and upload it by FTP or SFTP</td><td>The server pulls it with Git</td></tr>
 <tr><td>Database</td><td>The host's MySQL or MariaDB</td><td>The MariaDB container</td></tr>
-<tr><td>Updating</td><td>Build and upload again</td><td>{c("git pull")} and restart the containers</td></tr>
+<tr><td>Updating</td><td>Build and upload again</td><td>{c("git pull")} and rebuild the containers</td></tr>
 </tbody></table></div>
 <p>If your school or host gives you a hosting account with a control panel, use the build script. If you rent a small VPS, Docker is simpler in the long run, because the server runs exactly what you tested locally.</p>
 ''')
@@ -1009,7 +1010,7 @@ DB_HOST=mariadb
 DB_USER=inventory
 DB_PASSWORD=a-long-random-password
 COMPOSER_NO_DEV=1""")}
-<p>{c("COMPOSER_NO_DEV=1")} leaves development packages such as PHPUnit out of the server's install. {c("firebase.json")} and the database dump are not in Git, so copy them from your computer:</p>
+<p>{c("COMPOSER_NO_DEV=1")} leaves development packages such as PHPUnit out of the server's image. {c("firebase.json")} and the database dump are not in Git, so copy them from your computer:</p>
 {code("bash", """scp firebase.json your-user@api.example.com:inventory-system-backend/
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/""")}
 {note(f"Set {c('IS_DEV=false')}. Otherwise error responses show file paths and code details to anyone.", "warn")}
