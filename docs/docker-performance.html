@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Docker was slow | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Search the docs (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Topics">
+<div class="nav"><a href="index.html">Introduction</a>
+<details open><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="docker-performance.html" class="on">Why Docker was slow</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="architecture.html">Architecture</a></summary><div class="sub"><a href="architecture-docker.html">With Docker</a><a href="architecture-virtualmin.html">Bare metal with Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
+<details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
+<a href="dashboard.html">Admin dashboard</a>
+<a href="security.html">Security</a>
+<details><summary><a href="deployment.html">Deployment</a></summary><div class="sub"><a href="deploy-build-script.html">With the build script</a><a href="build-script.html">Build script step by step</a><a href="deploy-docker.html">With Docker on a VPS</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Read more</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="getting-started.html">Getting started</a> / <span>Why Docker was slow</span></nav>
+<h1>Why Docker was slow</h1>
+<p class="mod">Last modified: 6 December 2026</p>
+
+
+<p>When we first moved the project into Docker, it worked, but it felt sluggish: every click in Swagger UI took a noticeable moment. This page follows how we found the cause, step by step. The same trap catches many PHP projects on Windows and macOS, so it is worth knowing.</p>
+<h2 id="the-symptom">The symptom</h2>
+<p>On Docker Desktop for Windows, with the project folder shared into the containers:</p>
+<div class="tbl"><table>
+<thead><tr><th>Request</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td><code>GET /</code>: only a redirect, almost no work</td><td>about 850 ms</td></tr>
+<tr><td><code>GET /openapi.json</code>: scans the code</td><td>about 1.7 s, and 2.5 s to rebuild the spec</td></tr>
+</tbody></table></div>
+<p>A redirect should take a few milliseconds. When an empty request is slow, the time isn't going into your code, it is going into something around it.</p>
+<h2 id="bind-mounts">Clue 1: every file read crosses a border</h2>
+<p>Docker containers need Linux. On Windows and macOS, Docker Desktop runs them inside a small Linux virtual machine. When a container reads a file from your project folder (a <i>bind mount</i>), the read has to travel out of the VM to Windows and back:</p>
+<ol class="pipe"><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="img/logos.svg#php"/></svg></span><b>PHP in the container</b><small>needs a file</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01"/></svg></span><b>Linux VM</b><small>asks the host</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg></span><b>Windows</b><small>reads your disk</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01"/></svg></span><b>Linux VM</b><small>passes it back</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="img/logos.svg#php"/></svg></span><b>PHP</b><small>continues</small></li></ol>
+<p>Each trip is short, about 2 ms just to check whether a file exists and when it changed, and more to read it. One trip doesn't matter. But PHP loads a lot of files for every request: Slim, PHP-DI, the JWT library and the rest of <code>vendor/</code> come to roughly 200 files. 200 files times a few milliseconds is most of a second.</p>
+<div class="callout tip"><b>Tip</b><div>On Linux there is no virtual machine in between, so a bind mount is as fast as a normal folder. That's why this problem never shows up on a Linux server.</div></div>
+<h2 id="vendor">First fix: keep vendor/ inside Docker</h2>
+<p><code>vendor/</code> never changes while you work, so we moved it into a Docker <i>volume</i>, storage that lives inside the VM. Requests dropped to about 65 ms and a full spec rebuild to 0.6 s. Much better, but still slow for a request that does nothing.</p>
+<h2 id="opcache">Clue 2: OPcache keeps checking</h2>
+<p>PHP doesn't read the source code on every request. <b>OPcache</b> keeps the compiled code in memory, so a warm request costs almost nothing. But by default, OPcache checks every couple of seconds whether a file changed on disk (<code>opcache.revalidate_freq=2</code>), so that your edits show up. PHP's <i>realpath cache</i>, which remembers where files are, also expires after a while.</p>
+<p>That explained a strange pattern: two quick requests in a row were fast, but the first request after a few seconds of idling took 90 to 350 ms. The caches had expired, and PHP checked every file again, once more through the slow shared folder.</p>
+<h2 id="the-fix">The fix: build the code into the image</h2>
+<p>The solution was to stop sharing the code with the PHP container at all. The <code>Dockerfile</code> copies the project into the image, and the container runs that copy:</p>
+<div class="code"><div class="code-bar"><span>Dockerfile (shortened)</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-com"># packages first: this step is reused until composer.lock changes</span>
+COPY composer.json composer.lock ./
+RUN composer install <span class="t-ann">--no-autoloader</span> <span class="t-ann">--prefer-dist</span> <span class="t-ann">--no-interaction</span> <span class="t-ann">--no-progress</span>
+
+<span class="t-com"># then the app itself</span>
+COPY . .
+RUN composer dump-autoload <span class="t-ann">--optimize</span></code></pre></div>
+<p>The files now live inside the VM, so reading them is fast. And because they can't change while the container runs, OPcache doesn't need to check them at all. <code>docker/php/app.ini</code> tells it so:</p>
+<div class="code"><div class="code-bar"><span>docker/php/app.ini</span><button class="copy" type="button">Copy</button></div><pre><code>; The code is built into the image and never changes while the container runs, so OPcache never
+; needs to look at the files again. A new image (docker compose up -d --build) starts with an empty cache
+opcache.validate_timestamps =<span class="t-str"> 0</span></code></pre></div>
+<p>Requests now take about 12 to 20 ms, idle or not.</p>
+<h2 id="the-price">The price</h2>
+<p>Nothing is free. Because the container runs a copy, a PHP change shows up only after you rebuild:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
+<p>Thanks to the layer order in the <code>Dockerfile</code>, a rebuild without new packages takes a few seconds. Files in <code>public/</code> are still shared in the development stack, because nginx only sends them to the browser and doesn't load hundreds of them per request.</p>
+<h2 id="measure">Measuring it yourself</h2>
+<p>Always measure before you fix. <code>curl</code> can print how long a request took:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code>curl <span class="t-ann">-o</span> /dev/null <span class="t-ann">-s</span> <span class="t-ann">-w</span> <span class="t-str">&quot;%{time_total}s\n&quot;</span> http://127.0.0.1:8000/</code></pre></div>
+<p>Run it a few times, then wait ten seconds and run it again: an idle penalty like ours shows up right away. In the browser, the Network tab of the developer tools shows the same figure for each request.</p>
+<div class="callout warn"><b>Warning</b><div>On Windows, test with <code>127.0.0.1</code> rather than <code>localhost</code>. Windows tries the IPv6 address <code>::1</code> first and waits about 200 ms before falling back, and the production stack listens on IPv4 only. That wait has nothing to do with your API, but it looks exactly like a slow API.</div></div>
+<h2 id="lessons">What to take away</h2>
+<ul>
+<li>When even an empty request is slow, look around your code, not inside it.</li>
+<li>Many small costs multiplied by many files add up. Ask how often something happens, not only how long it takes once.</li>
+<li>Caches can hide a problem until they expire. Test both a warm request and one after a pause.</li>
+<li>Write down the numbers before and after a change. That's how you know a fix worked.</li>
+</ul>
+
+<nav class="pager"><a class="prev" href="docker.html"><small>Previous</small>Running with Docker</a><a class="next" href="local-setup.html"><small>Next</small>Running without Docker</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#the-symptom">The symptom</a><a href="#bind-mounts">Clue 1: every file read crosses a border</a><a href="#vendor">First fix: keep vendor/ inside Docker</a><a href="#opcache">Clue 2: OPcache keeps checking</a><a href="#the-fix">The fix: build the code into the image</a><a href="#the-price">The price</a><a href="#measure">Measuring it yourself</a><a href="#lessons">What to take away</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js"></script>
+</body>
+</html>

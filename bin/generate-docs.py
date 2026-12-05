@@ -20,7 +20,7 @@ def src(rel):
     """Read a project file to quote it in the docs."""
     return (ROOT / rel).read_text(encoding="utf-8")
 (OUT / "assets").mkdir(exist_ok=True)
-MODIFIED = "5 December 2026"  # "Last modified" on every page; update when the content changes
+MODIFIED = "6 December 2026"  # "Last modified" on every page; update when the content changes
 REPO = "https://github.com/bxStefan/inventory-system-backend"
 README_API = REPO + "/blob/insys-refresh/README.md#api-reference"
 
@@ -102,11 +102,12 @@ def pipe(steps):
 # ------------------------------------------------------------------ navigation
 NAV = [
     ("index.html", "Introduction", []),
-    ("getting-started.html", "Getting started", [("docker.html", "Running with Docker"), ("local-setup.html", "Running without Docker"), ("environment-variables.html", "Environment variables")]),
+    ("getting-started.html", "Getting started", [("docker.html", "Running with Docker"), ("docker-performance.html", "Why Docker was slow"), ("local-setup.html", "Running without Docker"), ("environment-variables.html", "Environment variables")]),
     ("architecture.html", "Architecture", [("architecture-docker.html", "With Docker"), ("architecture-virtualmin.html", "Bare metal with Virtualmin")]),
     ("basic-slim-setup.html", "Basic Slim setup", [("slimphp-installation.html", "SlimPHP installation and setup"), ("project-structure.html", "Project structure"), ("decoupling.html", "Decoupling"), ("layers.html", "Controllers, services and repositories")]),
     ("api-documentation.html", "API documentation", [("swagger-php.html", "SwaggerPHP step by step"), ("swagger-ui.html", "Using Swagger UI")]),
     ("dashboard.html", "Admin dashboard", []),
+    ("security.html", "Security", []),
     ("deployment.html", "Deployment", [("deploy-build-script.html", "With the build script"), ("build-script.html", "Build script step by step"), ("deploy-docker.html", "With Docker on a VPS")]),
     ("phpunit.html", "PHPUnit", []),
     ("read-more.html", "Read more", []),
@@ -284,7 +285,7 @@ page("index.html", f'''
 {h2("about", "About")}
 <p>Here you can find how the project is put together and how to run it yourself: starting the stack with Docker, configuring it, how a Slim app is structured and split into layers, documenting an API with swagger-php, writing unit tests and preparing a build for deployment.</p>
 <p>Every chapter explains the why as well as the how, so you can read it from the start or jump to the topic you need.</p>
-{chapter([("getting-started.html","docker","Run the project with Docker or on your own PHP install."),("architecture.html","layout","The machines the system runs on, with Docker or with Virtualmin, as UML diagrams."),("basic-slim-setup.html","slim","From a single index.php to a layered Slim app."),("api-documentation.html","swagger","Annotations, the live OpenAPI spec and Swagger UI."),("dashboard.html","lock","The control panel for admins: token, API reference, links."),("deployment.html","box","Put the API on a server, with the build script or with Docker."),("phpunit.html","phpunit","Write and run unit tests."),("read-more.html","book","Official docs of the tools we use.")])}
+{chapter([("getting-started.html","docker","Run the project with Docker or on your own PHP install."),("architecture.html","layout","The machines the system runs on, with Docker or with Virtualmin, as UML diagrams."),("basic-slim-setup.html","slim","From a single index.php to a layered Slim app."),("api-documentation.html","swagger","Annotations, the live OpenAPI spec and Swagger UI."),("dashboard.html","layout","The control panel for admins: token, API reference, links."),("security.html","shield","Who may call what, and how the API and the server keep everyone else out."),("deployment.html","box","Put the API on a server, with the build script or with Docker."),("phpunit.html","phpunit","Write and run unit tests."),("read-more.html","book","Official docs of the tools we use.")])}
 {h2("upgrading", "Upgrading")}
 <p>To try the project, install the exact versions from {c("composer.lock")} and follow <a href="getting-started.html">Getting started</a>.</p>
 {code("bash", "composer install")}
@@ -297,29 +298,120 @@ page("index.html", f'''
 page("getting-started.html", f'''
 <p>Set up a development environment and get the API running on your machine.</p>
 {h2("what-this-covers", "What this covers")}
-{chapter([("docker.html","docker","The recommended way: nginx, PHP and MariaDB in containers."),("local-setup.html","apache","Your own PHP install, the built-in server or Apache."),("environment-variables.html","php","Keeping settings and secrets in a .env file.")])}
+{chapter([("docker.html","docker","The recommended way: nginx, PHP and MariaDB in containers."),("docker-performance.html","clock","A detective story: why requests took 350 ms, and the fix."),("local-setup.html","apache","Your own PHP install, the built-in server or Apache."),("environment-variables.html","php","Keeping settings and secrets in a .env file.")])}
 ''')
 
 page("docker.html", f'''
-<p>Docker runs everything the API needs in three containers, so you don't have to install PHP, a web server or a database on your machine. The PHP container runs a copy of the project that is built into its image, so after you change PHP code you rebuild it with one command.</p>
+<p>Docker runs everything the API needs in containers, so you don't have to install PHP, a web server or a database on your machine. Everyone on the team gets the same versions, and the server runs the same setup as your laptop.</p>
 {pipe([("browser","Browser","localhost:8000"),("nginx","nginx","serves public/"),("php","PHP-FPM 8.2","runs index.php"),("mariadb","MariaDB 11.4","the database")])}
+{h2("two-stacks", "Two stacks: development and production")}
+<p>The project describes its containers in two Compose files. They start the same programs, but they are tuned for different jobs:</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>{c("compose.dev.yaml")}: your computer</th><th>{c("compose.yaml")}: a server</th></tr></thead>
+<tbody>
+<tr><td>Goal</td><td>Quick to change and easy to look inside</td><td>Safe to leave running on the internet</td></tr>
+<tr><td>{c("public/")} (dashboard, Swagger UI)</td><td>nginx reads it straight from your folder: edit, refresh, done</td><td>Copied into the nginx image when it is built</td></tr>
+<tr><td>PHP code</td><td colspan="2">Copied into the PHP image when it is built, in both stacks (<a href="docker-performance.html">why</a>)</td></tr>
+<tr><td>Database port</td><td>Open on {c("127.0.0.1:3306")}, for a database client</td><td>Not published at all</td></tr>
+<tr><td>phpMyAdmin</td><td>Starts with the stack, on {c("127.0.0.1:8080")}</td><td>Starts only when you ask for it</td></tr>
+<tr><td>Dev packages (PHPUnit)</td><td>Installed</td><td>Left out</td></tr>
+<tr><td>After a crash or reboot</td><td>Stays stopped until you start it</td><td>Starts again by itself</td></tr>
+</tbody></table></div>
+<p>This page uses the development stack. The production one is explained in <a href="deploy-docker.html">With Docker on a VPS</a>.</p>
 {h2("1-install-docker", "1. Install Docker")}
-<p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running. Everything below is described in {c("compose.dev.yaml")} in the project root, the development stack. {c("compose.yaml")} next to it is the production stack, see <a href="deploy-docker.html">With Docker on a VPS</a>.</p>
+<p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running (the whale icon in the taskbar stops moving when it is ready).</p>
 {h2("2-create-env", "2. Create the .env file")}
-<p>Copy {c(".env.example")} to {c(".env")} and fill it in (see <a href="environment-variables.html">Environment variables</a>). Keep the {c("COMPOSE_FILE")} line: it makes every {c("docker compose")} command use the development stack. For Docker, the database settings must point to the MariaDB container:</p>
+<p>Copy {c(".env.example")} to {c(".env")} and fill it in (see <a href="environment-variables.html">Environment variables</a>). For Docker, the database settings must point to the MariaDB container:</p>
 {code("ini", "COMPOSE_FILE=compose.dev.yaml\nDB_DRIVER=mysql\nDB_HOST=mariadb\nDB_CHARSET=utf8mb4\nDB_USER=inventory\nLOCAL_STORAGE_URL=/var/www/html/public/")}
-<p>Compose reads the same {c("DB_NAME")}, {c("DB_USER")} and {c("DB_PASSWORD")} values to create the database and its user, so you only set them once. Don't use {c("root")} as the user. Put the Firebase service account file {c("firebase.json")} next to {c(".env")}.</p>
+<p>Two lines deserve a word:</p>
+<ul>
+<li><b>{c("COMPOSE_FILE=compose.dev.yaml")}</b> tells Docker Compose which file to use. Without it, {c("docker compose")} looks for {c("compose.yaml")}, the production stack. With it, you can type the short commands on this page instead of adding {c("-f compose.dev.yaml")} every time. Compose reads this line from {c(".env")} by itself; PHP ignores it.</li>
+<li><b>{c("DB_HOST=mariadb")}</b>: inside Docker, containers find each other by their service name, so the PHP container reaches the database at the address {c("mariadb")}, not {c("localhost")}. To PHP, {c("localhost")} would mean its own container, where no database runs.</li>
+</ul>
+<p>Compose reads the same {c("DB_NAME")}, {c("DB_USER")} and {c("DB_PASSWORD")} values to create the database and its user, so you only set them once. Don't use {c("root")} as the user: the app should only have the rights it needs. Put the Firebase service account file {c("firebase.json")} next to {c(".env")}.</p>
 {h2("3-database", "3. Add the database")}
 <p>The repository doesn't contain a schema. Put a {c(".sql")} dump into {c("docker/mariadb/init/")} and MariaDB imports it the first time it starts.</p>
-{note(f"The dump is imported only into an empty database volume. To import it again, remove the volume with {c('docker compose down -v')}.")}
-{h2("4-start", "4. Install dependencies and start")}
+{note(f"The dump is imported only into an empty database volume. To import it again, remove the volume with {c('docker compose down -v')}. That deletes all data in the local database.")}
+{h2("4-start", "4. Build and start")}
 {code("bash", "docker compose up -d --build")}
-<p>The build copies the project into the PHP image and installs the packages there, for the same PHP version the app uses. Only {c(".env")} and {c("firebase.json")} are not copied: the container reads them from your project folder. The first build takes a minute while Composer downloads everything. Later builds reuse the installed packages until {c("composer.lock")} changes, so they take a few seconds. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
-{note(f"Changed PHP code? Run {c('docker compose up -d --build')} again: the API keeps running the old copy until then. Files in {c('public/')} (the dashboard, Swagger UI) are served by nginx straight from your folder and only need a browser refresh. The project is copied instead of shared because Docker Desktop on Windows and macOS reads shared folders slowly: with the folder shared, a request took up to 350 ms instead of about 15 ms.", "tip")}
-<p>phpMyAdmin starts with the stack at <a href="http://localhost:8080">localhost:8080</a>. Sign in with your {c("DB_USER")} and {c("DB_PASSWORD")}.</p>
+<p>{c("--build")} builds the PHP image first: Docker copies the project into it and Composer installs the packages there, for the same PHP version the app uses. {c("-d")} runs the containers in the background, so you get your terminal back.</p>
+<p>The first build takes a minute while Composer downloads everything. Later builds reuse the installed packages until {c("composer.lock")} changes, so they take a few seconds. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
+{h2("5-changing-code", "5. Changing code")}
+<p>This is the one thing that surprises people. The PHP container doesn't read your project folder. It runs the copy that was made when the image was built. So:</p>
+<div class="tbl"><table>
+<thead><tr><th>You changed</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>A PHP file in {c("src/")} or {c("app/")}, a template, {c("composer.json")}</td><td>{c("docker compose up -d --build")}, a few seconds</td></tr>
+<tr><td>A file in {c("public/")}: the admin dashboard, Swagger UI</td><td>Refresh the browser. nginx serves this folder straight from your disk</td></tr>
+<tr><td>{c(".env")} or {c("firebase.json")}</td><td>{c("docker compose up -d")}. These two files are shared with the container, never copied, so your secrets don't end up inside an image</td></tr>
+</tbody></table></div>
+{note(f"Why not just share the whole folder with the container, so every change shows up at once? We did that at first, and on Windows a simple request took up to 350 ms instead of about 15 ms. The story of how we found out why is on the next page, <a href='docker-performance.html'>Why Docker was slow</a>.", "tip")}
+{h2("6-tools", "6. Looking inside")}
+<p>phpMyAdmin starts with the stack at <a href="http://localhost:8080">localhost:8080</a>. Sign in with your {c("DB_USER")} and {c("DB_PASSWORD")}. You can also connect a database client such as DBeaver or HeidiSQL to {c("127.0.0.1:3306")} with the same user.</p>
+<p>A few commands that come in handy:</p>
+{code("bash", """docker compose ps                  # which containers are running
+docker compose logs -f php         # follow PHP's output (Ctrl+C to stop)
+docker compose exec php bash       # open a shell inside the PHP container
+docker compose down                # stop and remove the containers (data stays)""")}
+{note(f"The database and phpMyAdmin listen on {c('127.0.0.1')} only, so other computers on your Wi-Fi can't reach them. Docker would otherwise open them to the whole network, past your firewall. More on that in <a href='security.html#ports'>Security</a>.")}
 {h2("possible-problems", "Possible problems")}
-<p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set {c("DB_HOST_PORT=3307")} in {c(".env")} and start again.</p>
+<p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set {c("DB_HOST_PORT=3307")} in {c(".env")} and start again. Port 8080 taken? Set {c("PMA_HOST_PORT")}.</p>
+<p><b>My PHP change does nothing.</b> The container still runs the old copy. Run {c("docker compose up -d --build")}.</p>
 <p><b>Settings are ignored.</b> PHP-FPM doesn't pass container environment variables to PHP, so every setting has to be in {c(".env")}.</p>
+<p><b>Docker started the production stack.</b> The {c("COMPOSE_FILE")} line is missing from {c(".env")}. Add it, or run {c("docker compose -f compose.dev.yaml up -d --build")}.</p>
+''')
+
+page("docker-performance.html", f'''
+<p>When we first moved the project into Docker, it worked, but it felt sluggish: every click in Swagger UI took a noticeable moment. This page follows how we found the cause, step by step. The same trap catches many PHP projects on Windows and macOS, so it is worth knowing.</p>
+{h2("the-symptom", "The symptom")}
+<p>On Docker Desktop for Windows, with the project folder shared into the containers:</p>
+<div class="tbl"><table>
+<thead><tr><th>Request</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>{c("GET /")}: only a redirect, almost no work</td><td>about 850 ms</td></tr>
+<tr><td>{c("GET /openapi.json")}: scans the code</td><td>about 1.7 s, and 2.5 s to rebuild the spec</td></tr>
+</tbody></table></div>
+<p>A redirect should take a few milliseconds. When an empty request is slow, the time isn't going into your code, it is going into something around it.</p>
+{h2("bind-mounts", "Clue 1: every file read crosses a border")}
+<p>Docker containers need Linux. On Windows and macOS, Docker Desktop runs them inside a small Linux virtual machine. When a container reads a file from your project folder (a <i>bind mount</i>), the read has to travel out of the VM to Windows and back:</p>
+{pipe([("php","PHP in the container","needs a file"),("server","Linux VM","asks the host"),("folder","Windows","reads your disk"),("server","Linux VM","passes it back"),("php","PHP","continues")])}
+<p>Each trip is short, about 2 ms just to check whether a file exists and when it changed, and more to read it. One trip doesn't matter. But PHP loads a lot of files for every request: Slim, PHP-DI, the JWT library and the rest of {c("vendor/")} come to roughly 200 files. 200 files times a few milliseconds is most of a second.</p>
+{note("On Linux there is no virtual machine in between, so a bind mount is as fast as a normal folder. That's why this problem never shows up on a Linux server.", "tip")}
+{h2("vendor", "First fix: keep vendor/ inside Docker")}
+<p>{c("vendor/")} never changes while you work, so we moved it into a Docker <i>volume</i>, storage that lives inside the VM. Requests dropped to about 65 ms and a full spec rebuild to 0.6 s. Much better, but still slow for a request that does nothing.</p>
+{h2("opcache", "Clue 2: OPcache keeps checking")}
+<p>PHP doesn't read the source code on every request. <b>OPcache</b> keeps the compiled code in memory, so a warm request costs almost nothing. But by default, OPcache checks every couple of seconds whether a file changed on disk ({c("opcache.revalidate_freq=2")}), so that your edits show up. PHP's <i>realpath cache</i>, which remembers where files are, also expires after a while.</p>
+<p>That explained a strange pattern: two quick requests in a row were fast, but the first request after a few seconds of idling took 90 to 350 ms. The caches had expired, and PHP checked every file again, once more through the slow shared folder.</p>
+{h2("the-fix", "The fix: build the code into the image")}
+<p>The solution was to stop sharing the code with the PHP container at all. The {c("Dockerfile")} copies the project into the image, and the container runs that copy:</p>
+{code("bash", """# packages first: this step is reused until composer.lock changes
+COPY composer.json composer.lock ./
+RUN composer install --no-autoloader --prefer-dist --no-interaction --no-progress
+
+# then the app itself
+COPY . .
+RUN composer dump-autoload --optimize""", "Dockerfile (shortened)")}
+<p>The files now live inside the VM, so reading them is fast. And because they can't change while the container runs, OPcache doesn't need to check them at all. {c("docker/php/app.ini")} tells it so:</p>
+{code("ini", """; The code is built into the image and never changes while the container runs, so OPcache never
+; needs to look at the files again. A new image (docker compose up -d --build) starts with an empty cache
+opcache.validate_timestamps = 0""", "docker/php/app.ini")}
+<p>Requests now take about 12 to 20 ms, idle or not.</p>
+{h2("the-price", "The price")}
+<p>Nothing is free. Because the container runs a copy, a PHP change shows up only after you rebuild:</p>
+{code("bash", "docker compose up -d --build")}
+<p>Thanks to the layer order in the {c("Dockerfile")}, a rebuild without new packages takes a few seconds. Files in {c("public/")} are still shared in the development stack, because nginx only sends them to the browser and doesn't load hundreds of them per request.</p>
+{h2("measure", "Measuring it yourself")}
+<p>Always measure before you fix. {c("curl")} can print how long a request took:</p>
+{code("bash", """curl -o /dev/null -s -w "%{time_total}s\\n" http://127.0.0.1:8000/""")}
+<p>Run it a few times, then wait ten seconds and run it again: an idle penalty like ours shows up right away. In the browser, the Network tab of the developer tools shows the same figure for each request.</p>
+{note(f"On Windows, test with {c('127.0.0.1')} rather than {c('localhost')}. Windows tries the IPv6 address {c('::1')} first and waits about 200 ms before falling back, and the production stack listens on IPv4 only. That wait has nothing to do with your API, but it looks exactly like a slow API.", "warn")}
+{h2("lessons", "What to take away")}
+<ul>
+<li>When even an empty request is slow, look around your code, not inside it.</li>
+<li>Many small costs multiplied by many files add up. Ask how often something happens, not only how long it takes once.</li>
+<li>Caches can hide a problem until they expire. Test both a warm request and one after a pause.</li>
+<li>Write down the numbers before and after a change. That's how you know a fix worked.</li>
+</ul>
 ''')
 
 page("local-setup.html", f'''
@@ -522,20 +614,21 @@ page("architecture-docker.html", f'''
 <tr><td>InSystem app</td><td>The React frontend workers and employers use. Runs in their browser</td></tr>
 <tr><td>Frontend host</td><td>Serves the built React files. Any static hosting works</td></tr>
 <tr><td>Caddy</td><td>The only program facing the internet: gets the HTTPS certificate from Let's Encrypt and forwards requests to nginx</td></tr>
-<tr><td>nginx</td><td>Serves the files in {c("public/")} (admin panel, Swagger UI) and passes every other request to PHP</td></tr>
-<tr><td>PHP-FPM</td><td>Runs {c("public/index.php")}, the Slim app: checks the JWT, applies the rules, talks to the database</td></tr>
+<tr><td>nginx</td><td>Serves the files in {c("public/")} (admin panel, Swagger UI) and passes every other request to PHP. On the server its image has {c("public/")} built in. It listens on {c("127.0.0.1:8000")}, so only Caddy can reach it</td></tr>
+<tr><td>PHP-FPM</td><td>Runs {c("public/index.php")}, the Slim app: checks the JWT, applies the rules, talks to the database. Its image holds the whole project; only {c(".env")} and {c("firebase.json")} come from the server's folder</td></tr>
 <tr><td>MariaDB</td><td>The database. Its files live in the {c("mariadb-data")} volume, so they survive restarts. No port is open to the internet</td></tr>
 <tr><td>cron</td><td>Starts the daily task reminders</td></tr>
 <tr><td>SMTP server</td><td>Delivers the emails the API sends with PHPMailer ({c("EMAIL_*")} settings)</td></tr>
 <tr><td>Firebase Storage</td><td>Keeps uploaded pictures and QR codes ({c("BUCKET_URL")})</td></tr>
 </tbody></table></div>
-<p>How to set up the server is described in <a href="deploy-docker.html">With Docker on a VPS</a>.</p>
+<p>Notice that on the server nothing is shared between the project folder and the containers except the two secret files. The server runs exactly the images that were built, and a new version means building new images. How to set up the server is described in <a href="deploy-docker.html">With Docker on a VPS</a>, and why it is only Caddy that faces the internet in <a href="security.html#ports">Security</a>.</p>
 {h2("on-your-computer", "On your computer")}
 {DEV_DIAGRAM}
 <p>For development everything runs on one machine, with the same containers. The differences:</p>
 <ul>
 <li>There is no Caddy and no HTTPS: the API answers on <a href="http://localhost:8000">localhost:8000</a>, and the React app runs from its own dev server.</li>
-<li>nginx serves {c("public/")} straight from the project folder. PHP runs the copy built into its image, so a PHP change needs {c("docker compose up -d --build")}; reading code through a shared folder is slow on Windows and macOS.</li>
+<li>It is a different Compose file, {c("compose.dev.yaml")}, chosen by the {c("COMPOSE_FILE")} line in your {c(".env")}.</li>
+<li>nginx serves {c("public/")} straight from the project folder (the dashed lines), so dashboard edits need only a refresh. PHP runs the copy built into its image, so a PHP change needs {c("docker compose up -d --build")}. <a href="docker-performance.html">Why Docker was slow</a> explains why it isn't shared.</li>
 <li>MariaDB is published on port 3306 (or {c("DB_HOST_PORT")}) so you can connect with a database client. Like phpMyAdmin, it listens on {c("127.0.0.1")} only, so other computers on the network can't reach it.</li>
 </ul>
 {note(f"The local stack also starts phpMyAdmin on <a href='http://localhost:8080'>localhost:8080</a>, for looking at the database while you work. It's a tool, not part of the system, so the diagrams leave it out.", "tip")}
@@ -642,7 +735,7 @@ TREE = '''root/
 │   ├── config/         routes.php, config.php, error handlers
 │   └── middleware/     base, cors, authorization, error; role, company, throttle (per route)
 ├── bin/                build.sh for deployment
-├── docker/             nginx config, MariaDB init folder
+├── docker/             nginx config, PHP settings, MariaDB init folder
 ├── docs/               this documentation
 ├── public/             the only folder visible on the web
 │   ├── dash/           admin panel: sign-in, dashboard, their assets
@@ -671,7 +764,7 @@ page("project-structure.html", f'''
 <div class="tbl"><table><tbody>
 <tr><td>{c("app/")}</td><td>Application setup: routes, settings and middleware, each in its own PHP file</td></tr>
 <tr><td>{c("bin/")}</td><td>Command line scripts, such as the deployment build</td></tr>
-<tr><td>{c("docker/")}</td><td>Configuration for the Docker containers</td></tr>
+<tr><td>{c("docker/")}</td><td>Configuration for the Docker containers: {c("nginx/default.conf")}, {c("php/app.ini")} and the {c("mariadb/init/")} folder for SQL dumps</td></tr>
 <tr><td>{c("public/")}</td><td>Everything a browser may load directly. The web server points here</td></tr>
 <tr><td>{c("src/")}</td><td>All the PHP classes: the actual application code</td></tr>
 <tr><td>{c("templates/")}</td><td>HTML for emails and the task report PDF</td></tr>
@@ -781,7 +874,7 @@ $company = $companyAccess($app->getContainer()->get(AccessRepository::class));
 
 $app->delete('/api/rooms/{room_id}', [API::class, 'deleteRoom'])->add($company)->add($employer);''', "app/config/routes.php")}
 <p>The two login routes also carry {c("app/middleware/throttle.php")}, which slows down password guessing. After 5 wrong passwords for one e-mail from one IP address, or 20 failed logins from one IP address, within 15 minutes, the API answers {c("429 Too Many Requests")} with a {c("Retry-After")} header. It counts per IP address on purpose: a lock on the account alone would let anyone lock a real user out just by typing wrong passwords for them.</p>
-{note("Hiding a page in the frontend doesn't protect anything: anyone can send the request to the API directly. The check has to happen on the server, and the role must come from the token, never from a parameter in the request.", "warn")}
+{note("Hiding a page in the frontend doesn't protect anything: anyone can send the request to the API directly. The check has to happen on the server, and the role must come from the token, never from a parameter in the request. The <a href='security.html'>Security</a> chapter walks through every check with examples.", "warn")}
 {h2("new-endpoint", "Adding an endpoint")}
 <ol class="steps">
 <li>Add the route to {c("routes.php")}. Paths are lowercase, kebab-case and plural, with ids in the path, like {c("/api/rooms/{room_id}/items")}.</li>
@@ -838,10 +931,24 @@ public function getItemsByRoom(Request $request, Response $response, array $args
 {h2("4-serve", "4. Serve the spec from Slim")}
 <p>One route turns the annotations into JSON:</p>
 {code("php", '''$app->get('/openapi.json', [API::class, 'getOpenApiSpec']);   // live spec for Swagger UI''')}
-<p>{c("/openapi.json")} calls {c("OpenApi\\Generator::scan()")} on {c("src/")}. A scan takes a couple of seconds, so the result is saved to {c("public/swagger/openapi.json")} and rebuilt only when a PHP file in {c("src/")} is newer than that file. That way Swagger UI always shows the code as it is now, and the copy in the repository stays up to date without a separate step.</p>
-{code("php", '''$openapi = Generator::scan([$srcDir])->toJson();
-file_put_contents($specFile, $openapi, LOCK_EX);''')}
-{note("Don't add a public route that forces a rebuild. Anyone could call it over and over, and each call makes the server scan the code and write a file. Rebuilding only when the code changed gives the same result without that risk.", "warn")}
+<p>{c("/openapi.json")} calls {c("OpenApi\\Generator::scan()")}, which reads every PHP file in {c("src/")} and collects the annotations. That takes a while (about 0.6 s in Docker), much too long to repeat for every visitor. So the route keeps the result in {c("public/swagger/openapi.json")} and treats that file as a <i>cache</i>:</p>
+<ol class="steps">
+<li>It finds the newest modification time of any PHP file in {c("src/")}.</li>
+<li>If the saved {c("openapi.json")} is newer than that, nothing changed since the last scan, so it sends the saved file. That takes a few milliseconds.</li>
+<li>If a source file is newer, or the saved spec still has the server address of another machine (its {c("servers")} URL doesn't match {c("MAIN_URL_BE")}), it scans again, saves the new spec and sends it.</li>
+</ol>
+{code("php", '''if (is_file($specFile) && filemtime($specFile) > $latestChange) {
+    $cached = file_get_contents($specFile);
+    $serverUrl = json_decode($cached, true)['servers'][0]['url'] ?? null;
+    if ($serverUrl === $_ENV['MAIN_URL_BE'])
+        return $cached;                       // nothing changed: use the cache
+}
+
+$openapi = Generator::scan([$srcDir])->toJson();
+file_put_contents($specFile, $openapi, LOCK_EX);  // save it for the next request
+return $openapi;''', "src/Controllers/WebAPIController.php (shortened)")}
+<p>So Swagger UI always shows the code as it is now, the first visitor after a change waits a moment, and everyone else gets the fast copy. The file is committed to Git too, so anyone can read the spec without running the API. In Docker the PHP container writes its copy inside the image, not into your folder.</p>
+{note(f"This project used to have a public {c('GET /generate-docs')} route that rescanned the code on every call. That sounds harmless, but anyone could call it in a loop and keep the server busy scanning and writing files. Rebuilding only when the code changed gives the same result, and there is nothing left to abuse. A good rule: a public request should never be able to make the server do expensive work on demand.", "warn")}
 {h2("5-swagger-ui", "5. Point Swagger UI to the spec")}
 <p>Swagger UI's files live in {c("public/swagger/")}. In {c("swagger-initializer.js")}, the {c("url")} option points to our route instead of the example Petstore API:</p>
 {code("php", '''window.ui = SwaggerUIBundle({
@@ -863,9 +970,27 @@ page("swagger-ui.html", f'''
 {h2("1-log-in", "1. Log in")}
 <p>Most endpoints need a token. Open {c("POST /api/auth/login")}, click <b>Try it out</b>, enter an email and password and click <b>Execute</b>. Copy the token from the response, click <b>Authorize</b> at the top of the page and paste it. From now on Swagger sends it with every request.</p>
 {h2("2-try", "2. Try a request")}
-<p>Open any endpoint, click <b>Try it out</b>, fill in the parameters and <b>Execute</b>. Below the response you'll see how long the request took, for errors too.</p>
+<p>Open any endpoint, click <b>Try it out</b>, fill in the parameters and <b>Execute</b>. Below the response you'll see the status code, the body and the headers, and how long the request took.</p>
+{h2("request-duration", "How long did it take?")}
+<p>The <i>Request duration</i> under each response is the real network time: from the moment the browser sent the request until the last byte of the answer arrived. It is the same number you see in the Network tab of the browser's developer tools. A typical request to the local Docker stack takes 12 to 20 ms.</p>
+<p>That isn't what Swagger UI does on its own. It starts a stopwatch when you click <b>Execute</b> and stops it only after it has finished processing the response. Its own work is counted too, and when the tab is in the background or the computer is busy, the browser slows its timers down. We saw requests that took 12 ms on the network reported as 100 ms and more, which sent us looking for a problem in the API that wasn't there. Swagger UI also showed no duration at all for error responses, exactly when you most want it.</p>
+<p>A small plugin in {c("swagger-initializer.js")} fixes both. Browsers keep a timing record for every request a page makes (the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Resource_timing">Resource Timing API</a>), and the plugin reads the record of the request you just sent:</p>
+{code("js", '''const entry = performance.getEntriesByType("resource")
+    .filter((e) => e.name === href && e.startTime >= started - 1 && e.responseEnd > 0)
+    .pop();
+return entry ? Math.round(entry.responseEnd - entry.startTime) : null;''', "public/swagger/swagger-initializer.js (shortened)")}
+<p>If the browser has no record (which is rare), it falls back to a stopwatch.</p>
+{note("A general lesson: before you optimise something, check that the measurement is right. A slow number can come from the thing that measures.", "tip")}
 {h2("3-search", "3. Find an endpoint")}
-<p>The search box at the top matches paths, methods, summaries and descriptions. Several words narrow it down: {c("post users")} shows the POST endpoints for users.</p>
+<p>The search box at the top matches paths, methods, summaries, descriptions, operation ids and tags. Several words narrow it down: every word has to match, so {c("post users")} shows the POST endpoints for users and {c("delete room")} finds the endpoints that delete rooms.</p>
+<p>Swagger UI's own filter only matches tag names, so a search for {c("password")} would find nothing. Our search is another small plugin in {c("swagger-initializer.js")}: it replaces Swagger UI's {c("opsFilter")} function with one that looks at the whole endpoint.</p>
+{h2("errors", "Reading errors")}
+<p>Two answers tell you what the API decided about your token, rather than about your input:</p>
+<div class="tbl"><table><tbody>
+<tr><td>{c("401")}</td><td>No token, an expired one, or a broken one. Log in again and click <b>Authorize</b>.</td></tr>
+<tr><td>{c("403")}</td><td>The token is fine, but your role may not use this endpoint, or the id belongs to another company. See <a href="security.html">Security</a>.</td></tr>
+<tr><td>{c("429")}</td><td>Too many failed logins. Wait the number of seconds in the {c("Retry-After")} header.</td></tr>
+</tbody></table></div>
 {h2("upgrading", "Upgrading Swagger UI")}
 <p>Download a new release from <a href="https://github.com/swagger-api/swagger-ui/releases">GitHub</a> and copy the files from its {c("dist/")} folder into {c("public/swagger/")}, but keep our {c("swagger-initializer.js")}: it contains the search and timing additions. Then raise the {c("?v=")} numbers in {c("index.html")} so browsers load the new files. The project currently uses version 5.36.0.</p>
 ''')
@@ -878,8 +1003,10 @@ page("dashboard.html", f'''
 <p>The API comes with a small control panel for admins. It is a small static site in {c("public/dash/")}, served by the same nginx or Apache as the API, so it needs no build step and no extra server. In one place, an admin gets their API token, tries the endpoints in Swagger UI and opens the docs, the database and the app.</p>
 {pipe([("lock","Sign in","/dash/login/"),("jsonwebtokens","Admin JWT","POST /api/auth/admin/login"),("browser","sessionStorage","kept for this tab"),("layout","Dashboard","/dash/")])}
 {h2("signing-in", "Signing in")}
-{shot("dashboard-login.webp", "The admin sign-in page: an isometric warehouse illustration on the left and the sign-in form on the right", "The sign-in page at <code>/login</code>.")}
-<p>Open <a href="http://localhost:8000/dash/login/">localhost:8000/dash/login/</a> (or just <a href="http://localhost:8000/">localhost:8000</a>, which redirects there) and sign in with an admin account. Admins are stored in the {c("admins")} table, separately from workers, so a worker's email and password won't work here; workers use the InSystem app.</p>
+{shot("dashboard-login.webp", "The admin sign-in page: an isometric warehouse illustration on the left and the sign-in form on the right", "The sign-in page at <code>/dash/login/</code>.")}
+<p>Open <a href="http://localhost:8000/dash/login/">localhost:8000/dash/login/</a> and sign in with an admin account. Admins are stored in the {c("admins")} table, separately from workers, so a worker's email and password won't work here; workers use the InSystem app.</p>
+<p>The old addresses still work: {c("/")} and {c("/login")} redirect to {c("/dash/login/")}, and {c("/dashboard")} to {c("/dash/")}. They are small Slim routes, so bookmarks from before the panel moved into {c("public/dash/")} keep working.</p>
+<p>Too many wrong passwords in a row and the page shows <i>Too many failed sign-in attempts</i>: the login is <a href="security.html#throttling">throttled</a> for a few minutes.</p>
 <p>The page sends the form to {c("POST /api/auth/admin/login")} and keeps the returned JWT in the browser's {c("sessionStorage")} under {c("token")}. That storage belongs to one tab: closing the tab signs you out, and a second tab asks you to sign in again. If you open {c("/login")} while still signed in, it takes you straight to the dashboard.</p>
 <p>The token is valid for 8 hours. The dashboard checks it once a minute and sends you back to the sign-in page when it runs out.</p>
 {h2("layout", "Layout")}
@@ -918,7 +1045,18 @@ page("dashboard.html", f'''
 <tr><td>{c("public/dash/.htaccess")}</td><td>The Content-Security-Policy header on Apache (on Docker it is in {c("docker/nginx/default.conf")})</td></tr>
 </tbody></table></div>
 {h2("csp", "Content-Security-Policy")}
-<p>The panel holds the admin token, so a script injected into it could steal it. The server sends a Content-Security-Policy with the panel's pages that lets the browser run only scripts and styles from this site (plus Google Fonts), load frames only from this site, and refuses to show the panel inside another site's frame. Scripts typed straight into the HTML ({c("<script>...</script>")}, {c('onclick="..."')}) are blocked too.</p>
+<p>The panel holds the admin token, the key to the whole system. If an attacker ever managed to get a script of their own into one of its pages (an attack called <i>cross-site scripting</i>, or XSS), that script could read the token and send it away. Escaping data carefully is the first defence. A Content-Security-Policy is the second, in case the first one fails somewhere.</p>
+<p>A Content-Security-Policy (CSP) is a header the server sends with a page. It tells the browser where that page may load things from, and the browser refuses everything else. Ours, slightly shortened:</p>
+{code("text", '''Content-Security-Policy: default-src 'self'; script-src 'self';
+    style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com;
+    img-src 'self' data:; frame-src 'self'; frame-ancestors 'self'; ...''', "Header")}
+<div class="tbl"><table><tbody>
+<tr><td>{c("script-src 'self'")}</td><td>Run scripts only from files on this site. Scripts written into the HTML ({c("<script>...</script>")}, {c('onclick="..."')}) don't run at all, and an injected script is exactly that kind</td></tr>
+<tr><td>{c("style-src")}, {c("font-src")}</td><td>Styles from this site and Google Fonts, fonts from Google Fonts. No {c("style=")} attributes</td></tr>
+<tr><td>{c("frame-src 'self'")}</td><td>The panel may show only its own pages in its frame (the Overview, Swagger UI)</td></tr>
+<tr><td>{c("frame-ancestors 'self'")}</td><td>No other site may show the panel inside a frame, which stops tricks that overlay invisible buttons on it (<i>clickjacking</i>)</td></tr>
+</tbody></table></div>
+<p>When the browser blocks something, it says so in the developer tools console, with the rule that blocked it. That is the first place to look if something in the panel stops working after a change.</p>
 <p>That is why no page has inline code: each one loads its own {c(".js")} and {c(".css")} from {c("public/dash/assets/")}. Keep it that way. A new page gets its own files there, and a new outside source (another font service, a script from a CDN) must be added to the policy in {c("docker/nginx/default.conf")} and in {c("public/dash/.htaccess")}, or the browser blocks it and reports it in the console.</p>
 {h2("changing-it", "Adding a page or a link")}
 <p>Two objects at the top of {c("public/dash/assets/dashboard.js")} decide what the sidebar does:</p>
@@ -937,6 +1075,125 @@ const VIEWS = {
 <li><b>A page inside the panel:</b> add an HTML file next to {c("homepage.html")} with its script and styles in {c("public/dash/assets/")}, a {c("VIEWS")} entry pointing to it, and a sidebar button with a matching {c("data-view")}.</li>
 <li><b>phpMyAdmin on another port:</b> if you set {c("PMA_HOST_PORT")} in {c(".env")}, change {c("8080")} in the {c("pma")} link too.</li>
 </ul>
+''')
+
+page("security.html", f'''
+<p>Our React app only shows people the buttons they are allowed to press. That is good manners, not protection. Anyone can open the browser's developer tools, copy a request, change a number in it and send it again, or skip the app entirely and talk to the API with {c("curl")}. So the API itself has to decide, for every request, whether to answer it.</p>
+<p>This page follows a request through the checks it meets, then looks at the server around the API. Each section says what could go wrong without the check, because that is the easiest way to remember why it is there.</p>
+{pipe([("browser","Request",""),("clock","Throttle","login only"),("jsonwebtokens","Token","who are you?"),("shield","Role","may your role do this?"),("table","Company","is it your company's data?"),("cog","Service","does the work")])}
+{h2("think-like-an-attacker", "Think like an attacker")}
+<p>Imagine Ana, an employer at company 1. Her app deletes a room with this request:</p>
+{code("bash", """curl -X DELETE https://api.example.com/api/rooms/7 \\
+     -H "Authorization: Bearer <Ana's token>\"""")}
+<p>What if she changes {c("7")} to {c("8")}, a room that belongs to another company? Or a worker copies the request and sends it with their own token? Or someone with no account at all tries? Each of the checks below answers one of these questions.</p>
+{h2("token", "1. The token: who are you?")}
+<p>When you log in, the API gives you a <b>JWT</b> (JSON Web Token). It holds a few facts about you, such as your id and your role, and it is signed with {c("JWT_SECRET")} from {c(".env")}. You can read a JWT (paste one into <a href="https://jwt.io/">jwt.io</a>), but you can't change it: changing even one letter breaks the signature, and the API rejects it with {c("401 Unauthorized")}.</p>
+<p>Every route under {c("/api")} needs a valid token, except the few listed in {c("$ignorePath")} in {c("app/config/config.php")}: everything under {c("/api/auth")} (logging in, registering, activating an account, resetting a password) and the daily reminder call. How the middleware is set up is shown in <a href="layers.html#authorization">Who needs a token</a>.</p>
+{h2("roles", "2. Roles: may you do this?")}
+<p>A valid token proves who you are, not what you may do. The token's {c("role")} claim says that:</p>
+<div class="tbl"><table>
+<thead><tr><th>Role</th><th>Who</th><th>May use</th></tr></thead>
+<tbody>
+<tr><td>{c("admin")}</td><td>The people running the system, stored in the {c("admins")} table</td><td>Everything, for every company: companies, users, logs</td></tr>
+<tr><td>{c("employer")}</td><td>A company's manager</td><td>Their company's rooms, items, teams and tasks</td></tr>
+<tr><td>{c("worker")}</td><td>Someone doing the stocktaking</td><td>Their own tasks and profile, and scanning items</td></tr>
+</tbody></table></div>
+<p>The check lives in {c("app/middleware/role.php")}. It is a function that takes the allowed roles and returns a middleware:</p>
+{code("php", src("app/middleware/role.php"), "app/middleware/role.php")}
+<p>{c("routes.php")} makes two of them, {c("$admin")} and {c("$employer")} (employer or admin), and hangs them on the routes that need them with {c("->add()")}. A worker who tries to create a room gets:</p>
+{code("json", '''{
+    "status": 403,
+    "message": "Forbidden",
+    "description": "Your account is not allowed to use this endpoint"
+}''', "403 Forbidden")}
+{note(f"The role is read from the token, which the API signed itself. Never take it from the request body or the query string: then anyone could simply send {c('role=admin')}.", "warn")}
+{h2("company", "3. Company: is it your data?")}
+<p>Back to Ana. She is an employer, so the role check lets her delete rooms. But room 8 belongs to another company. Without another check, she could delete it, or read another company's items just by counting through ids. This kind of bug is so common it has a name: <i>insecure direct object reference</i>, or IDOR.</p>
+<p>{c("app/middleware/company.php")} closes that hole. Before the request reaches the controller, it:</p>
+<ol class="steps">
+<li>collects every id the request mentions, in the path, the query string and the body: {c("company_id")}, {c("worker_id")}, {c("room_id")}, {c("item_id")}, {c("team_id")}, {c("task_id")}, and every id in a {c("workers_ids")} list;</li>
+<li>asks the database which company each of them belongs to, using the small queries in {c("Repositories\\AccessRepository")};</li>
+<li>looks up the caller's own company, also in the database;</li>
+<li>lets the request through only if all of them match. Otherwise it answers {c("403")} with <i>This record belongs to another company</i>.</li>
+</ol>
+<p>Admins skip the check, because they look after all companies. A few details are deliberate:</p>
+<ul>
+<li><b>The caller's company comes from the database, not from the token.</b> A token is valid for hours. If someone moves to another company in the meantime, the database already knows; the token doesn't.</li>
+<li><b>An id that doesn't exist also gets 403</b>, not 404. Otherwise a body could create a room for a company id that isn't yours, and anyone could find out which ids exist by watching which answers differ.</li>
+<li><b>The body is checked too.</b> Without that, Ana could create a team in company 1 and put a worker from company 2 into it through {c("workers_ids")}.</li>
+</ul>
+<p>Most routes that touch company data carry it, together with a role check:</p>
+{code("php", '''$app->delete('/api/rooms/{room_id}', [API::class, 'deleteRoom'])->add($company)->add($employer);''', "app/config/routes.php")}
+{note(f"Slim runs route middleware in reverse order: the one added last runs first. So here the role check runs before the company check, and a worker never even causes a database lookup.", "tip")}
+{h2("self", "4. Only yourself")}
+<p>Some things belong to a person, not to a company. A colleague of Ana's works in the same company, but still mustn't change her password or delete her profile picture. Routes like these use {c("$self")}, the company check with one more rule: a {c("{worker_id}")} in the path must be the caller's own id.</p>
+{code("php", '''$app->put('/api/users/{worker_id}/password', [API::class, 'setNewPassword'])->add($self);''', "app/config/routes.php")}
+<p>Because the body is checked as well, {c("PUT /api/users/{worker_id}/profile")} also can't be used to move yourself into another company by sending a different {c("company_id")}.</p>
+{h2("throttling", "5. Login throttling: slowing down guessing")}
+<p>A login form answers one question: is this password right? Without a limit, a program can ask it thousands of times a minute with a list of common passwords. That is a <i>brute-force</i> attack, and weak passwords fall to it quickly.</p>
+<p>Both login routes carry {c("app/middleware/throttle.php")}. It counts failed logins over the last 15 minutes:</p>
+<div class="tbl"><table>
+<thead><tr><th>Limit</th><th>Stops</th></tr></thead>
+<tbody>
+<tr><td>5 failures for one e-mail from one IP address</td><td>Guessing one person's password</td></tr>
+<tr><td>20 failures from one IP address, any e-mails</td><td>Trying one common password on many accounts</td></tr>
+</tbody></table></div>
+<p>Past a limit, the API doesn't even check the password. It answers {c("429 Too Many Requests")}, and the {c("Retry-After")} header says how many seconds to wait:</p>
+{code("text", '''HTTP/1.1 429 Too Many Requests
+Retry-After: 742
+Content-Type: application/json
+
+{"status":429,"message":"Too Many Requests","description":"Too many failed sign-in attempts. Try again in 13 minutes."}''', "Response")}
+<p>A successful login clears the counter for that e-mail. Why not simply lock the account after five wrong passwords? Because then anyone who knows your e-mail could lock you out, just by typing wrong passwords on purpose. Tying the count to the IP address means the attacker mostly locks out themselves.</p>
+<p>The counters are small JSON files in the system's temp folder, so no database table is needed. They are per server, and in Docker they disappear when the PHP container is recreated, which is fine for a 15-minute window.</p>
+{note(f"The throttle uses {c('REMOTE_ADDR')}, the address of whoever opened the connection, and ignores the {c('X-Forwarded-For')} header, because a client can write anything into a header. Behind a reverse proxy such as Caddy, though, the connection comes from the proxy, so every visitor looks like the same address and the per-IP limit counts everyone together. Trusting the forwarded address from your own proxy (and only from it) is the usual fix; nginx's <a href='https://nginx.org/en/docs/http/ngx_http_realip_module.html'>realip module</a> does exactly that.")}
+{h2("report", "6. Escaping: the task report")}
+<p>{c("GET /api/tasks/{task_id}/report")} turns a task into a PDF. The service fills an HTML template with the company's name, item names, notes and pictures, and the {c("dompdf")} library renders it. Those values were typed by users. Put into HTML as they are, an item called {c("<h1>Hello</h1>")} would turn into a heading, and a picture address like {c("file:///etc/passwd")} would make the server read its own files into the PDF.</p>
+<p>So every value is <b>escaped</b> before it goes into the HTML, and pictures are loaded only from {c("http")} or {c("https")} addresses:</p>
+{code("php", '''$e = fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+$picture = (string)$item['additional_picture'];
+$image = $e(preg_match('#^https?://#i', $picture) ? $picture : "https://placehold.co/100");
+$itemName = $e($item['item_name']);''', "src/Services/TasksServices.php (shortened)")}
+<p>{c("htmlspecialchars")} turns {c("<")} into {c("&lt;")} and so on, so the text is shown as text and never read as markup. The report route also needs a token, the employer role and the company check: before, anyone could download any company's report just by guessing a task id.</p>
+{note("The rule of thumb: escape at the moment you put data into another language (HTML, SQL, a shell command), for that language. For SQL, the repositories use prepared statements, which do the same job.", "tip")}
+{h2("ports", "7. Ports: only what must be public")}
+<p>Every open port is a door someone can knock on. A database that answers the whole internet will get password-guessing bots within hours. So the stacks open as little as possible:</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>Development</th><th>Production</th></tr></thead>
+<tbody>
+<tr><td>API (nginx)</td><td>{c("8000")}, so you can open it in the browser</td><td>{c("127.0.0.1:8000")}, only Caddy on the same server talks to it</td></tr>
+<tr><td>MariaDB</td><td>{c("127.0.0.1:3306")}</td><td>not published; the PHP container reaches it inside Docker's network</td></tr>
+<tr><td>phpMyAdmin</td><td>{c("127.0.0.1:8080")}</td><td>off; when started, {c("127.0.0.1:8080")}, reached through an SSH tunnel</td></tr>
+</tbody></table></div>
+<p>What does {c("127.0.0.1")} do here? In a Compose file, a port written as {c('"3306:3306"')} listens on every network your computer is connected to, so anyone on the same Wi-Fi, or the whole internet on a server, can connect. Written as {c('"127.0.0.1:3306:3306"')} it listens only on the machine itself.</p>
+{code("bash", '''ports:
+  - "127.0.0.1:${DB_HOST_PORT:-3306}:3306"   # only this computer
+# - "3306:3306"                             # the whole network: don't''', "compose.dev.yaml")}
+{note(f"A firewall like {c('ufw')} won't save you here. Docker writes its own firewall rules for published ports, and they come before ufw's. A port you publish on all addresses is open even if ufw says it is closed. Binding to {c('127.0.0.1')} is what actually keeps it private.", "warn")}
+{h2("telling-less", "8. Telling attackers less")}
+<p>Detailed error messages and version numbers help you debug, and they help attackers just as much: a version number tells them which known bugs to try. In production:</p>
+<ul>
+<li>{c("IS_DEV=false")} in {c(".env")} makes errors return a plain <i>500</i> instead of the exception, the file and the line.</li>
+<li>The PHP image uses PHP's own {c("php.ini-production")}, which doesn't print errors into responses, and {c("expose_php = Off")} drops the {c("X-Powered-By: PHP/8.2.x")} header.</li>
+<li>nginx has {c("server_tokens off")}, so it says {c("Server: nginx")} without its version.</li>
+</ul>
+<p>Hiding versions is no replacement for keeping software up to date, but there is no reason to hand out the information either.</p>
+{h2("smaller-things", "Smaller things that add up")}
+<ul>
+<li><b>No route that rebuilds the docs on demand.</b> There used to be a public {c("GET /generate-docs")} that rescanned the code and wrote a file on every call. Anyone could call it in a loop and keep the server busy. Now {c("/openapi.json")} rebuilds only when the code changed, see <a href="swagger-php.html#4-serve">SwaggerPHP step by step</a>.</li>
+<li><b>Logs can't be faked.</b> {c("POST /api/logs/access")} writes a login record. It used to be public, so anyone could fill the log with invented entries. Now only admins may call it. The worker login route records every attempt by itself anyway.</li>
+<li><b>The admin dashboard has a Content-Security-Policy</b>, so a script injected into it can't run. See <a href="dashboard.html#csp">Admin dashboard</a>.</li>
+<li><b>Secrets stay out of images and Git.</b> {c(".env")} and {c("firebase.json")} are listed in {c(".dockerignore")} and {c(".gitignore")}, and mounted into the container read-only.</li>
+</ul>
+{h2("checklist", "Checklist for a new endpoint")}
+<ol class="steps">
+<li>Does it need a login? Almost always yes. Leave it out of {c("$ignorePath")}.</li>
+<li>Which roles may call it? Add {c("->add($admin)")} or {c("->add($employer)")}, or nothing if every signed-in user may.</li>
+<li>Does it take an id of company data? Add {c("->add($company)")}, or {c("->add($self)")} for things that belong to one person. A new kind of id needs its query in {c("AccessRepository::COMPANY_OF")}.</li>
+<li>Does user input end up in HTML, a PDF or an e-mail? Escape it.</li>
+<li>Try it with a token of the wrong role and with an id from another company. Both should give 403.</li>
+</ol>
 ''')
 
 page("deployment.html", f'''
@@ -1005,18 +1262,25 @@ DB_PASSWORD=a-long-random-password""")}
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/""")}
 {note(f"Set {c('IS_DEV=false')}. Otherwise error responses show file paths and code details to anyone.", "warn")}
 {h2("5-stack", "5. What the production stack does")}
-<p>{c("compose.yaml")} is made for a public server. Compared with the development stack:</p>
-<ul>
-<li>nginx and PHP run from images built from the repository. The only files they read from the server's folder are {c(".env")} and {c("firebase.json")}.</li>
-<li>The API is published on {c("127.0.0.1:8000")} only, so it is reachable just through Caddy, which adds HTTPS. Docker opens published ports past the firewall, so this address matters.</li>
-<li>The database is not published at all, and phpMyAdmin only starts when you ask for it (see below).</li>
-<li>Development packages such as PHPUnit are left out, PHP uses its recommended production settings, and every container starts again after a crash or a reboot.</li>
-</ul>
+<p>{c("compose.yaml")} is made for a server on the internet. It starts the same programs as the development stack you know from <a href="docker.html#two-stacks">Running with Docker</a>, with different settings. Here is what changes, and why:</p>
+<div class="tbl"><table>
+<thead><tr><th>What</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>nginx and PHP run from images built from the repository, with the code inside. Only {c(".env")} and {c("firebase.json")} are read from the server's folder, read-only</td><td>The server runs exactly what was built, and nobody can change the running code by editing a file in the folder. The secrets stay out of the images</td></tr>
+<tr><td>The API listens on {c("127.0.0.1:8000")} only</td><td>Only Caddy, on the same server, talks to it, and Caddy adds HTTPS. Without the address, Docker would open port 8000 to the internet past the firewall, and the API would also be reachable over plain HTTP</td></tr>
+<tr><td>MariaDB has no published port</td><td>Only the PHP container needs the database, and it reaches it inside Docker's own network. Nothing outside can even try a password</td></tr>
+<tr><td>phpMyAdmin starts only when you ask for it</td><td>A database admin page is a favourite target. It runs only while you use it (see <a href="#phpmyadmin">below</a>)</td></tr>
+<tr><td>{c("COMPOSER_NO_DEV=1")}: no PHPUnit and other dev packages</td><td>Less code on the server, less that can go wrong</td></tr>
+<tr><td>PHP uses {c("php.ini-production")} plus {c("docker/php/app.ini")}</td><td>Errors are logged, not shown to visitors; no PHP version in the headers; OPcache never rechecks the files, because they can't change (see <a href="docker-performance.html#the-fix">Why Docker was slow</a>)</td></tr>
+<tr><td>{c("restart: unless-stopped")} on every service</td><td>After a crash or a reboot of the server, the containers start again by themselves</td></tr>
+</tbody></table></div>
+<p>More on why each of these matters is in the <a href="security.html">Security</a> chapter.</p>
 {h2("6-start", "6. Start the stack")}
 <p>The first build takes a few minutes while Docker downloads PHP and Composer installs the packages:</p>
 {code("bash", """docker compose up -d --build
 docker compose ps""")}
-<p>All three containers should show as running. {c("curl -I http://127.0.0.1:8000/swagger/")} on the server should answer with {c("200 OK")}.</p>
+<p>All three containers (nginx, php and mariadb) should show as running. {c("curl -I http://127.0.0.1:8000/swagger/")} on the server should answer with {c("200 OK")}. From your own computer the same address doesn't answer yet, and that is correct: nothing but the server itself can reach port 8000.</p>
+{note(f"Want to try the production stack on your Windows computer first? Run {c('docker compose -f compose.yaml up -d --build')} and open {c('http://127.0.0.1:8000/swagger/')}. Use {c('127.0.0.1')}, not {c('localhost')}: the stack listens on IPv4 only, and Windows tries IPv6 first and waits about 200 ms before it gives up, so every request looks slow.", "tip")}
 {h2("7-https", "7. Turn on HTTPS")}
 <p>Caddy gets and renews a free certificate from Let's Encrypt by itself. Replace the contents of {c("/etc/caddy/Caddyfile")} with:</p>
 {code("text", """api.example.com {
@@ -1029,14 +1293,15 @@ docker compose ps""")}
 sudo ufw allow 80,443/tcp
 sudo ufw enable""")}
 <p>Only SSH and the web ports stay open. Port 80 is needed for Caddy to get its certificate and to redirect visitors to HTTPS.</p>
+{note(f"ufw doesn't control the ports Docker publishes: Docker adds its own rules in front of it. That's why the stack binds its ports to {c('127.0.0.1')} instead of relying on the firewall. Check with {c('docker compose ps')}: every published port should start with {c('127.0.0.1:')}.", "warn")}
 {h2("phpmyadmin", "Using phpMyAdmin")}
-<p>phpMyAdmin is not started with the stack. Start it when you need it, and stop it afterwards:</p>
+<p>phpMyAdmin is not started with the stack. In {c("compose.yaml")} it belongs to a <i>profile</i> called {c("tools")}: Compose skips services with a profile unless you name that profile. Start it when you need it, and stop it afterwards:</p>
 {code("bash", """docker compose --profile tools up -d\ndocker compose --profile tools stop phpmyadmin""")}
 <p>It listens only on the server itself. To open it, forward the port over SSH from your computer:</p>
 {code("bash", "ssh -L 8080:127.0.0.1:8080 your-user@api.example.com")}
-<p>While that connection is open, <a href="http://localhost:8080">localhost:8080</a> on your computer shows the server's phpMyAdmin, so the admin dashboard's link works too.</p>
+<p>{c("-L 8080:127.0.0.1:8080")} means: listen on port 8080 on my computer, and carry everything that arrives there through the encrypted SSH connection to port 8080 on the server. While that connection is open, <a href="http://localhost:8080">localhost:8080</a> on your computer shows the server's phpMyAdmin, so the admin dashboard's link works too. Nobody without your SSH key can get there.</p>
 {h2("updating", "Updating")}
-<p>When there is new code, pull it and rebuild. The images are rebuilt with the new code, and the packages are installed again only if {c("composer.lock")} changed:</p>
+<p>The containers run the code that was in the images when they were built, so {c("git pull")} alone changes nothing. Pull, then rebuild. The images are rebuilt with the new code, the containers are replaced, and the packages are installed again only if {c("composer.lock")} changed:</p>
 {code("bash", """git pull
 docker compose up -d --build""")}
 {h2("backups-and-cron", "Backups and scheduled jobs")}

@@ -397,7 +397,7 @@ This packages a production build into a sibling `build/` directory: it copies th
 
 ## Documentation
 
-Project docs: [`docs/index.html`](docs/index.html), a step-by-step guide for students covering Docker setup, environment variables, the Slim app structure, swagger-php and Swagger UI, deployment and PHPUnit (served by GitHub Pages from the `/docs` folder).
+Project docs: [`docs/index.html`](docs/index.html), a step-by-step guide for students covering Docker setup (and why the code is built into the image), environment variables, the architecture, the Slim app structure, swagger-php and Swagger UI, the admin dashboard, security (roles, company scoping, login throttling, ports), deployment and PHPUnit (served by GitHub Pages from the `/docs` folder).
 
 The older Writerside docs are still in `public/docs/` and at the [legacy documentation site](https://programatori.stud.vts.su.ac.rs/public/docs/starter-topic.html).
 

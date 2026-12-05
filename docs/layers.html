@@ -19,11 +19,12 @@
 <div class="shell">
 <nav class="side" aria-label="Topics">
 <div class="nav"><a href="index.html">Introduction</a>
-<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="docker-performance.html">Why Docker was slow</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
 <details><summary><a href="architecture.html">Architecture</a></summary><div class="sub"><a href="architecture-docker.html">With Docker</a><a href="architecture-virtualmin.html">Bare metal with Virtualmin</a></div></details>
 <details open><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html" class="on">Controllers, services and repositories</a></div></details>
 <details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
 <a href="dashboard.html">Admin dashboard</a>
+<a href="security.html">Security</a>
 <details><summary><a href="deployment.html">Deployment</a></summary><div class="sub"><a href="deploy-build-script.html">With the build script</a><a href="build-script.html">Build script step by step</a><a href="deploy-docker.html">With Docker on a VPS</a></div></details>
 <a href="phpunit.html">PHPUnit</a>
 <a href="read-more.html">Read more</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>
@@ -32,7 +33,7 @@
 <article>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="basic-slim-setup.html">Basic Slim setup</a> / <span>Controllers, services and repositories</span></nav>
 <h1>Controllers, services and repositories</h1>
-<p class="mod">Last modified: 5 December 2026</p>
+<p class="mod">Last modified: 6 December 2026</p>
 
 
 <p>A route could talk to the database directly, but then validation, SQL and response formatting would all be mixed together. We split the work into layers, and every domain (users, companies, rooms, items, teams, tasks and so on) follows the same pattern.</p>
@@ -81,7 +82,7 @@
 
 <span class="t-var">$app</span>-&gt;<span class="t-fn">delete</span>(<span class="t-str">&#x27;/api/rooms/{room_id}&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;deleteRoom&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$company</span>)-&gt;<span class="t-fn">add</span>(<span class="t-var">$employer</span>);</code></pre></div>
 <p>The two login routes also carry <code>app/middleware/throttle.php</code>, which slows down password guessing. After 5 wrong passwords for one e-mail from one IP address, or 20 failed logins from one IP address, within 15 minutes, the API answers <code>429 Too Many Requests</code> with a <code>Retry-After</code> header. It counts per IP address on purpose: a lock on the account alone would let anyone lock a real user out just by typing wrong passwords for them.</p>
-<div class="callout warn"><b>Warning</b><div>Hiding a page in the frontend doesn't protect anything: anyone can send the request to the API directly. The check has to happen on the server, and the role must come from the token, never from a parameter in the request.</div></div>
+<div class="callout warn"><b>Warning</b><div>Hiding a page in the frontend doesn't protect anything: anyone can send the request to the API directly. The check has to happen on the server, and the role must come from the token, never from a parameter in the request. The <a href='security.html'>Security</a> chapter walks through every check with examples.</div></div>
 <h2 id="new-endpoint">Adding an endpoint</h2>
 <ol class="steps">
 <li>Add the route to <code>routes.php</code>. Paths are lowercase, kebab-case and plural, with ids in the path, like <code>/api/rooms/{room_id}/items</code>.</li>

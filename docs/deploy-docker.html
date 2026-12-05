@@ -19,11 +19,12 @@
 <div class="shell">
 <nav class="side" aria-label="Topics">
 <div class="nav"><a href="index.html">Introduction</a>
-<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="docker-performance.html">Why Docker was slow</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
 <details><summary><a href="architecture.html">Architecture</a></summary><div class="sub"><a href="architecture-docker.html">With Docker</a><a href="architecture-virtualmin.html">Bare metal with Virtualmin</a></div></details>
 <details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
 <details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
 <a href="dashboard.html">Admin dashboard</a>
+<a href="security.html">Security</a>
 <details open><summary><a href="deployment.html">Deployment</a></summary><div class="sub"><a href="deploy-build-script.html">With the build script</a><a href="build-script.html">Build script step by step</a><a href="deploy-docker.html" class="on">With Docker on a VPS</a></div></details>
 <a href="phpunit.html">PHPUnit</a>
 <a href="read-more.html">Read more</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>
@@ -32,7 +33,7 @@
 <article>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="deployment.html">Deployment</a> / <span>With Docker on a VPS</span></nav>
 <h1>With Docker on a VPS</h1>
-<p class="mod">Last modified: 5 December 2026</p>
+<p class="mod">Last modified: 6 December 2026</p>
 
 
 <p>On a VPS you run the same Docker stack as on your own machine. The server pulls the code with Git, Docker runs nginx, PHP and MariaDB, and Caddy in front of it takes care of HTTPS. No CI pipelines, no extra services: a plain Linux server.</p>
@@ -63,18 +64,25 @@ sudo usermod <span class="t-ann">-aG</span> docker <span class="t-var">$USER</sp
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/</code></pre></div>
 <div class="callout warn"><b>Warning</b><div>Set <code>IS_DEV=false</code>. Otherwise error responses show file paths and code details to anyone.</div></div>
 <h2 id="5-stack">5. What the production stack does</h2>
-<p><code>compose.yaml</code> is made for a public server. Compared with the development stack:</p>
-<ul>
-<li>nginx and PHP run from images built from the repository. The only files they read from the server's folder are <code>.env</code> and <code>firebase.json</code>.</li>
-<li>The API is published on <code>127.0.0.1:8000</code> only, so it is reachable just through Caddy, which adds HTTPS. Docker opens published ports past the firewall, so this address matters.</li>
-<li>The database is not published at all, and phpMyAdmin only starts when you ask for it (see below).</li>
-<li>Development packages such as PHPUnit are left out, PHP uses its recommended production settings, and every container starts again after a crash or a reboot.</li>
-</ul>
+<p><code>compose.yaml</code> is made for a server on the internet. It starts the same programs as the development stack you know from <a href="docker.html#two-stacks">Running with Docker</a>, with different settings. Here is what changes, and why:</p>
+<div class="tbl"><table>
+<thead><tr><th>What</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>nginx and PHP run from images built from the repository, with the code inside. Only <code>.env</code> and <code>firebase.json</code> are read from the server's folder, read-only</td><td>The server runs exactly what was built, and nobody can change the running code by editing a file in the folder. The secrets stay out of the images</td></tr>
+<tr><td>The API listens on <code>127.0.0.1:8000</code> only</td><td>Only Caddy, on the same server, talks to it, and Caddy adds HTTPS. Without the address, Docker would open port 8000 to the internet past the firewall, and the API would also be reachable over plain HTTP</td></tr>
+<tr><td>MariaDB has no published port</td><td>Only the PHP container needs the database, and it reaches it inside Docker's own network. Nothing outside can even try a password</td></tr>
+<tr><td>phpMyAdmin starts only when you ask for it</td><td>A database admin page is a favourite target. It runs only while you use it (see <a href="#phpmyadmin">below</a>)</td></tr>
+<tr><td><code>COMPOSER_NO_DEV=1</code>: no PHPUnit and other dev packages</td><td>Less code on the server, less that can go wrong</td></tr>
+<tr><td>PHP uses <code>php.ini-production</code> plus <code>docker/php/app.ini</code></td><td>Errors are logged, not shown to visitors; no PHP version in the headers; OPcache never rechecks the files, because they can't change (see <a href="docker-performance.html#the-fix">Why Docker was slow</a>)</td></tr>
+<tr><td><code>restart: unless-stopped</code> on every service</td><td>After a crash or a reboot of the server, the containers start again by themselves</td></tr>
+</tbody></table></div>
+<p>More on why each of these matters is in the <a href="security.html">Security</a> chapter.</p>
 <h2 id="6-start">6. Start the stack</h2>
 <p>The first build takes a few minutes while Docker downloads PHP and Composer installs the packages:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span>
 <span class="t-kw">docker</span> compose ps</code></pre></div>
-<p>All three containers should show as running. <code>curl -I http://127.0.0.1:8000/swagger/</code> on the server should answer with <code>200 OK</code>.</p>
+<p>All three containers (nginx, php and mariadb) should show as running. <code>curl -I http://127.0.0.1:8000/swagger/</code> on the server should answer with <code>200 OK</code>. From your own computer the same address doesn't answer yet, and that is correct: nothing but the server itself can reach port 8000.</p>
+<div class="callout tip"><b>Tip</b><div>Want to try the production stack on your Windows computer first? Run <code>docker compose -f compose.yaml up -d --build</code> and open <code>http://127.0.0.1:8000/swagger/</code>. Use <code>127.0.0.1</code>, not <code>localhost</code>: the stack listens on IPv4 only, and Windows tries IPv6 first and waits about 200 ms before it gives up, so every request looks slow.</div></div>
 <h2 id="7-https">7. Turn on HTTPS</h2>
 <p>Caddy gets and renews a free certificate from Let's Encrypt by itself. Replace the contents of <code>/etc/caddy/Caddyfile</code> with:</p>
 <div class="code"><div class="code-bar"><span>/etc/caddy/Caddyfile</span><button class="copy" type="button">Copy</button></div><pre><code>api.example.com {
@@ -87,15 +95,16 @@ scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/i
 sudo ufw allow 80,443/tcp
 sudo ufw enable</code></pre></div>
 <p>Only SSH and the web ports stay open. Port 80 is needed for Caddy to get its certificate and to redirect visitors to HTTPS.</p>
+<div class="callout warn"><b>Warning</b><div>ufw doesn't control the ports Docker publishes: Docker adds its own rules in front of it. That's why the stack binds its ports to <code>127.0.0.1</code> instead of relying on the firewall. Check with <code>docker compose ps</code>: every published port should start with <code>127.0.0.1:</code>.</div></div>
 <h2 id="phpmyadmin">Using phpMyAdmin</h2>
-<p>phpMyAdmin is not started with the stack. Start it when you need it, and stop it afterwards:</p>
+<p>phpMyAdmin is not started with the stack. In <code>compose.yaml</code> it belongs to a <i>profile</i> called <code>tools</code>: Compose skips services with a profile unless you name that profile. Start it when you need it, and stop it afterwards:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose <span class="t-ann">--profile</span> tools up <span class="t-ann">-d</span>
 <span class="t-kw">docker</span> compose <span class="t-ann">--profile</span> tools stop phpmyadmin</code></pre></div>
 <p>It listens only on the server itself. To open it, forward the port over SSH from your computer:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code>ssh <span class="t-ann">-L</span> 8080:127.0.0.1:8080 your-user@api.example.com</code></pre></div>
-<p>While that connection is open, <a href="http://localhost:8080">localhost:8080</a> on your computer shows the server's phpMyAdmin, so the admin dashboard's link works too.</p>
+<p><code>-L 8080:127.0.0.1:8080</code> means: listen on port 8080 on my computer, and carry everything that arrives there through the encrypted SSH connection to port 8080 on the server. While that connection is open, <a href="http://localhost:8080">localhost:8080</a> on your computer shows the server's phpMyAdmin, so the admin dashboard's link works too. Nobody without your SSH key can get there.</p>
 <h2 id="updating">Updating</h2>
-<p>When there is new code, pull it and rebuild. The images are rebuilt with the new code, and the packages are installed again only if <code>composer.lock</code> changed:</p>
+<p>The containers run the code that was in the images when they were built, so <code>git pull</code> alone changes nothing. Pull, then rebuild. The images are rebuilt with the new code, the containers are replaced, and the packages are installed again only if <code>composer.lock</code> changed:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">git</span> pull
 <span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
 <h2 id="backups-and-cron">Backups and scheduled jobs</h2>

@@ -19,11 +19,12 @@
 <div class="shell">
 <nav class="side" aria-label="Topics">
 <div class="nav"><a href="index.html">Introduction</a>
-<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="docker-performance.html">Why Docker was slow</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
 <details><summary><a href="architecture.html">Architecture</a></summary><div class="sub"><a href="architecture-docker.html">With Docker</a><a href="architecture-virtualmin.html">Bare metal with Virtualmin</a></div></details>
 <details open><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html" class="on">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
 <details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
 <a href="dashboard.html">Admin dashboard</a>
+<a href="security.html">Security</a>
 <details><summary><a href="deployment.html">Deployment</a></summary><div class="sub"><a href="deploy-build-script.html">With the build script</a><a href="build-script.html">Build script step by step</a><a href="deploy-docker.html">With Docker on a VPS</a></div></details>
 <a href="phpunit.html">PHPUnit</a>
 <a href="read-more.html">Read more</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>
@@ -32,7 +33,7 @@
 <article>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="basic-slim-setup.html">Basic Slim setup</a> / <span>Project structure</span></nav>
 <h1>Project structure</h1>
-<p class="mod">Last modified: 5 December 2026</p>
+<p class="mod">Last modified: 6 December 2026</p>
 
 
 <div class="code"><div class="code-bar"><span>Project tree</span><button class="copy" type="button">Copy</button></div><pre><code>root/
@@ -40,7 +41,7 @@
 │   ├── config/         routes.php, config.php, error handlers
 │   └── middleware/     base, cors, authorization, error; role, company, throttle (per route)
 ├── bin/                build.sh for deployment
-├── docker/             nginx config, MariaDB init folder
+├── docker/             nginx config, PHP settings, MariaDB init folder
 ├── docs/               this documentation
 ├── public/             the only folder visible on the web
 │   ├── dash/           admin panel: sign-in, dashboard, their assets
@@ -67,7 +68,7 @@
 <div class="tbl"><table><tbody>
 <tr><td><code>app/</code></td><td>Application setup: routes, settings and middleware, each in its own PHP file</td></tr>
 <tr><td><code>bin/</code></td><td>Command line scripts, such as the deployment build</td></tr>
-<tr><td><code>docker/</code></td><td>Configuration for the Docker containers</td></tr>
+<tr><td><code>docker/</code></td><td>Configuration for the Docker containers: <code>nginx/default.conf</code>, <code>php/app.ini</code> and the <code>mariadb/init/</code> folder for SQL dumps</td></tr>
 <tr><td><code>public/</code></td><td>Everything a browser may load directly. The web server points here</td></tr>
 <tr><td><code>src/</code></td><td>All the PHP classes: the actual application code</td></tr>
 <tr><td><code>templates/</code></td><td>HTML for emails and the task report PDF</td></tr>

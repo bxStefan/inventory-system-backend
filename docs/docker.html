@@ -19,11 +19,12 @@
 <div class="shell">
 <nav class="side" aria-label="Topics">
 <div class="nav"><a href="index.html">Introduction</a>
-<details open><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html" class="on">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details open><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html" class="on">Running with Docker</a><a href="docker-performance.html">Why Docker was slow</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
 <details><summary><a href="architecture.html">Architecture</a></summary><div class="sub"><a href="architecture-docker.html">With Docker</a><a href="architecture-virtualmin.html">Bare metal with Virtualmin</a></div></details>
 <details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
 <details><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
 <a href="dashboard.html">Admin dashboard</a>
+<a href="security.html">Security</a>
 <details><summary><a href="deployment.html">Deployment</a></summary><div class="sub"><a href="deploy-build-script.html">With the build script</a><a href="build-script.html">Build script step by step</a><a href="deploy-docker.html">With Docker on a VPS</a></div></details>
 <a href="phpunit.html">PHPUnit</a>
 <a href="read-more.html">Read more</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>
@@ -32,38 +33,76 @@
 <article>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="getting-started.html">Getting started</a> / <span>Running with Docker</span></nav>
 <h1>Running with Docker</h1>
-<p class="mod">Last modified: 5 December 2026</p>
+<p class="mod">Last modified: 6 December 2026</p>
 
 
-<p>Docker runs everything the API needs in three containers, so you don't have to install PHP, a web server or a database on your machine. The PHP container runs a copy of the project that is built into its image, so after you change PHP code you rebuild it with one command.</p>
+<p>Docker runs everything the API needs in containers, so you don't have to install PHP, a web server or a database on your machine. Everyone on the team gets the same versions, and the server runs the same setup as your laptop.</p>
 <ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>Browser</b><small>localhost:8000</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#009639"><use href="img/logos.svg#nginx"/></svg></span><b>nginx</b><small>serves public/</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="img/logos.svg#php"/></svg></span><b>PHP-FPM 8.2</b><small>runs index.php</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#003545"><use href="img/logos.svg#mariadb"/></svg></span><b>MariaDB 11.4</b><small>the database</small></li></ol>
+<h2 id="two-stacks">Two stacks: development and production</h2>
+<p>The project describes its containers in two Compose files. They start the same programs, but they are tuned for different jobs:</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th><code>compose.dev.yaml</code>: your computer</th><th><code>compose.yaml</code>: a server</th></tr></thead>
+<tbody>
+<tr><td>Goal</td><td>Quick to change and easy to look inside</td><td>Safe to leave running on the internet</td></tr>
+<tr><td><code>public/</code> (dashboard, Swagger UI)</td><td>nginx reads it straight from your folder: edit, refresh, done</td><td>Copied into the nginx image when it is built</td></tr>
+<tr><td>PHP code</td><td colspan="2">Copied into the PHP image when it is built, in both stacks (<a href="docker-performance.html">why</a>)</td></tr>
+<tr><td>Database port</td><td>Open on <code>127.0.0.1:3306</code>, for a database client</td><td>Not published at all</td></tr>
+<tr><td>phpMyAdmin</td><td>Starts with the stack, on <code>127.0.0.1:8080</code></td><td>Starts only when you ask for it</td></tr>
+<tr><td>Dev packages (PHPUnit)</td><td>Installed</td><td>Left out</td></tr>
+<tr><td>After a crash or reboot</td><td>Stays stopped until you start it</td><td>Starts again by itself</td></tr>
+</tbody></table></div>
+<p>This page uses the development stack. The production one is explained in <a href="deploy-docker.html">With Docker on a VPS</a>.</p>
 <h2 id="1-install-docker">1. Install Docker</h2>
-<p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running. Everything below is described in <code>compose.dev.yaml</code> in the project root, the development stack. <code>compose.yaml</code> next to it is the production stack, see <a href="deploy-docker.html">With Docker on a VPS</a>.</p>
+<p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running (the whale icon in the taskbar stops moving when it is ready).</p>
 <h2 id="2-create-env">2. Create the .env file</h2>
-<p>Copy <code>.env.example</code> to <code>.env</code> and fill it in (see <a href="environment-variables.html">Environment variables</a>). Keep the <code>COMPOSE_FILE</code> line: it makes every <code>docker compose</code> command use the development stack. For Docker, the database settings must point to the MariaDB container:</p>
+<p>Copy <code>.env.example</code> to <code>.env</code> and fill it in (see <a href="environment-variables.html">Environment variables</a>). For Docker, the database settings must point to the MariaDB container:</p>
 <div class="code"><div class="code-bar"><span>.env</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">COMPOSE_FILE</span>=<span class="t-str">compose.dev.yaml</span>
 <span class="t-var">DB_DRIVER</span>=<span class="t-str">mysql</span>
 <span class="t-var">DB_HOST</span>=<span class="t-str">mariadb</span>
 <span class="t-var">DB_CHARSET</span>=<span class="t-str">utf8mb4</span>
 <span class="t-var">DB_USER</span>=<span class="t-str">inventory</span>
 <span class="t-var">LOCAL_STORAGE_URL</span>=<span class="t-str">/var/www/html/public/</span></code></pre></div>
-<p>Compose reads the same <code>DB_NAME</code>, <code>DB_USER</code> and <code>DB_PASSWORD</code> values to create the database and its user, so you only set them once. Don't use <code>root</code> as the user. Put the Firebase service account file <code>firebase.json</code> next to <code>.env</code>.</p>
+<p>Two lines deserve a word:</p>
+<ul>
+<li><b><code>COMPOSE_FILE=compose.dev.yaml</code></b> tells Docker Compose which file to use. Without it, <code>docker compose</code> looks for <code>compose.yaml</code>, the production stack. With it, you can type the short commands on this page instead of adding <code>-f compose.dev.yaml</code> every time. Compose reads this line from <code>.env</code> by itself; PHP ignores it.</li>
+<li><b><code>DB_HOST=mariadb</code></b>: inside Docker, containers find each other by their service name, so the PHP container reaches the database at the address <code>mariadb</code>, not <code>localhost</code>. To PHP, <code>localhost</code> would mean its own container, where no database runs.</li>
+</ul>
+<p>Compose reads the same <code>DB_NAME</code>, <code>DB_USER</code> and <code>DB_PASSWORD</code> values to create the database and its user, so you only set them once. Don't use <code>root</code> as the user: the app should only have the rights it needs. Put the Firebase service account file <code>firebase.json</code> next to <code>.env</code>.</p>
 <h2 id="3-database">3. Add the database</h2>
 <p>The repository doesn't contain a schema. Put a <code>.sql</code> dump into <code>docker/mariadb/init/</code> and MariaDB imports it the first time it starts.</p>
-<div class="callout note"><b>Note</b><div>The dump is imported only into an empty database volume. To import it again, remove the volume with <code>docker compose down -v</code>.</div></div>
-<h2 id="4-start">4. Install dependencies and start</h2>
+<div class="callout note"><b>Note</b><div>The dump is imported only into an empty database volume. To import it again, remove the volume with <code>docker compose down -v</code>. That deletes all data in the local database.</div></div>
+<h2 id="4-start">4. Build and start</h2>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
-<p>The build copies the project into the PHP image and installs the packages there, for the same PHP version the app uses. Only <code>.env</code> and <code>firebase.json</code> are not copied: the container reads them from your project folder. The first build takes a minute while Composer downloads everything. Later builds reuse the installed packages until <code>composer.lock</code> changes, so they take a few seconds. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
-<div class="callout tip"><b>Tip</b><div>Changed PHP code? Run <code>docker compose up -d --build</code> again: the API keeps running the old copy until then. Files in <code>public/</code> (the dashboard, Swagger UI) are served by nginx straight from your folder and only need a browser refresh. The project is copied instead of shared because Docker Desktop on Windows and macOS reads shared folders slowly: with the folder shared, a request took up to 350 ms instead of about 15 ms.</div></div>
-<p>phpMyAdmin starts with the stack at <a href="http://localhost:8080">localhost:8080</a>. Sign in with your <code>DB_USER</code> and <code>DB_PASSWORD</code>.</p>
+<p><code>--build</code> builds the PHP image first: Docker copies the project into it and Composer installs the packages there, for the same PHP version the app uses. <code>-d</code> runs the containers in the background, so you get your terminal back.</p>
+<p>The first build takes a minute while Composer downloads everything. Later builds reuse the installed packages until <code>composer.lock</code> changes, so they take a few seconds. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
+<h2 id="5-changing-code">5. Changing code</h2>
+<p>This is the one thing that surprises people. The PHP container doesn't read your project folder. It runs the copy that was made when the image was built. So:</p>
+<div class="tbl"><table>
+<thead><tr><th>You changed</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>A PHP file in <code>src/</code> or <code>app/</code>, a template, <code>composer.json</code></td><td><code>docker compose up -d --build</code>, a few seconds</td></tr>
+<tr><td>A file in <code>public/</code>: the admin dashboard, Swagger UI</td><td>Refresh the browser. nginx serves this folder straight from your disk</td></tr>
+<tr><td><code>.env</code> or <code>firebase.json</code></td><td><code>docker compose up -d</code>. These two files are shared with the container, never copied, so your secrets don't end up inside an image</td></tr>
+</tbody></table></div>
+<div class="callout tip"><b>Tip</b><div>Why not just share the whole folder with the container, so every change shows up at once? We did that at first, and on Windows a simple request took up to 350 ms instead of about 15 ms. The story of how we found out why is on the next page, <a href='docker-performance.html'>Why Docker was slow</a>.</div></div>
+<h2 id="6-tools">6. Looking inside</h2>
+<p>phpMyAdmin starts with the stack at <a href="http://localhost:8080">localhost:8080</a>. Sign in with your <code>DB_USER</code> and <code>DB_PASSWORD</code>. You can also connect a database client such as DBeaver or HeidiSQL to <code>127.0.0.1:3306</code> with the same user.</p>
+<p>A few commands that come in handy:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose ps                  <span class="t-com"># which containers are running</span>
+<span class="t-kw">docker</span> compose logs <span class="t-ann">-f</span> php         <span class="t-com"># follow PHP&#x27;s output (Ctrl+C to stop)</span>
+<span class="t-kw">docker</span> compose exec php bash       <span class="t-com"># open a shell inside the PHP container</span>
+<span class="t-kw">docker</span> compose down                <span class="t-com"># stop and remove the containers (data stays)</span></code></pre></div>
+<div class="callout note"><b>Note</b><div>The database and phpMyAdmin listen on <code>127.0.0.1</code> only, so other computers on your Wi-Fi can't reach them. Docker would otherwise open them to the whole network, past your firewall. More on that in <a href='security.html#ports'>Security</a>.</div></div>
 <h2 id="possible-problems">Possible problems</h2>
-<p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set <code>DB_HOST_PORT=3307</code> in <code>.env</code> and start again.</p>
+<p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set <code>DB_HOST_PORT=3307</code> in <code>.env</code> and start again. Port 8080 taken? Set <code>PMA_HOST_PORT</code>.</p>
+<p><b>My PHP change does nothing.</b> The container still runs the old copy. Run <code>docker compose up -d --build</code>.</p>
 <p><b>Settings are ignored.</b> PHP-FPM doesn't pass container environment variables to PHP, so every setting has to be in <code>.env</code>.</p>
+<p><b>Docker started the production stack.</b> The <code>COMPOSE_FILE</code> line is missing from <code>.env</code>. Add it, or run <code>docker compose -f compose.dev.yaml up -d --build</code>.</p>
 
-<nav class="pager"><a class="prev" href="getting-started.html"><small>Previous</small>Getting started</a><a class="next" href="local-setup.html"><small>Next</small>Running without Docker</a></nav>
+<nav class="pager"><a class="prev" href="getting-started.html"><small>Previous</small>Getting started</a><a class="next" href="docker-performance.html"><small>Next</small>Why Docker was slow</a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-install-docker">1. Install Docker</a><a href="#2-create-env">2. Create the .env file</a><a href="#3-database">3. Add the database</a><a href="#4-start">4. Install dependencies and start</a><a href="#possible-problems">Possible problems</a></aside>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#two-stacks">Two stacks: development and production</a><a href="#1-install-docker">1. Install Docker</a><a href="#2-create-env">2. Create the .env file</a><a href="#3-database">3. Add the database</a><a href="#4-start">4. Build and start</a><a href="#5-changing-code">5. Changing code</a><a href="#6-tools">6. Looking inside</a><a href="#possible-problems">Possible problems</a></aside>
 </div>
 <script src="assets/search-index.js"></script>
 <script src="assets/docs.js"></script>

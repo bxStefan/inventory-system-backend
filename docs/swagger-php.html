@@ -19,11 +19,12 @@
 <div class="shell">
 <nav class="side" aria-label="Topics">
 <div class="nav"><a href="index.html">Introduction</a>
-<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="docker-performance.html">Why Docker was slow</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
 <details><summary><a href="architecture.html">Architecture</a></summary><div class="sub"><a href="architecture-docker.html">With Docker</a><a href="architecture-virtualmin.html">Bare metal with Virtualmin</a></div></details>
 <details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
 <details open><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html" class="on">SwaggerPHP step by step</a><a href="swagger-ui.html">Using Swagger UI</a></div></details>
 <a href="dashboard.html">Admin dashboard</a>
+<a href="security.html">Security</a>
 <details><summary><a href="deployment.html">Deployment</a></summary><div class="sub"><a href="deploy-build-script.html">With the build script</a><a href="build-script.html">Build script step by step</a><a href="deploy-docker.html">With Docker on a VPS</a></div></details>
 <a href="phpunit.html">PHPUnit</a>
 <a href="read-more.html">Read more</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>
@@ -32,7 +33,7 @@
 <article>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="api-documentation.html">API documentation</a> / <span>SwaggerPHP step by step</span></nav>
 <h1>SwaggerPHP step by step</h1>
-<p class="mod">Last modified: 5 December 2026</p>
+<p class="mod">Last modified: 6 December 2026</p>
 
 
 <h2 id="1-install">1. Install dependencies</h2>
@@ -73,10 +74,24 @@
 <h2 id="4-serve">4. Serve the spec from Slim</h2>
 <p>One route turns the annotations into JSON:</p>
 <div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/openapi.json&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;getOpenApiSpec&#x27;</span>]);   <span class="t-com">// live spec for Swagger UI</span></code></pre></div>
-<p><code>/openapi.json</code> calls <code>OpenApi\Generator::scan()</code> on <code>src/</code>. A scan takes a couple of seconds, so the result is saved to <code>public/swagger/openapi.json</code> and rebuilt only when a PHP file in <code>src/</code> is newer than that file. That way Swagger UI always shows the code as it is now, and the copy in the repository stays up to date without a separate step.</p>
-<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$openapi</span> = <span class="t-cls">Generator</span>::<span class="t-fn">scan</span>([<span class="t-var">$srcDir</span>])-&gt;<span class="t-fn">toJson</span>();
-file_put_contents(<span class="t-var">$specFile</span>, <span class="t-var">$openapi</span>, LOCK_EX);</code></pre></div>
-<div class="callout warn"><b>Warning</b><div>Don't add a public route that forces a rebuild. Anyone could call it over and over, and each call makes the server scan the code and write a file. Rebuilding only when the code changed gives the same result without that risk.</div></div>
+<p><code>/openapi.json</code> calls <code>OpenApi\Generator::scan()</code>, which reads every PHP file in <code>src/</code> and collects the annotations. That takes a while (about 0.6 s in Docker), much too long to repeat for every visitor. So the route keeps the result in <code>public/swagger/openapi.json</code> and treats that file as a <i>cache</i>:</p>
+<ol class="steps">
+<li>It finds the newest modification time of any PHP file in <code>src/</code>.</li>
+<li>If the saved <code>openapi.json</code> is newer than that, nothing changed since the last scan, so it sends the saved file. That takes a few milliseconds.</li>
+<li>If a source file is newer, or the saved spec still has the server address of another machine (its <code>servers</code> URL doesn't match <code>MAIN_URL_BE</code>), it scans again, saves the new spec and sends it.</li>
+</ol>
+<div class="code"><div class="code-bar"><span>src/Controllers/WebAPIController.php (shortened)</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">if</span> (is_file(<span class="t-var">$specFile</span>) &amp;&amp; filemtime(<span class="t-var">$specFile</span>) &gt; <span class="t-var">$latestChange</span>) {
+    <span class="t-var">$cached</span> = file_get_contents(<span class="t-var">$specFile</span>);
+    <span class="t-var">$serverUrl</span> = json_decode(<span class="t-var">$cached</span>, <span class="t-kw">true</span>)[<span class="t-str">&#x27;servers&#x27;</span>][<span class="t-num">0</span>][<span class="t-str">&#x27;url&#x27;</span>] ?? <span class="t-kw">null</span>;
+    <span class="t-kw">if</span> (<span class="t-var">$serverUrl</span> === <span class="t-var">$_ENV</span>[<span class="t-str">&#x27;MAIN_URL_BE&#x27;</span>])
+        <span class="t-kw">return</span> <span class="t-var">$cached</span>;                       <span class="t-com">// nothing changed: use the cache</span>
+}
+
+<span class="t-var">$openapi</span> = <span class="t-cls">Generator</span>::<span class="t-fn">scan</span>([<span class="t-var">$srcDir</span>])-&gt;<span class="t-fn">toJson</span>();
+file_put_contents(<span class="t-var">$specFile</span>, <span class="t-var">$openapi</span>, LOCK_EX);  <span class="t-com">// save it for the next request</span>
+<span class="t-kw">return</span> <span class="t-var">$openapi</span>;</code></pre></div>
+<p>So Swagger UI always shows the code as it is now, the first visitor after a change waits a moment, and everyone else gets the fast copy. The file is committed to Git too, so anyone can read the spec without running the API. In Docker the PHP container writes its copy inside the image, not into your folder.</p>
+<div class="callout warn"><b>Warning</b><div>This project used to have a public <code>GET /generate-docs</code> route that rescanned the code on every call. That sounds harmless, but anyone could call it in a loop and keep the server busy scanning and writing files. Rebuilding only when the code changed gives the same result, and there is nothing left to abuse. A good rule: a public request should never be able to make the server do expensive work on demand.</div></div>
 <h2 id="5-swagger-ui">5. Point Swagger UI to the spec</h2>
 <p>Swagger UI's files live in <code>public/swagger/</code>. In <code>swagger-initializer.js</code>, the <code>url</code> option points to our route instead of the example Petstore API:</p>
 <div class="code"><div class="code-bar"><span>public/swagger/swagger-initializer.js</span><button class="copy" type="button">Copy</button></div><pre><code>window.ui = SwaggerUIBundle({

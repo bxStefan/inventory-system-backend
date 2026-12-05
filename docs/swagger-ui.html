@@ -19,11 +19,12 @@
 <div class="shell">
 <nav class="side" aria-label="Topics">
 <div class="nav"><a href="index.html">Introduction</a>
-<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
+<details><summary><a href="getting-started.html">Getting started</a></summary><div class="sub"><a href="docker.html">Running with Docker</a><a href="docker-performance.html">Why Docker was slow</a><a href="local-setup.html">Running without Docker</a><a href="environment-variables.html">Environment variables</a></div></details>
 <details><summary><a href="architecture.html">Architecture</a></summary><div class="sub"><a href="architecture-docker.html">With Docker</a><a href="architecture-virtualmin.html">Bare metal with Virtualmin</a></div></details>
 <details><summary><a href="basic-slim-setup.html">Basic Slim setup</a></summary><div class="sub"><a href="slimphp-installation.html">SlimPHP installation and setup</a><a href="project-structure.html">Project structure</a><a href="decoupling.html">Decoupling</a><a href="layers.html">Controllers, services and repositories</a></div></details>
 <details open><summary><a href="api-documentation.html">API documentation</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP step by step</a><a href="swagger-ui.html" class="on">Using Swagger UI</a></div></details>
 <a href="dashboard.html">Admin dashboard</a>
+<a href="security.html">Security</a>
 <details><summary><a href="deployment.html">Deployment</a></summary><div class="sub"><a href="deploy-build-script.html">With the build script</a><a href="build-script.html">Build script step by step</a><a href="deploy-docker.html">With Docker on a VPS</a></div></details>
 <a href="phpunit.html">PHPUnit</a>
 <a href="read-more.html">Read more</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>
@@ -32,23 +33,41 @@
 <article>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="api-documentation.html">API documentation</a> / <span>Using Swagger UI</span></nav>
 <h1>Using Swagger UI</h1>
-<p class="mod">Last modified: 5 December 2026</p>
+<p class="mod">Last modified: 6 December 2026</p>
 
 
 <p>With the stack running, open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a>. Every endpoint is listed by topic, with its parameters, request body and possible responses.</p>
 <h2 id="1-log-in">1. Log in</h2>
 <p>Most endpoints need a token. Open <code>POST /api/auth/login</code>, click <b>Try it out</b>, enter an email and password and click <b>Execute</b>. Copy the token from the response, click <b>Authorize</b> at the top of the page and paste it. From now on Swagger sends it with every request.</p>
 <h2 id="2-try">2. Try a request</h2>
-<p>Open any endpoint, click <b>Try it out</b>, fill in the parameters and <b>Execute</b>. Below the response you'll see how long the request took, for errors too.</p>
+<p>Open any endpoint, click <b>Try it out</b>, fill in the parameters and <b>Execute</b>. Below the response you'll see the status code, the body and the headers, and how long the request took.</p>
+<h2 id="request-duration">How long did it take?</h2>
+<p>The <i>Request duration</i> under each response is the real network time: from the moment the browser sent the request until the last byte of the answer arrived. It is the same number you see in the Network tab of the browser's developer tools. A typical request to the local Docker stack takes 12 to 20 ms.</p>
+<p>That isn't what Swagger UI does on its own. It starts a stopwatch when you click <b>Execute</b> and stops it only after it has finished processing the response. Its own work is counted too, and when the tab is in the background or the computer is busy, the browser slows its timers down. We saw requests that took 12 ms on the network reported as 100 ms and more, which sent us looking for a problem in the API that wasn't there. Swagger UI also showed no duration at all for error responses, exactly when you most want it.</p>
+<p>A small plugin in <code>swagger-initializer.js</code> fixes both. Browsers keep a timing record for every request a page makes (the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Resource_timing">Resource Timing API</a>), and the plugin reads the record of the request you just sent:</p>
+<div class="code"><div class="code-bar"><span>public/swagger/swagger-initializer.js (shortened)</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">const</span> entry = performance.getEntriesByType(<span class="t-str">&quot;resource&quot;</span>)
+    .filter((e) =&gt; e.name === href &amp;&amp; e.startTime &gt;= started - <span class="t-num">1</span> &amp;&amp; e.responseEnd &gt; <span class="t-num">0</span>)
+    .pop();
+<span class="t-kw">return</span> entry ? Math.round(entry.responseEnd - entry.startTime) : null;</code></pre></div>
+<p>If the browser has no record (which is rare), it falls back to a stopwatch.</p>
+<div class="callout tip"><b>Tip</b><div>A general lesson: before you optimise something, check that the measurement is right. A slow number can come from the thing that measures.</div></div>
 <h2 id="3-search">3. Find an endpoint</h2>
-<p>The search box at the top matches paths, methods, summaries and descriptions. Several words narrow it down: <code>post users</code> shows the POST endpoints for users.</p>
+<p>The search box at the top matches paths, methods, summaries, descriptions, operation ids and tags. Several words narrow it down: every word has to match, so <code>post users</code> shows the POST endpoints for users and <code>delete room</code> finds the endpoints that delete rooms.</p>
+<p>Swagger UI's own filter only matches tag names, so a search for <code>password</code> would find nothing. Our search is another small plugin in <code>swagger-initializer.js</code>: it replaces Swagger UI's <code>opsFilter</code> function with one that looks at the whole endpoint.</p>
+<h2 id="errors">Reading errors</h2>
+<p>Two answers tell you what the API decided about your token, rather than about your input:</p>
+<div class="tbl"><table><tbody>
+<tr><td><code>401</code></td><td>No token, an expired one, or a broken one. Log in again and click <b>Authorize</b>.</td></tr>
+<tr><td><code>403</code></td><td>The token is fine, but your role may not use this endpoint, or the id belongs to another company. See <a href="security.html">Security</a>.</td></tr>
+<tr><td><code>429</code></td><td>Too many failed logins. Wait the number of seconds in the <code>Retry-After</code> header.</td></tr>
+</tbody></table></div>
 <h2 id="upgrading">Upgrading Swagger UI</h2>
 <p>Download a new release from <a href="https://github.com/swagger-api/swagger-ui/releases">GitHub</a> and copy the files from its <code>dist/</code> folder into <code>public/swagger/</code>, but keep our <code>swagger-initializer.js</code>: it contains the search and timing additions. Then raise the <code>?v=</code> numbers in <code>index.html</code> so browsers load the new files. The project currently uses version 5.36.0.</p>
 
 <nav class="pager"><a class="prev" href="swagger-php.html"><small>Previous</small>SwaggerPHP step by step</a><a class="next" href="dashboard.html"><small>Next</small>Admin dashboard</a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-log-in">1. Log in</a><a href="#2-try">2. Try a request</a><a href="#3-search">3. Find an endpoint</a><a href="#upgrading">Upgrading Swagger UI</a></aside>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-log-in">1. Log in</a><a href="#2-try">2. Try a request</a><a href="#request-duration">How long did it take?</a><a href="#3-search">3. Find an endpoint</a><a href="#errors">Reading errors</a><a href="#upgrading">Upgrading Swagger UI</a></aside>
 </div>
 <script src="assets/search-index.js"></script>
 <script src="assets/docs.js"></script>
