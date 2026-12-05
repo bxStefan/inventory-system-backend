@@ -2703,7 +2703,7 @@ class WebAPIController
 	 *     path="/api/users/{worker_id}/archived-tasks",
 	 *     operationId="getArchivedTasksByUser",
 	 *     summary="List archived tasks for a user",
-	 *     description="Returns archive records based on role: worker gets the items they scanned, employer gets the tasks they archived, admin gets the whole archive. Any other role gets 401.",
+	 *     description="Returns archive records based on the role in the JWT: worker gets the items they scanned, employer gets the tasks they archived, admin gets the whole archive. Workers and employers can only read their own archive (worker_id must be their own id); a role query parameter, if sent, is ignored.",
 	 *     tags={"Tasks"},
 	 *     @OA\Parameter(
 	 *         name="worker_id",
@@ -2713,24 +2713,25 @@ class WebAPIController
 	 *             type="integer"
 	 *         )
 	 *     ),
-	 *     @OA\Parameter(
-	 *        name="role",
-	 *        in="query",
-	 *        required=true,
-	 *        @OA\Schema(
-	 *            type="string",
-	 *            enum={"worker", "employer", "admin"}
-	 *       )
-	 *     ),
 	 *     @OA\Response(response="200", description="An example resource"),
+	 *     @OA\Response(response="403", description="worker_id is not the signed-in user's id"),
 	 *     security={{"bearerAuth": {}}}
 	 * )
 	 */
 	public function getArchivedTasksByUser(Request $request, Response $response, array $args): Response
 	{
 		$worker_id = (int)$args['worker_id'];
-		$role = (string)($request->getQueryParams()['role'] ?? '');
-		$resp = $this->tasksServices->getArchivedTasksByUser($worker_id, $role);
+		// the role comes from the verified token, never from the request: ?role=admin used to return the whole archive
+		$token = (array)$request->getAttribute('token');
+		$role = (string)($token['role'] ?? '');
+		if ($role !== 'admin' && $worker_id !== (int)($token['client_id'] ?? 0))
+			$resp = [
+				'status' => 403,
+				'message' => 'Forbidden',
+				'description' => 'You can only read your own archive',
+			];
+		else
+			$resp = $this->tasksServices->getArchivedTasksByUser($worker_id, $role);
 		$response->getBody()->write(json_encode($resp));
 		return $response
 			->withHeader('Content-type', 'application/json');

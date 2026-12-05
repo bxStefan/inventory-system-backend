@@ -217,6 +217,14 @@ Send the JWT from `POST /api/auth/login` (or `POST /api/auth/admin/login`) as `A
 - `POST /api/tasks/reminders` (called by a cron job)
 - `GET /api/tasks/{task_id}/report`
 
+The token's `role` also decides what you may call (`Middleware\RequireRole` on the route, 403 otherwise). Admins may call everything.
+
+- **Admin only:** listing, creating, editing, banning and unbanning users (`GET/POST /api/users`, `PUT /api/users/{worker_id}`, `/ban`, `/unban`), `GET /api/logs`, all of `/api/files`, all company management (`GET/POST /api/companies`, `PUT/DELETE /api/companies/{company_id}`, `/restore`) and `GET /api/rooms`.
+- **Employer (or admin):** the company's rooms, teams, active workers and tasks (`/api/companies/{company_id}/...`), creating, editing and deleting rooms and items, room items and active-task checks, `POST /api/qr-codes`, all of `/api/teams`, `POST /api/tasks` and `POST /api/tasks/{task_id}/archive`.
+- **Any signed-in role:** everything else (profile, pictures, password, own tasks, scanning, task status and end).
+
+`GET /api/users/{worker_id}/archived-tasks` takes the role from the token, and workers and employers can only read their own archive.
+
 ### Endpoints
 
 | Method | Path | Purpose |
@@ -241,7 +249,7 @@ Send the JWT from `POST /api/auth/login` (or `POST /api/auth/admin/login`) as `A
 | PUT | `/api/users/{worker_id}/current-task/{task_id}` | Enroll a worker in a task |
 | DELETE | `/api/users/{worker_id}/current-task` | Remove a worker from their task |
 | GET | `/api/users/{worker_id}/tasks` | List a worker's active tasks |
-| GET | `/api/users/{worker_id}/archived-tasks?role=` | List archived tasks for a user (`role`: `worker`, `employer` or `admin`) |
+| GET | `/api/users/{worker_id}/archived-tasks` | List archived tasks for a user (what is returned depends on the token's role) |
 | GET | `/api/logs` | List access logs |
 | POST | `/api/logs/access` | Record a login attempt |
 | POST | `/api/files` | Upload a file to storage |
@@ -311,7 +319,7 @@ The old camelCase routes were removed with no aliases, so clients (the React fro
 | `GET /api/Users/enrollUserToTask/{worker_id}/{task_id}` | **PUT** `/api/users/{worker_id}/current-task/{task_id}` | Method GET → PUT |
 | `GET /api/Users/removeUserFromTask/{worker_id}` | **DELETE** `/api/users/{worker_id}/current-task` | Method GET → DELETE |
 | `GET /api/Tasks/getAllTasksForWorker/{worker_id}` | `GET /api/users/{worker_id}/tasks` | |
-| `GET /api/Tasks/getArchivedTasksByUser/{worker_id}/{role}` | `GET /api/users/{worker_id}/archived-tasks?role={role}` | `role` moves to the query string |
+| `GET /api/Tasks/getArchivedTasksByUser/{worker_id}/{role}` | `GET /api/users/{worker_id}/archived-tasks` | `role` is taken from the JWT; a `role` query parameter is ignored |
 | `GET /api/Logs/getAllLogs` | `GET /api/logs` | |
 | `POST /api/Logs/logAccess` | `POST /api/logs/access` | |
 | `POST /api/FirebaseStorage/uploadFile` | `POST /api/files` | |
