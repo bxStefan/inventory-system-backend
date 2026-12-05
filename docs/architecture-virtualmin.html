@@ -80,7 +80,7 @@
 <thead><tr><th></th><th>With Docker</th><th>With Virtualmin</th></tr></thead>
 <tbody>
 <tr><td>Web server and HTTPS</td><td>Caddy in front, nginx inside the stack</td><td>Apache does both</td></tr>
-<tr><td>How PHP, MariaDB and the web server get there</td><td>Containers, described in <code>compose.yaml</code></td><td>Installed on the system, set up through Virtualmin</td></tr>
+<tr><td>How PHP, MariaDB and the web server get there</td><td>Containers, described in <code>compose.yaml</code>, built from the <code>Dockerfile</code></td><td>Installed on the system, set up through Virtualmin</td></tr>
 <tr><td>How code gets there</td><td>The server pulls it with Git</td><td>You build it and upload it with FileZilla</td></tr>
 <tr><td>Same as on your computer?</td><td>Yes, the same containers</td><td>Close, but the versions are whatever the server has installed</td></tr>
 <tr><td>Managing it</td><td>The command line over SSH</td><td>Mostly clicks in a web panel</td></tr>

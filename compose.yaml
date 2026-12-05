@@ -1,26 +1,34 @@
-# Local development stack. Compose reads the repo-root .env for ${...} interpolation,
-# so the MariaDB credentials below come from the same DB_* values the app uses.
+# Production stack: docker compose up -d --build
+# For development use compose.dev.yaml (published database, phpMyAdmin, public/ served live).
+#
+# - nginx and PHP run from images built from this repo (Dockerfile targets nginx and php); no
+#   project files are mounted except the secrets .env and firebase.json, read-only.
+# - Only the API is published, on 127.0.0.1:8000, for a reverse proxy on the same server
+#   (Caddy or nginx with HTTPS) to forward to. Set HTTP_PORT in .env to change the port.
+# - The database is not published; reach it with docker compose exec, or start phpMyAdmin
+#   (127.0.0.1 only, open it through an SSH tunnel) with: docker compose --profile tools up -d
+# - Every service restarts with Docker, after crashes and reboots.
+# Compose reads the repo-root .env for ${...} interpolation, so the MariaDB credentials below
+# come from the same DB_* values the app uses.
 services:
   nginx:
-    image: nginx:1.27-alpine
+    build:
+      context: .
+      target: nginx
+    restart: unless-stopped
     ports:
-      - "8000:80"
-    volumes:
-      - ./public:/var/www/html/public:ro
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - "127.0.0.1:${HTTP_PORT:-8000}:80"
     depends_on:
       - php
 
   php:
-    # The app runs from the copy built into the image, not from the project folder: on Docker
-    # Desktop for Windows/macOS every file access through a folder mount crosses into the VM
-    # (~2 ms per file), which made requests take 90-350 ms after a few seconds idle instead of ~12 ms.
-    # So code changes need a rebuild: docker compose up -d --build
     build:
       context: .
+      target: php
       args:
-        # 1 leaves dev packages (PHPUnit) out, for servers; set it in .env
-        COMPOSER_NO_DEV: ${COMPOSER_NO_DEV:-0}
+        # dev packages (PHPUnit) are left out unless .env says COMPOSER_NO_DEV=0
+        COMPOSER_NO_DEV: ${COMPOSER_NO_DEV:-1}
+    restart: unless-stopped
     volumes:
       # the secrets stay out of the image (.dockerignore) and are mounted read-only
       - ./.env:/var/www/html/.env:ro
@@ -31,32 +39,31 @@ services:
 
   mariadb:
     image: mariadb:11.4
+    restart: unless-stopped
     environment:
       MARIADB_DATABASE: ${DB_NAME}
       MARIADB_USER: ${DB_USER}
       MARIADB_PASSWORD: ${DB_PASSWORD}
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
-    ports:
-      # host port is overridable (DB_HOST_PORT in .env) for machines that already run MySQL on 3306.
-      # Bound to 127.0.0.1: Docker opens published ports past the host firewall, so without the
-      # address the database would be reachable from the whole network
-      - "127.0.0.1:${DB_HOST_PORT:-3306}:3306"
     volumes:
       - mariadb-data:/var/lib/mysql
+      # .sql files here are imported on the first start of an empty data volume
       - ./docker/mariadb/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
       retries: 10
 
   phpmyadmin:
     image: phpmyadmin:5
+    # not started by default; docker compose --profile tools up -d starts it
+    profiles: [tools]
+    restart: unless-stopped
     environment:
       PMA_HOST: mariadb
     ports:
-      # the admin dashboard's phpMyAdmin link points here; sign in with DB_USER/DB_PASSWORD.
-      # Only reachable from this machine; on a server, open it through an SSH tunnel
+      # only reachable on the server itself: ssh -L 8080:127.0.0.1:8080 user@server
       - "127.0.0.1:${PMA_HOST_PORT:-8080}:80"
     depends_on:
       - mariadb

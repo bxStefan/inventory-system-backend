@@ -87,7 +87,7 @@ mkdir</span> <span class="t-ann">-p</span> <span class="t-str">&quot;$DEST_DIR&q
 <thead><tr><th>Copied</th><th>Left out</th></tr></thead>
 <tbody><tr>
 <td><code>app</code> <code>public</code> <code>src</code> <code>templates</code>: the application<br><code>.env</code> <code>firebase.json</code>: settings and keys<br><code>.htaccess</code>: Apache rewrites<br><code>composer.json</code> <code>composer.lock</code>: the package list</td>
-<td><code>vendor</code>: installed fresh in the next step<br><code>tests</code> <code>phpunit.xml</code>: only needed during development<br><code>docker</code> <code>compose.yaml</code> <code>Dockerfile</code>: the local stack<br><code>bin</code> <code>docs</code> <code>.git</code>: tools and history</td>
+<td><code>vendor</code>: installed fresh in the next step<br><code>tests</code> <code>phpunit.xml</code>: only needed during development<br><code>docker</code> <code>compose.yaml</code> <code>compose.dev.yaml</code> <code>Dockerfile</code>: the Docker stacks<br><code>bin</code> <code>docs</code> <code>.git</code>: tools and history</td>
 </tr></tbody></table></div>
 <h2 id="5-composer">5. Install production packages</h2>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">cd</span> <span class="t-str">&quot;$DEST_DIR/&quot;</span> || exit

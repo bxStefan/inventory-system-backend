@@ -139,11 +139,17 @@ Start the server
 
 ## Run with Docker
 
-The `compose.yaml` stack runs nginx → PHP 8.2-FPM → MariaDB 11.4, The PHP container runs the copy of the project built into its image, not the project folder: on Docker Desktop (Windows/macOS) reading code through a mounted folder made requests take up to 350 ms instead of ~15 ms. So **after changing PHP code, run `docker compose up -d --build` again**. Only `.env` and `firebase.json` are mounted (read-only), and nginx serves `public/` straight from the folder, so dashboard and Swagger UI changes only need a browser refresh.
+There are two stacks, both nginx → PHP 8.2-FPM → MariaDB 11.4:
 
-Copy `.env.example` to `.env` (and add `firebase.json`), then set the DB values for the compose network:
+- `compose.dev.yaml` for your computer: API on port 8000, MariaDB and phpMyAdmin published on `127.0.0.1`, `public/` served straight from the project folder.
+- `compose.yaml` for production: see [Deploy with Docker](#deploy-with-docker).
+
+In both, the PHP container runs the copy of the project built into its image, not the project folder: on Docker Desktop (Windows/macOS) reading code through a mounted folder made requests take up to 350 ms instead of ~15 ms. So **after changing PHP code, run `docker compose up -d --build` again**. Only `.env` and `firebase.json` are mounted (read-only). In the dev stack nginx serves `public/` from the folder, so dashboard and Swagger UI changes only need a browser refresh.
+
+Copy `.env.example` to `.env` (and add `firebase.json`). Keep its `COMPOSE_FILE=compose.dev.yaml` line, which makes plain `docker compose` commands use the dev stack, then set the DB values for the compose network:
 
 ```dotenv
+COMPOSE_FILE=compose.dev.yaml
 DB_DRIVER=mysql
 DB_HOST=mariadb
 DB_CHARSET=utf8mb4
@@ -151,7 +157,7 @@ DB_USER=inventory        # any user except root — MariaDB creates it on first 
 LOCAL_STORAGE_URL=/var/www/html/public/
 ```
 
-Start the stack. The build installs the packages inside the image, against PHP 8.2; that layer is cached until `composer.lock` changes, so later rebuilds take seconds. `COMPOSER_NO_DEV=1` in `.env` leaves dev packages (PHPUnit) out, for servers
+Start the stack. The build installs the packages inside the image, against PHP 8.2; that layer is cached until `composer.lock` changes, so later rebuilds take seconds.
 
 ```bash
   docker compose up -d --build
@@ -159,7 +165,7 @@ Start the stack. The build installs the packages inside the image, against PHP 8
 
 The API is served at `http://localhost:8000`, and MariaDB is reachable from this machine only (bound to `127.0.0.1`) on port `3306` with the `DB_USER`/`DB_PASSWORD` credentials. If something on your machine already uses `3306` (e.g. a local MySQL), set `DB_HOST_PORT` in `.env` to another port such as `3307`.
 
-phpMyAdmin runs at `http://localhost:8080`, also bound to `127.0.0.1` so other machines can't reach it (sign in with `DB_USER`/`DB_PASSWORD`; on a server, use an SSH tunnel: `ssh -L 8080:127.0.0.1:8080 user@server`); the admin dashboard links to it. Set `PMA_HOST_PORT` in `.env` to use another port, and update the `pma` link in `public/dash/assets/dashboard.js` to match.
+phpMyAdmin runs at `http://localhost:8080`, also bound to `127.0.0.1` so other machines can't reach it (sign in with `DB_USER`/`DB_PASSWORD`); the admin dashboard links to it. Set `PMA_HOST_PORT` in `.env` to use another port, and update the `pma` link in `public/dash/assets/dashboard.js` to match.
 
 > The repo doesn't ship a database schema. Put a `.sql` dump in `docker/mariadb/init/` before the first `docker compose up` and MariaDB will import it. It only runs on an empty data volume, so use `docker compose down -v` to re-import.
 
@@ -168,6 +174,20 @@ Run tests in the container
 ```bash
   docker compose exec php vendor/bin/phpunit
 ```
+
+## Deploy with Docker
+
+`compose.yaml` is the production stack. On the server, leave `COMPOSE_FILE` out of `.env` (or point it at `compose.yaml`), set `IS_DEV=false`, then:
+
+```bash
+  docker compose up -d --build
+```
+
+- nginx and PHP both run from images built from the repo (the `nginx` and `php` targets in the `Dockerfile`); nothing but `.env` and `firebase.json` is mounted.
+- The API is published on `127.0.0.1:8000` only (`HTTP_PORT` in `.env` changes the port), for a reverse proxy with HTTPS on the same server, e.g. Caddy: `reverse_proxy 127.0.0.1:8000`.
+- MariaDB is not published at all. phpMyAdmin is not started by default: `docker compose --profile tools up -d` starts it on `127.0.0.1:8080`; open it through an SSH tunnel (`ssh -L 8080:127.0.0.1:8080 user@server`).
+- Dev packages are left out (`COMPOSER_NO_DEV` defaults to `1`), PHP uses `php.ini-production` plus `docker/php/app.ini` (OPcache never rechecks files, no `X-Powered-By`), and every container restarts after a crash or reboot.
+- To update: `git pull && docker compose up -d --build`.
 
 ## Running Tests
 

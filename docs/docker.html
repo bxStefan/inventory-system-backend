@@ -38,10 +38,11 @@
 <p>Docker runs everything the API needs in three containers, so you don't have to install PHP, a web server or a database on your machine. The PHP container runs a copy of the project that is built into its image, so after you change PHP code you rebuild it with one command.</p>
 <ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>Browser</b><small>localhost:8000</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#009639"><use href="img/logos.svg#nginx"/></svg></span><b>nginx</b><small>serves public/</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="img/logos.svg#php"/></svg></span><b>PHP-FPM 8.2</b><small>runs index.php</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#003545"><use href="img/logos.svg#mariadb"/></svg></span><b>MariaDB 11.4</b><small>the database</small></li></ol>
 <h2 id="1-install-docker">1. Install Docker</h2>
-<p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running. Everything below is described in <code>compose.yaml</code> in the project root.</p>
+<p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running. Everything below is described in <code>compose.dev.yaml</code> in the project root, the development stack. <code>compose.yaml</code> next to it is the production stack, see <a href="deploy-docker.html">With Docker on a VPS</a>.</p>
 <h2 id="2-create-env">2. Create the .env file</h2>
-<p>Copy <code>.env.example</code> to <code>.env</code> and fill it in (see <a href="environment-variables.html">Environment variables</a>). For Docker, the database settings must point to the MariaDB container:</p>
-<div class="code"><div class="code-bar"><span>.env</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">DB_DRIVER</span>=<span class="t-str">mysql</span>
+<p>Copy <code>.env.example</code> to <code>.env</code> and fill it in (see <a href="environment-variables.html">Environment variables</a>). Keep the <code>COMPOSE_FILE</code> line: it makes every <code>docker compose</code> command use the development stack. For Docker, the database settings must point to the MariaDB container:</p>
+<div class="code"><div class="code-bar"><span>.env</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">COMPOSE_FILE</span>=<span class="t-str">compose.dev.yaml</span>
+<span class="t-var">DB_DRIVER</span>=<span class="t-str">mysql</span>
 <span class="t-var">DB_HOST</span>=<span class="t-str">mariadb</span>
 <span class="t-var">DB_CHARSET</span>=<span class="t-str">utf8mb4</span>
 <span class="t-var">DB_USER</span>=<span class="t-str">inventory</span>

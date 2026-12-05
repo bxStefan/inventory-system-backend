@@ -304,10 +304,10 @@ page("docker.html", f'''
 <p>Docker runs everything the API needs in three containers, so you don't have to install PHP, a web server or a database on your machine. The PHP container runs a copy of the project that is built into its image, so after you change PHP code you rebuild it with one command.</p>
 {pipe([("browser","Browser","localhost:8000"),("nginx","nginx","serves public/"),("php","PHP-FPM 8.2","runs index.php"),("mariadb","MariaDB 11.4","the database")])}
 {h2("1-install-docker", "1. Install Docker")}
-<p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running. Everything below is described in {c("compose.yaml")} in the project root.</p>
+<p>Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> and make sure it is running. Everything below is described in {c("compose.dev.yaml")} in the project root, the development stack. {c("compose.yaml")} next to it is the production stack, see <a href="deploy-docker.html">With Docker on a VPS</a>.</p>
 {h2("2-create-env", "2. Create the .env file")}
-<p>Copy {c(".env.example")} to {c(".env")} and fill it in (see <a href="environment-variables.html">Environment variables</a>). For Docker, the database settings must point to the MariaDB container:</p>
-{code("ini", "DB_DRIVER=mysql\nDB_HOST=mariadb\nDB_CHARSET=utf8mb4\nDB_USER=inventory\nLOCAL_STORAGE_URL=/var/www/html/public/")}
+<p>Copy {c(".env.example")} to {c(".env")} and fill it in (see <a href="environment-variables.html">Environment variables</a>). Keep the {c("COMPOSE_FILE")} line: it makes every {c("docker compose")} command use the development stack. For Docker, the database settings must point to the MariaDB container:</p>
+{code("ini", "COMPOSE_FILE=compose.dev.yaml\nDB_DRIVER=mysql\nDB_HOST=mariadb\nDB_CHARSET=utf8mb4\nDB_USER=inventory\nLOCAL_STORAGE_URL=/var/www/html/public/")}
 <p>Compose reads the same {c("DB_NAME")}, {c("DB_USER")} and {c("DB_PASSWORD")} values to create the database and its user, so you only set them once. Don't use {c("root")} as the user. Put the Firebase service account file {c("firebase.json")} next to {c(".env")}.</p>
 {h2("3-database", "3. Add the database")}
 <p>The repository doesn't contain a schema. Put a {c(".sql")} dump into {c("docker/mariadb/init/")} and MariaDB imports it the first time it starts.</p>
@@ -587,7 +587,7 @@ page("architecture-virtualmin.html", f'''
 <thead><tr><th></th><th>With Docker</th><th>With Virtualmin</th></tr></thead>
 <tbody>
 <tr><td>Web server and HTTPS</td><td>Caddy in front, nginx inside the stack</td><td>Apache does both</td></tr>
-<tr><td>How PHP, MariaDB and the web server get there</td><td>Containers, described in {c("compose.yaml")}</td><td>Installed on the system, set up through Virtualmin</td></tr>
+<tr><td>How PHP, MariaDB and the web server get there</td><td>Containers, described in {c("compose.yaml")}, built from the {c("Dockerfile")}</td><td>Installed on the system, set up through Virtualmin</td></tr>
 <tr><td>How code gets there</td><td>The server pulls it with Git</td><td>You build it and upload it with FileZilla</td></tr>
 <tr><td>Same as on your computer?</td><td>Yes, the same containers</td><td>Close, but the versions are whatever the server has installed</td></tr>
 <tr><td>Managing it</td><td>The command line over SSH</td><td>Mostly clicks in a web panel</td></tr>
@@ -661,7 +661,8 @@ TREE = '''root/
 ├── tests/              PHPUnit tests
 ├── vendor/             installed by Composer
 ├── .env.example
-├── compose.yaml
+├── compose.yaml        production Docker stack
+├── compose.dev.yaml    development Docker stack
 ├── Dockerfile
 └── composer.json'''
 page("project-structure.html", f'''
@@ -975,16 +976,6 @@ NEW_URL_FE="https://your-frontend.example\"""", "bin/build-vars.sh")}
 {note(f"Want to know what every line of the script does, or write one like it yourself? Read <a href='build-script.html'>Build script step by step</a>.", "tip")}
 ''')
 
-COMPOSE_OVERRIDE = """services:
-  nginx:
-    ports: !override
-      - "127.0.0.1:8000:80"   # only Caddy on this server can reach the API
-  phpmyadmin:
-    ports: !override
-      - "127.0.0.1:8080:80"   # reach it through an SSH tunnel
-  mariadb:
-    ports: !reset []          # the database is never published"""
-
 page("deploy-docker.html", f'''
 <p>On a VPS you run the same Docker stack as on your own machine. The server pulls the code with Git, Docker runs nginx, PHP and MariaDB, and Caddy in front of it takes care of HTTPS. No CI pipelines, no extra services: a plain Linux server.</p>
 {pipe([("git","Git","pulls the code"),("ubuntu","Ubuntu server","your VPS"),("docker","Docker Compose","nginx, PHP, MariaDB"),("caddy","Caddy","HTTPS on port 443"),("browser","Users","api.example.com")])}
@@ -1008,20 +999,22 @@ MAIN_URL_BE=https://api.example.com
 MAIN_URL_FE=https://app.example.com
 DB_HOST=mariadb
 DB_USER=inventory
-DB_PASSWORD=a-long-random-password
-COMPOSER_NO_DEV=1""")}
-<p>{c("COMPOSER_NO_DEV=1")} leaves development packages such as PHPUnit out of the server's image. {c("firebase.json")} and the database dump are not in Git, so copy them from your computer:</p>
+DB_PASSWORD=a-long-random-password""")}
+<p>Leave out the {c("COMPOSE_FILE")} line from {c(".env.example")}: without it Docker Compose uses {c("compose.yaml")}, the production stack. {c("firebase.json")} and the database dump are not in Git, so copy them from your computer:</p>
 {code("bash", """scp firebase.json your-user@api.example.com:inventory-system-backend/
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/""")}
 {note(f"Set {c('IS_DEV=false')}. Otherwise error responses show file paths and code details to anyone.", "warn")}
-{h2("5-override", "5. Adjust Docker for production")}
-<p>{c("compose.yaml")} is made for development: it publishes the API on port 8000 to the whole network, and phpMyAdmin on 8080 and the database on 3306 to the server itself ({c("127.0.0.1")}). Docker opens published ports past the firewall, so on a public server we also keep the API behind Caddy and don't publish the database at all. Create {c("compose.override.yaml")} next to it; Docker Compose reads it automatically:</p>
-{code("text", COMPOSE_OVERRIDE, "compose.override.yaml")}
-<p>{c("!override")} and {c("!reset")} replace the port lists from {c("compose.yaml")} instead of adding to them. They need Docker Compose 2.24 or newer, which the install script above gives you.</p>
+{h2("5-stack", "5. What the production stack does")}
+<p>{c("compose.yaml")} is made for a public server. Compared with the development stack:</p>
+<ul>
+<li>nginx and PHP run from images built from the repository. The only files they read from the server's folder are {c(".env")} and {c("firebase.json")}.</li>
+<li>The API is published on {c("127.0.0.1:8000")} only, so it is reachable just through Caddy, which adds HTTPS. Docker opens published ports past the firewall, so this address matters.</li>
+<li>The database is not published at all, and phpMyAdmin only starts when you ask for it (see below).</li>
+<li>Development packages such as PHPUnit are left out, PHP uses its recommended production settings, and every container starts again after a crash or a reboot.</li>
+</ul>
 {h2("6-start", "6. Start the stack")}
-<p>On Linux the PHP container runs as the {c("www-data")} user (id 33), so give it the upload folder first. Then start the stack; the PHP container installs the packages on its first start:</p>
-{code("bash", """mkdir -p public/tmp && sudo chown -R 33:33 public/tmp
-docker compose up -d --build
+<p>The first build takes a few minutes while Docker downloads PHP and Composer installs the packages:</p>
+{code("bash", """docker compose up -d --build
 docker compose ps""")}
 <p>All three containers should show as running. {c("curl -I http://127.0.0.1:8000/swagger/")} on the server should answer with {c("200 OK")}.</p>
 {h2("7-https", "7. Turn on HTTPS")}
@@ -1037,11 +1030,13 @@ sudo ufw allow 80,443/tcp
 sudo ufw enable""")}
 <p>Only SSH and the web ports stay open. Port 80 is needed for Caddy to get its certificate and to redirect visitors to HTTPS.</p>
 {h2("phpmyadmin", "Using phpMyAdmin")}
-<p>phpMyAdmin listens only on the server itself. To open it, forward the port over SSH from your computer:</p>
+<p>phpMyAdmin is not started with the stack. Start it when you need it, and stop it afterwards:</p>
+{code("bash", """docker compose --profile tools up -d\ndocker compose --profile tools stop phpmyadmin""")}
+<p>It listens only on the server itself. To open it, forward the port over SSH from your computer:</p>
 {code("bash", "ssh -L 8080:127.0.0.1:8080 your-user@api.example.com")}
 <p>While that connection is open, <a href="http://localhost:8080">localhost:8080</a> on your computer shows the server's phpMyAdmin, so the admin dashboard's link works too.</p>
 {h2("updating", "Updating")}
-<p>When there is new code, pull it and rebuild. If {c("composer.lock")} changed, the PHP container installs the new packages as it starts:</p>
+<p>When there is new code, pull it and rebuild. The images are rebuilt with the new code, and the packages are installed again only if {c("composer.lock")} changed:</p>
 {code("bash", """git pull
 docker compose up -d --build""")}
 {h2("backups-and-cron", "Backups and scheduled jobs")}
@@ -1143,7 +1138,7 @@ page("build-script.html", f'''
 <thead><tr><th>Copied</th><th>Left out</th></tr></thead>
 <tbody><tr>
 <td>{c("app")} {c("public")} {c("src")} {c("templates")}: the application<br>{c(".env")} {c("firebase.json")}: settings and keys<br>{c(".htaccess")}: Apache rewrites<br>{c("composer.json")} {c("composer.lock")}: the package list</td>
-<td>{c("vendor")}: installed fresh in the next step<br>{c("tests")} {c("phpunit.xml")}: only needed during development<br>{c("docker")} {c("compose.yaml")} {c("Dockerfile")}: the local stack<br>{c("bin")} {c("docs")} {c(".git")}: tools and history</td>
+<td>{c("vendor")}: installed fresh in the next step<br>{c("tests")} {c("phpunit.xml")}: only needed during development<br>{c("docker")} {c("compose.yaml")} {c("compose.dev.yaml")} {c("Dockerfile")}: the Docker stacks<br>{c("bin")} {c("docs")} {c(".git")}: tools and history</td>
 </tr></tbody></table></div>
 {h2("5-composer", "5. Install production packages")}
 {code("bash", COMPOSER)}

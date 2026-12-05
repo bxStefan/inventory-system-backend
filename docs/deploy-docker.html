@@ -57,28 +57,22 @@ sudo usermod <span class="t-ann">-aG</span> docker <span class="t-var">$USER</sp
 <span class="t-var">MAIN_URL_FE</span>=<span class="t-str">https://app.example.com</span>
 <span class="t-var">DB_HOST</span>=<span class="t-str">mariadb</span>
 <span class="t-var">DB_USER</span>=<span class="t-str">inventory</span>
-<span class="t-var">DB_PASSWORD</span>=<span class="t-str">a-long-random-password</span>
-<span class="t-var">COMPOSER_NO_DEV</span>=<span class="t-str">1</span></code></pre></div>
-<p><code>COMPOSER_NO_DEV=1</code> leaves development packages such as PHPUnit out of the server's image. <code>firebase.json</code> and the database dump are not in Git, so copy them from your computer:</p>
+<span class="t-var">DB_PASSWORD</span>=<span class="t-str">a-long-random-password</span></code></pre></div>
+<p>Leave out the <code>COMPOSE_FILE</code> line from <code>.env.example</code>: without it Docker Compose uses <code>compose.yaml</code>, the production stack. <code>firebase.json</code> and the database dump are not in Git, so copy them from your computer:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code>scp firebase.json your-user@api.example.com:inventory-system-backend/
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/</code></pre></div>
 <div class="callout warn"><b>Warning</b><div>Set <code>IS_DEV=false</code>. Otherwise error responses show file paths and code details to anyone.</div></div>
-<h2 id="5-override">5. Adjust Docker for production</h2>
-<p><code>compose.yaml</code> is made for development: it publishes the API on port 8000 to the whole network, and phpMyAdmin on 8080 and the database on 3306 to the server itself (<code>127.0.0.1</code>). Docker opens published ports past the firewall, so on a public server we also keep the API behind Caddy and don't publish the database at all. Create <code>compose.override.yaml</code> next to it; Docker Compose reads it automatically:</p>
-<div class="code"><div class="code-bar"><span>compose.override.yaml</span><button class="copy" type="button">Copy</button></div><pre><code>services:
-  nginx:
-    ports: !override
-      - &quot;127.0.0.1:8000:80&quot;   # only Caddy on this server can reach the API
-  phpmyadmin:
-    ports: !override
-      - &quot;127.0.0.1:8080:80&quot;   # reach it through an SSH tunnel
-  mariadb:
-    ports: !reset []          # the database is never published</code></pre></div>
-<p><code>!override</code> and <code>!reset</code> replace the port lists from <code>compose.yaml</code> instead of adding to them. They need Docker Compose 2.24 or newer, which the install script above gives you.</p>
+<h2 id="5-stack">5. What the production stack does</h2>
+<p><code>compose.yaml</code> is made for a public server. Compared with the development stack:</p>
+<ul>
+<li>nginx and PHP run from images built from the repository. The only files they read from the server's folder are <code>.env</code> and <code>firebase.json</code>.</li>
+<li>The API is published on <code>127.0.0.1:8000</code> only, so it is reachable just through Caddy, which adds HTTPS. Docker opens published ports past the firewall, so this address matters.</li>
+<li>The database is not published at all, and phpMyAdmin only starts when you ask for it (see below).</li>
+<li>Development packages such as PHPUnit are left out, PHP uses its recommended production settings, and every container starts again after a crash or a reboot.</li>
+</ul>
 <h2 id="6-start">6. Start the stack</h2>
-<p>On Linux the PHP container runs as the <code>www-data</code> user (id 33), so give it the upload folder first. Then start the stack; the PHP container installs the packages on its first start:</p>
-<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">mkdir</span> <span class="t-ann">-p</span> public/tmp &amp;&amp; sudo chown <span class="t-ann">-R</span> 33:33 public/tmp
-<span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span>
+<p>The first build takes a few minutes while Docker downloads PHP and Composer installs the packages:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span>
 <span class="t-kw">docker</span> compose ps</code></pre></div>
 <p>All three containers should show as running. <code>curl -I http://127.0.0.1:8000/swagger/</code> on the server should answer with <code>200 OK</code>.</p>
 <h2 id="7-https">7. Turn on HTTPS</h2>
@@ -94,11 +88,14 @@ sudo ufw allow 80,443/tcp
 sudo ufw enable</code></pre></div>
 <p>Only SSH and the web ports stay open. Port 80 is needed for Caddy to get its certificate and to redirect visitors to HTTPS.</p>
 <h2 id="phpmyadmin">Using phpMyAdmin</h2>
-<p>phpMyAdmin listens only on the server itself. To open it, forward the port over SSH from your computer:</p>
+<p>phpMyAdmin is not started with the stack. Start it when you need it, and stop it afterwards:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose <span class="t-ann">--profile</span> tools up <span class="t-ann">-d</span>
+<span class="t-kw">docker</span> compose <span class="t-ann">--profile</span> tools stop phpmyadmin</code></pre></div>
+<p>It listens only on the server itself. To open it, forward the port over SSH from your computer:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code>ssh <span class="t-ann">-L</span> 8080:127.0.0.1:8080 your-user@api.example.com</code></pre></div>
 <p>While that connection is open, <a href="http://localhost:8080">localhost:8080</a> on your computer shows the server's phpMyAdmin, so the admin dashboard's link works too.</p>
 <h2 id="updating">Updating</h2>
-<p>When there is new code, pull it and rebuild. If <code>composer.lock</code> changed, the PHP container installs the new packages as it starts:</p>
+<p>When there is new code, pull it and rebuild. The images are rebuilt with the new code, and the packages are installed again only if <code>composer.lock</code> changed:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">git</span> pull
 <span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
 <h2 id="backups-and-cron">Backups and scheduled jobs</h2>
@@ -110,7 +107,7 @@ sudo ufw enable</code></pre></div>
 <nav class="pager"><a class="prev" href="build-script.html"><small>Previous</small>Build script step by step</a><a class="next" href="phpunit.html"><small>Next</small>PHPUnit</a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-server">1. Prepare the server</a><a href="#2-install">2. Install Docker, Git and Caddy</a><a href="#3-clone">3. Get the code</a><a href="#4-configure">4. Add the settings and secrets</a><a href="#5-override">5. Adjust Docker for production</a><a href="#6-start">6. Start the stack</a><a href="#7-https">7. Turn on HTTPS</a><a href="#8-firewall">8. Close everything else</a><a href="#phpmyadmin">Using phpMyAdmin</a><a href="#updating">Updating</a><a href="#backups-and-cron">Backups and scheduled jobs</a></aside>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#1-server">1. Prepare the server</a><a href="#2-install">2. Install Docker, Git and Caddy</a><a href="#3-clone">3. Get the code</a><a href="#4-configure">4. Add the settings and secrets</a><a href="#5-stack">5. What the production stack does</a><a href="#6-start">6. Start the stack</a><a href="#7-https">7. Turn on HTTPS</a><a href="#8-firewall">8. Close everything else</a><a href="#phpmyadmin">Using phpMyAdmin</a><a href="#updating">Updating</a><a href="#backups-and-cron">Backups and scheduled jobs</a></aside>
 </div>
 <script src="assets/search-index.js"></script>
 <script src="assets/docs.js"></script>
