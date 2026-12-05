@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalacija i prva ruta | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<link rel="alternate" hreflang="en" href="../slimphp-installation.html">
+<link rel="alternate" hreflang="sr" href="slimphp-installation.html">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Pretraži dokumentaciju (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Pretraga</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="../slimphp-installation.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
+  <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Teme">
+<div class="nav"><a href="index.html">Uvod</a>
+<details><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html">Pokretanje uz Docker</a><a href="docker-performance.html">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
+<details open><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html" class="on">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP korak po korak</a><a href="swagger-ui.html">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html">Admin panel</a>
+<a href="security.html">Bezbednost</a>
+<details><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html">Docker na VPS-u</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="basic-slim-setup.html">Osnove Slim aplikacije</a> / <span>Instalacija i prva ruta</span></nav>
+<h1>Instalacija i prva ruta</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<h2 id="1-install">1. Instalirajte zavisnosti</h2>
+<p>Composerom instalirajte Slim i jednu PSR-7 implementaciju (objekte koji predstavljaju zahteve i odgovore):</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">composer</span> require slim/slim:<span class="t-str">&quot;4.*&quot;</span>
+<span class="t-kw">composer</span> require slim/psr7</code></pre></div>
+<h2 id="2-htaccess">2. Svaki zahtev ide na index.php</h2>
+<p>Slim aplikacija ima jednu ulaznu tačku, <code>public/index.php</code>. Na Apacheu se za to brinu dva mala <code>.htaccess</code> fajla; prikazani su u poglavlju <a href="local-setup.html#apache">Pokretanje bez Dockera</a>. Uz Docker isti posao obavlja nginx.</p>
+<h2 id="3-first-route">3. Prvi redovi koda</h2>
+<p>U <code>public/index.php</code> učitajte Composerov autoloader, napravite aplikaciju, dodajte osnovni middleware i jednu rutu:</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Kopiraj</button></div><pre><code>&lt;?php
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ResponseInterface <span class="t-kw">as</span> Response;
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ServerRequestInterface <span class="t-kw">as</span> Request;
+<span class="t-kw">use</span> <span class="t-cls">Slim</span>\<span class="t-cls">Factory</span>\AppFactory;
+<span class="t-kw">use</span> <span class="t-cls">Selective</span>\<span class="t-cls">BasePath</span>\BasePathMiddleware;
+
+<span class="t-kw">require</span> __DIR__ . <span class="t-str">&#x27;/../vendor/autoload.php&#x27;</span>;
+
+<span class="t-var">$app</span> = <span class="t-cls">AppFactory</span>::<span class="t-fn">create</span>();
+
+<span class="t-var">$app</span>-&gt;<span class="t-fn">addBodyParsingMiddleware</span>();
+<span class="t-var">$app</span>-&gt;<span class="t-fn">add</span>(<span class="t-kw">new</span> BasePathMiddleware(<span class="t-var">$app</span>));
+<span class="t-var">$app</span>-&gt;<span class="t-fn">addRoutingMiddleware</span>();
+<span class="t-var">$app</span>-&gt;<span class="t-fn">addErrorMiddleware</span>(<span class="t-kw">true</span>, <span class="t-kw">false</span>, <span class="t-kw">false</span>);
+
+<span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/&#x27;</span>, <span class="t-kw">function</span> (Request <span class="t-var">$request</span>, Response <span class="t-var">$response</span>) {
+    <span class="t-var">$response</span>-&gt;<span class="t-fn">getBody</span>()-&gt;<span class="t-fn">write</span>(<span class="t-str">&#x27;Hello World&#x27;</span>);
+    <span class="t-kw">return</span> <span class="t-var">$response</span>;
+});
+
+<span class="t-var">$app</span>-&gt;<span class="t-fn">run</span>();</code></pre></div>
+<p>Otvorite sajt i videćete Hello World. To je cela, kompletna Slim aplikacija.</p>
+<h2 id="4-why-split">4. Zašto tu ne stajemo</h2>
+<p>Ovo radi, ali pravi API ima više middleware-a i desetine ruta (ovaj projekat ih ima preko šezdeset). Kada je sve u jednom fajlu, brzo postane nepregledno. Na sledećim stranicama je opisano kako smo ga razbili na delove.</p>
+
+<nav class="pager"><a class="prev" href="basic-slim-setup.html"><small>Prethodno</small>Osnove Slim aplikacije</a><a class="next" href="project-structure.html"><small>Sledeće</small>Struktura projekta</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#1-install">1. Instalirajte zavisnosti</a><a href="#2-htaccess">2. Svaki zahtev ide na index.php</a><a href="#3-first-route">3. Prvi redovi koda</a><a href="#4-why-split">4. Zašto tu ne stajemo</a></aside>
+</div>
+<script src="../assets/search-index.sr.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker na VPS-u | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<link rel="alternate" hreflang="en" href="../deploy-docker.html">
+<link rel="alternate" hreflang="sr" href="deploy-docker.html">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Pretraži dokumentaciju (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Pretraga</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="../deploy-docker.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
+  <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Teme">
+<div class="nav"><a href="index.html">Uvod</a>
+<details><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html">Pokretanje uz Docker</a><a href="docker-performance.html">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP korak po korak</a><a href="swagger-ui.html">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html">Admin panel</a>
+<a href="security.html">Bezbednost</a>
+<details open><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html" class="on">Docker na VPS-u</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="deployment.html">Postavljanje na server</a> / <span>Docker na VPS-u</span></nav>
+<h1>Docker na VPS-u</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<p>Na VPS-u pokrećete isti Docker stek kao na svom računaru. Server povlači kod Gitom, Docker pokreće nginx, PHP i MariaDB, a Caddy ispred svega brine o HTTPS-u. Bez CI pipeline-ova i dodatnih servisa: običan Linux server.</p>
+<ol class="pipe"><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#F05032"><use href="../img/logos.svg#git"/></svg></span><b>Git</b><small>povlači kod</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#E95420"><use href="../img/logos.svg#ubuntu"/></svg></span><b>Ubuntu server</b><small>vaš VPS</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#2496ED"><use href="../img/logos.svg#docker"/></svg></span><b>Docker Compose</b><small>nginx, PHP, MariaDB</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#1F88C0"><use href="../img/logos.svg#caddy"/></svg></span><b>Caddy</b><small>HTTPS na portu 443</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>Korisnici</b><small>api.example.com</small></li></ol>
+<p>Primeri koriste Ubuntu 24.04 i adresu <code>api.example.com</code>; zamenite je svojim domenom.</p>
+<h2 id="1-server">1. Pripremite server</h2>
+<p>Iznajmite mali VPS (1 procesor i 2 GB RAM-a su sasvim dovoljni) i usmerite domen na njega: dodajte <code>A</code> zapis za <code>api.example.com</code> sa IP adresom servera. Zatim se prijavite:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code>ssh your-user@api.example.com</code></pre></div>
+<h2 id="2-install">2. Instalirajte Docker, Git i Caddy</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code>sudo apt update
+sudo apt install <span class="t-ann">-y</span> git caddy
+curl <span class="t-ann">-fsSL</span> https://get.docker.com | sudo sh
+sudo usermod <span class="t-ann">-aG</span> docker <span class="t-var">$USER</span></code></pre></div>
+<p>Poslednji red vam omogućava da pokrećete <code>docker</code> bez <code>sudo</code>. Da bi to proradilo, odjavite se i ponovo prijavite.</p>
+<h2 id="3-clone">3. Preuzmite kod</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">git</span> clone https://github.com/bxStefan/inventory-system-backend.git
+<span class="t-kw">cd</span> inventory-system-backend</code></pre></div>
+<h2 id="4-configure">4. Dodajte podešavanja i tajne</h2>
+<p>Napravite <code>.env</code> na serveru, isto kao <a href="docker.html#2-create-env">lokalno</a>, ali sa produkcijskim vrednostima:</p>
+<div class="code"><div class="code-bar"><span>.env</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-var">IS_DEV</span>=<span class="t-str">false</span>
+<span class="t-var">MAIN_URL_BE</span>=<span class="t-str">https://api.example.com</span>
+<span class="t-var">MAIN_URL_FE</span>=<span class="t-str">https://app.example.com</span>
+<span class="t-var">DB_HOST</span>=<span class="t-str">mariadb</span>
+<span class="t-var">DB_USER</span>=<span class="t-str">inventory</span>
+<span class="t-var">DB_PASSWORD</span>=<span class="t-str">a-long-random-password</span></code></pre></div>
+<p>Izostavite red <code>COMPOSE_FILE</code> iz <code>.env.example</code>: bez njega Docker Compose koristi <code>compose.yaml</code>, produkcijski stek. <code>firebase.json</code> i dump baze nisu u Gitu, pa ih iskopirajte sa svog računara:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code>scp firebase.json your-user@api.example.com:inventory-system-backend/
+scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/</code></pre></div>
+<div class="callout warn"><b>Pažnja</b><div>Podesite <code>IS_DEV=false</code>. Inače odgovori sa greškom svakome pokazuju putanje fajlova i detalje koda.</div></div>
+<h2 id="5-stack">5. Šta radi produkcijski stek</h2>
+<p><code>compose.yaml</code> je napravljen za server na internetu. Pokreće iste programe kao stek za razvoj koji znate iz poglavlja <a href="docker.html#two-stacks">Pokretanje uz Docker</a>, ali sa drugačijim podešavanjima. Evo šta se menja i zašto:</p>
+<div class="tbl"><table>
+<thead><tr><th>Šta</th><th>Zašto</th></tr></thead>
+<tbody>
+<tr><td>nginx i PHP rade iz image-a napravljenih od repozitorijuma, sa kodom unutra. Iz foldera na serveru se čitaju samo <code>.env</code> i <code>firebase.json</code>, i to samo za čitanje</td><td>Server pokreće tačno ono što je napravljeno, i niko ne može da promeni kod koji radi izmenom fajla u folderu. Tajne ostaju van image-a</td></tr>
+<tr><td>API sluša samo na <code>127.0.0.1:8000</code></td><td>Sa njim razgovara samo Caddy, na istom serveru, i dodaje HTTPS. Bez te adrese Docker bi otvorio port 8000 ka internetu mimo firewalla, a API bi bio dostupan i preko običnog HTTP-a</td></tr>
+<tr><td>MariaDB nema objavljen port</td><td>Bazu koristi samo PHP kontejner, i do nje stiže unutar Dockerove mreže. Spolja niko ne može ni da pokuša sa lozinkom</td></tr>
+<tr><td>phpMyAdmin se pokreće samo kada ga zatražite</td><td>Admin stranica za bazu je omiljena meta. Radi samo dok je koristite (pogledajte <a href="#phpmyadmin">ispod</a>)</td></tr>
+<tr><td><code>COMPOSER_NO_DEV=1</code>: bez PHPUnita i ostalih razvojnih paketa</td><td>Manje koda na serveru, manje toga što može da pođe po zlu</td></tr>
+<tr><td>PHP koristi <code>php.ini-production</code> plus <code>docker/php/app.ini</code></td><td>Greške se beleže u log, a ne prikazuju posetiocima; nema PHP verzije u zaglavljima; OPcache nikad ponovo ne proverava fajlove, jer ne mogu da se promene (pogledajte <a href="docker-performance.html#the-fix">Zašto je Docker bio spor</a>)</td></tr>
+<tr><td><code>restart: unless-stopped</code> na svakom servisu</td><td>Posle pada ili restarta servera kontejneri se sami ponovo pokreću</td></tr>
+</tbody></table></div>
+<p>Zašto je svaka od ovih stavki bitna, više piše u poglavlju <a href="security.html">Bezbednost</a>.</p>
+<h2 id="6-start">6. Pokrenite stek</h2>
+<p>Prvi build traje nekoliko minuta, dok Docker preuzima PHP, a Composer instalira pakete:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span>
+<span class="t-kw">docker</span> compose ps</code></pre></div>
+<p>Sva tri kontejnera (nginx, php i mariadb) treba da budu u stanju running. <code>curl -I http://127.0.0.1:8000/swagger/</code> na serveru treba da odgovori sa <code>200 OK</code>. Sa vašeg računara ista adresa za sada ne odgovara, i tako i treba: do porta 8000 može samo sam server.</p>
+<div class="callout tip"><b>Savet</b><div>Želite prvo da isprobate produkcijski stek na svom Windows računaru? Pokrenite <code>docker compose -f compose.yaml up -d --build</code> i otvorite <code>http://127.0.0.1:8000/swagger/</code>. Koristite <code>127.0.0.1</code>, a ne <code>localhost</code>: stek sluša samo na IPv4, a Windows prvo pokušava IPv6 i čeka oko 200 ms pre nego što odustane, pa svaki zahtev izgleda sporo.</div></div>
+<h2 id="7-https">7. Uključite HTTPS</h2>
+<p>Caddy sam pribavlja i obnavlja besplatan sertifikat od Let's Encrypta. Zamenite sadržaj fajla <code>/etc/caddy/Caddyfile</code> sledećim:</p>
+<div class="code"><div class="code-bar"><span>/etc/caddy/Caddyfile</span><button class="copy" type="button">Kopiraj</button></div><pre><code>api.example.com {
+    reverse_proxy 127.0.0.1:8000
+}</code></pre></div>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code>sudo systemctl reload caddy</code></pre></div>
+<p>Otvorite <code>https://api.example.com/swagger/</code> u pregledaču. Katanac znači da je uspelo.</p>
+<h2 id="8-firewall">8. Zatvorite sve ostalo</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code>sudo ufw allow OpenSSH
+sudo ufw allow 80,443/tcp
+sudo ufw enable</code></pre></div>
+<p>Otvoreni ostaju samo SSH i veb portovi. Port 80 je potreban Caddyju da bi dobio sertifikat i preusmerio posetioce na HTTPS.</p>
+<div class="callout warn"><b>Pažnja</b><div>ufw ne kontroliše portove koje Docker objavljuje: Docker ispred njega dodaje sopstvena pravila. Zato stek vezuje svoje portove za <code>127.0.0.1</code> umesto da se oslanja na firewall. Proverite sa <code>docker compose ps</code>: svaki objavljeni port treba da počinje sa <code>127.0.0.1:</code>.</div></div>
+<h2 id="phpmyadmin">Korišćenje phpMyAdmina</h2>
+<p>phpMyAdmin se ne pokreće sa stekom. U <code>compose.yaml</code> pripada <i>profilu</i> <code>tools</code>: Compose preskače servise sa profilom osim ako taj profil ne navedete. Pokrenite ga kada vam zatreba, a posle ga zaustavite:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">docker</span> compose <span class="t-ann">--profile</span> tools up <span class="t-ann">-d</span>
+<span class="t-kw">docker</span> compose <span class="t-ann">--profile</span> tools stop phpmyadmin</code></pre></div>
+<p>Sluša samo na samom serveru. Da biste ga otvorili, prosledite port preko SSH-a sa svog računara:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code>ssh <span class="t-ann">-L</span> 8080:127.0.0.1:8080 your-user@api.example.com</code></pre></div>
+<p><code>-L 8080:127.0.0.1:8080</code> znači: slušaj na portu 8080 na mom računaru i sve što tamo stigne prenesi kroz šifrovanu SSH vezu na port 8080 na serveru. Dok je ta veza otvorena, <a href="http://localhost:8080">localhost:8080</a> na vašem računaru prikazuje phpMyAdmin sa servera, pa radi i link iz admin panela. Bez vašeg SSH ključa niko ne može da stigne do njega.</p>
+<h2 id="updating">Ažuriranje</h2>
+<p>Kontejneri pokreću kod koji je bio u image-ima kada su napravljeni, pa sam <code>git pull</code> ništa ne menja. Povucite kod, pa napravite novi build. Image-i se prave sa novim kodom, kontejneri se zamenjuju, a paketi se ponovo instaliraju samo ako se <code>composer.lock</code> promenio:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">git</span> pull
+<span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
+<h2 id="backups-and-cron">Rezervne kopije i zakazani poslovi</h2>
+<p>Redovno pravite kopiju baze. Ova komanda pravi dump sa podacima za prijavu koje kontejner već zna:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">docker</span> compose exec <span class="t-ann">-T</span> mariadb sh <span class="t-ann">-c</span> <span class="t-str">&#x27;mariadb-dump -u&quot;$MARIADB_USER&quot; -p&quot;$MARIADB_PASSWORD&quot; &quot;$MARIADB_DATABASE&quot;&#x27;</span> &gt; backup-<span class="t-var">$(date +%F)</span>.sql</code></pre></div>
+<p>Mejlovi sa podsetnicima za zadatke šalju se kada nešto pozove <code>POST /api/tasks/reminders</code>. Dodajte to u crontab servera (<code>crontab -e</code>), da se pokreće svakog jutra u 8:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code>0 8 * * * curl <span class="t-ann">-fsS</span> <span class="t-ann">-X</span> POST https://api.example.com/api/tasks/reminders &gt; /dev/null</code></pre></div>
+
+<nav class="pager"><a class="prev" href="build-script.html"><small>Prethodno</small>Build skripta red po red</a><a class="next" href="phpunit.html"><small>Sledeće</small>PHPUnit</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#1-server">1. Pripremite server</a><a href="#2-install">2. Instalirajte Docker, Git i Caddy</a><a href="#3-clone">3. Preuzmite kod</a><a href="#4-configure">4. Dodajte podešavanja i tajne</a><a href="#5-stack">5. Šta radi produkcijski stek</a><a href="#6-start">6. Pokrenite stek</a><a href="#7-https">7. Uključite HTTPS</a><a href="#8-firewall">8. Zatvorite sve ostalo</a><a href="#phpmyadmin">Korišćenje phpMyAdmina</a><a href="#updating">Ažuriranje</a><a href="#backups-and-cron">Rezervne kopije i zakazani poslovi</a></aside>
+</div>
+<script src="../assets/search-index.sr.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

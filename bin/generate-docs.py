@@ -10,8 +10,11 @@ Only the Python standard library is needed. Code samples that quote project file
 (.htaccess, build.sh, phpunit.xml, ...) are read from the repo, so they stay current.
 Shared files that are not generated: docs/assets/docs.css, docs/assets/docs.js,
 docs/img/ and docs/fonts/.
+
+The same pages in Serbian go to docs/sr/; their text is in bin/docs-sr.py, which this script runs
+after the English pages. A content change belongs in both files.
 """
-import sys, re, html, json, pathlib
+import sys, re, html, json, pathlib, unicodedata
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs"
 
@@ -20,9 +23,31 @@ def src(rel):
     """Read a project file to quote it in the docs."""
     return (ROOT / rel).read_text(encoding="utf-8")
 (OUT / "assets").mkdir(exist_ok=True)
-MODIFIED = "6 December 2026"  # "Last modified" on every page; update when the content changes
+MODIFIED = (2026, 12, 6)  # "Last modified" on every page (year, month, day); update when the content changes
 REPO = "https://github.com/bxStefan/inventory-system-backend"
 README_API = REPO + "/blob/insys-refresh/README.md#api-reference"
+
+# ------------------------------------------------------------------ languages
+# English pages go to docs/, Serbian ones to docs/sr/ under the same file names. The Serbian content,
+# page titles and diagram labels live in bin/docs-sr.py, which this script runs after the English pages.
+LANG = "en"
+LANGS = {"en": ("EN", "Read in English"), "sr": ("SR", "Na srpskom")}  # code and label of the language link, in that language
+UI = {
+    "en": {"site": "Inventory System Docs", "copy": "Copy", "note": "Note", "tip": "Tip", "warn": "Warning", "menu": "Show topics",
+           "search": "Search", "search_label": "Search the docs (Ctrl+K)", "theme": "Switch theme", "topics": "Topics", "gh": "Source on GitHub",
+           "crumbs": "Breadcrumb", "prev": "Previous", "next": "Next", "toc": "On this page", "modified": "Last modified", "enlarge": "Enlarge diagram",
+           "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]},
+}
+SR_LABELS = {}  # English diagram label -> Serbian, filled by docs-sr.py
+def ui(key):
+    return UI[LANG][key]
+def tr(text):
+    """A diagram label in the current language."""
+    return SR_LABELS.get(text, text) if LANG == "sr" and text else text
+def modified():
+    y, m, d = MODIFIED
+    month = ui("months")[m - 1]
+    return f"{d}. {month} {y}." if LANG == "sr" else f"{d} {month} {y}"
 
 # ------------------------------------------------------------------ highlighting
 KW_PHP = r"\b(?:use|return|function|class|public|private|protected|declare|namespace|require|require_once|new|fn|if|else|foreach|as|extends|static|true|false|null|void|string|int|array|bool|self|parent|echo)\b"
@@ -56,13 +81,13 @@ LANG_LABEL = {"php": "PHP", "bash": "Shell", "ini": ".env", "apache": "Apache", 
 def code(lang, src, title=None):
     src = src.strip("\n")
     label = title or LANG_LABEL[lang]
-    return f'<div class="code"><div class="code-bar"><span>{html.escape(label)}</span><button class="copy" type="button">Copy</button></div><pre><code>{hl(src, lang)}</code></pre></div>'
+    return f'<div class="code"><div class="code-bar"><span>{html.escape(label)}</span><button class="copy" type="button">{ui("copy")}</button></div><pre><code>{hl(src, lang)}</code></pre></div>'
 
 def c(x):  # inline code
     return f"<code>{html.escape(x)}</code>"
 
 def note(text, kind="note"):
-    title = {"note": "Note", "tip": "Tip", "warn": "Warning"}[kind]
+    title = ui(kind)
     return f'<div class="callout {kind}"><b>{title}</b><div>{text}</div></div>'
 
 # ------------------------------------------------------------------ logos and icons
@@ -120,18 +145,18 @@ for f, t, kids in NAV:
 
 def sidebar(cur):
     out = []
-    for f, t, kids in NAV:
+    for f, _, kids in NAV:
         active = ' class="on"' if f == cur else ""
         if kids:
             opened = " open" if cur == f or PARENT.get(cur) == f else ""
-            sub = "".join(f'<a href="{kf}"{" class=\"on\"" if kf == cur else ""}>{kt}</a>' for kf, kt in kids)
-            out.append(f'<details{opened}><summary><a href="{f}"{active}>{t}</a></summary><div class="sub">{sub}</div></details>')
+            sub = "".join(f'<a href="{kf}"{" class=\"on\"" if kf == cur else ""}>{TITLE[kf]}</a>' for kf, _ in kids)
+            out.append(f'<details{opened}><summary><a href="{f}"{active}>{TITLE[f]}</a></summary><div class="sub">{sub}</div></details>')
         else:
-            out.append(f'<a href="{f}"{active}>{t}</a>')
-    gh = f'<a class="side-gh" href="{REPO}"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>Source on GitHub</a>'
+            out.append(f'<a href="{f}"{active}>{TITLE[f]}</a>')
+    gh = f'<a class="side-gh" href="{REPO}"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>{ui("gh")}</a>'
     return '<div class="nav">' + "\n".join(out) + '</div>' + gh
 
-SEARCH = []
+SEARCH = {"en": [], "sr": []}
 def plain(h):
     h = re.sub(r'<div class="code-bar">.*?</div>', " ", h)
     h = re.sub(r"<svg[\s\S]*?</svg>\s*</div>", " ", h)  # diagram labels are not prose
@@ -139,6 +164,7 @@ def plain(h):
     return re.sub(r"\s+", " ", html.unescape(h)).strip()[:700]
 
 THEME_JS ="try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}"
+GLOBE = "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"
 def page(fname, body, lead_img=None, wide=False):
     title = TITLE[fname]
     heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body)
@@ -146,56 +172,73 @@ def page(fname, body, lead_img=None, wide=False):
     crumbs = ""
     if fname in PARENT:
         p = PARENT[fname]
-        crumbs = f'<nav class="crumbs" aria-label="Breadcrumb"><a href="{p}">{TITLE[p]}</a> / <span>{title}</span></nav>'
+        crumbs = f'<nav class="crumbs" aria-label="{ui("crumbs")}"><a href="{p}">{TITLE[p]}</a> / <span>{title}</span></nav>'
     i = ORDER.index(fname)
-    prev = f'<a class="prev" href="{ORDER[i-1]}"><small>Previous</small>{TITLE[ORDER[i-1]]}</a>' if i > 0 else "<span></span>"
-    nxt = f'<a class="next" href="{ORDER[i+1]}"><small>Next</small>{TITLE[ORDER[i+1]]}</a>' if i + 1 < len(ORDER) else "<span></span>"
-    doc_title = "Inventory System Docs" if fname == "index.html" else f"{title} | Inventory System Docs"
+    prev = f'<a class="prev" href="{ORDER[i-1]}"><small>{ui("prev")}</small>{TITLE[ORDER[i-1]]}</a>' if i > 0 else "<span></span>"
+    nxt = f'<a class="next" href="{ORDER[i+1]}"><small>{ui("next")}</small>{TITLE[ORDER[i+1]]}</a>' if i + 1 < len(ORDER) else "<span></span>"
+    site = ui("site")
+    doc_title = site if fname == "index.html" else f"{title} | {site}"
     img = f'<img class="lead-img" src="{lead_img[0]}" alt="{lead_img[1]}">' if lead_img else ""
+    # the same page in the other language: docs/x.html <-> docs/sr/x.html
+    other = "sr" if LANG == "en" else "en"
+    other_href = f"sr/{fname}" if LANG == "en" else f"../{fname}"
+    en_href, sr_href = (fname, f"sr/{fname}") if LANG == "en" else (f"../{fname}", fname)
+    html_lang = "sr-Latn" if LANG == "sr" else "en"
+    index_js = "assets/search-index.js" if LANG == "en" else "assets/search-index.sr.js"
     html_doc = f'''<!DOCTYPE html>
-<html lang="en">
+<html lang="{html_lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{doc_title}</title>
 <link rel="icon" href="img/favicon.svg">
+<link rel="alternate" hreflang="en" href="{en_href}">
+<link rel="alternate" hreflang="sr" href="{sr_href}">
 <link rel="stylesheet" href="assets/docs.css">
 <script>{THEME_JS}</script>
 </head>
 <body{' class="wide"' if wide else ''}>
 <header class="top">
-  <button class="menu" type="button" aria-label="Show topics" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">Inventory System Docs</a>
+  <button class="menu" type="button" aria-label="{ui("menu")}" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">{site}</a>
   <span class="grow"></span>
-  <button class="search-btn" type="button" aria-label="Search the docs (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
-  <button class="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+  <button class="search-btn" type="button" aria-label="{ui("search_label")}"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>{ui("search")}</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="{other_href}" hreflang="{other}" lang="{other}" title="{LANGS[other][1]}" aria-label="{LANGS[other][1]}"><svg viewBox="0 0 24 24"><path d="{GLOBE}"/></svg><span>{LANGS[other][0]}</span></a>
+  <button class="theme" type="button" aria-label="{ui("theme")}"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
 </header>
 <div class="shell">
-<nav class="side" aria-label="Topics">
+<nav class="side" aria-label="{ui("topics")}">
 {sidebar(fname)}
 </nav>
 <main>
 <article>
 {crumbs}
 <h1>{title}</h1>
-<p class="mod">Last modified: {MODIFIED}</p>
+<p class="mod">{ui("modified")}: {modified()}</p>
 {img}
 {body}
 <nav class="pager">{prev}{nxt}</nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page">{('<b>On this page</b>' + toc) if toc else ''}</aside>
+<aside class="toc" aria-label="{ui("toc")}">{(f'<b>{ui("toc")}</b>' + toc) if toc else ''}</aside>
 </div>
-<script src="assets/search-index.js"></script>
+<script src="{index_js}"></script>
 <script src="assets/docs.js"></script>
 </body>
 </html>
 '''
-    (OUT / fname).write_text(html_doc, encoding="utf-8", newline="\n")
+    out = OUT
+    if LANG != "en":
+        out = OUT / LANG
+        out.mkdir(exist_ok=True)
+        # shared files stay in docs/: one folder up from docs/sr/
+        html_doc = re.sub(r'((?:src|href)=")((?:img|assets)/)', r"\1../\2", html_doc)
+    (out / fname).write_text(html_doc, encoding="utf-8", newline="\n")
     parts = re.split(r'<h2 id="([^"]+)">(.*?)</h2>', body)
-    SEARCH.append({"p": fname, "t": title, "s": title, "a": "", "x": plain(parts[0])})
+    index = SEARCH[LANG]
+    index.append({"p": fname, "t": title, "s": title, "a": "", "x": plain(parts[0])})
     for k in range(1, len(parts), 3):
-        SEARCH.append({"p": fname, "t": title, "s": re.sub("<[^>]+>", "", parts[k + 1]), "a": parts[k], "x": plain(parts[k + 2])})
+        index.append({"p": fname, "t": title, "s": re.sub("<[^>]+>", "", parts[k + 1]), "a": parts[k], "x": plain(parts[k + 2])})
 
 def h2(i, t):
     return f'<h2 id="{i}">{t}</h2>'
@@ -219,11 +262,14 @@ OXY = {400: [250, 286, 347, 554, 606, 917, 721, 207, 297, 297, 540, 550, 247, 32
 def text_w(t, size, bold=False):
     tbl = OXY[700 if bold else 400]
     extra = {"«": 95, "»": 96, "→": 97}
+    # letters with diacritics (č ć š ž đ) are about as wide as their base letter
+    t = "".join(ch if ch in extra else {"đ": "d", "Đ": "D"}.get(ch, unicodedata.normalize("NFD", ch)[0]) for ch in t)
     return sum(tbl[extra[ch]] if ch in extra else tbl[ord(ch) - 32] if 32 <= ord(ch) < 127 else 600 for ch in t) * size / 1000
 
 LINES = {"st": (12, False, 16), "nm": (16, True, 21), "an": (14.5, True, 19), "sub": (13, False, 17)}  # size, bold, line height
 def u_head(x, y, w, h, stereo, name, icon, sub=None, top=False, nk="nm"):
     """Icon and text lines («stereotype», name, note), centred in the box; with top=True, centred across the top only."""
+    name, sub = tr(name), tr(sub)
     lines = ([("st", f"«{stereo}»")] if stereo else []) + [(nk, name)] + ([("sub", sub)] if sub else [])
     tw = max(text_w(t, LINES[k][0], LINES[k][1]) for k, t in lines)
     th = sum(LINES[k][2] for k, _ in lines)
@@ -262,7 +308,7 @@ def u_line(pts, mid, label=None, at=None, dashed=False, arrow=True, anchor="midd
     out = f'<polyline class="u-ln{" dash" if dashed else ""}" points="{d}"{m}/>'
     if label:
         lx, ly = at
-        out += f'<text class="u-lbl" x="{lx}" y="{ly}" text-anchor="{anchor}">{E(label)}</text>'
+        out += f'<text class="u-lbl" x="{lx}" y="{ly}" text-anchor="{anchor}">{E(tr(label))}</text>'
     return out
 
 def u_port(x, y, label, dx=-10, anchor="end"):
@@ -271,9 +317,9 @@ def u_port(x, y, label, dx=-10, anchor="end"):
 def uml(mid, vb, title, body, caption):
     defs = f'<defs><marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="u-head" d="M0 0L10 5L0 10z"/></marker></defs>'
     # the round button opens the diagram full screen (docs.js); the icon is ICONS-style line art
-    zoom = '<button class="uml-zoom" type="button" aria-label="Enlarge diagram"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>'
-    return (f'<figure class="uml"><div class="uml-scroll"><svg viewBox="{vb}" role="img" aria-label="{E(title)}">{defs}{body}</svg></div>'
-            f'<figcaption><span>{caption}</span>{zoom}</figcaption></figure>')
+    zoom = f'<button class="uml-zoom" type="button" aria-label="{ui("enlarge")}"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>'
+    return (f'<figure class="uml"><div class="uml-scroll"><svg viewBox="{vb}" role="img" aria-label="{E(tr(title))}">{defs}{body}</svg></div>'
+            f'<figcaption><span>{tr(caption)}</span>{zoom}</figcaption></figure>')
 
 # ================================================================== pages
 page("index.html", f'''
@@ -465,8 +511,10 @@ $dEnv->safeLoad();''')}
 {note(f"Never commit {c('.env')} or {c('firebase.json')}. If a secret does get pushed, change it, because it stays in the Git history.", "warn")}
 ''', ("img/dotenv.png", "phpdotenv by Vance Lucas and Graham Campbell"))
 
-M = "ua1"
-SYSTEM_DIAGRAM = uml(M, "0 0 1200 636", "UML deployment diagram of the inventory system", "".join([
+# the diagrams are functions, so each language draws them with its own labels (tr() in the u_* helpers)
+def system_diagram():
+  M = "ua1"
+  return uml(M, "0 0 1200 636", "UML deployment diagram of the inventory system", "".join([
     # where people use it
     u_node(20, 100, 240, 184, "device", "User's device", "browser", "workers and employers", top=True),
     u_env(36, 170, 208, 98, "Web browser", top=True),
@@ -501,8 +549,9 @@ SYSTEM_DIAGRAM = uml(M, "0 0 1200 636", "UML deployment diagram of the inventory
     u_line([(898, 462), (966, 462), (966, 528), (998, 528)], M, "files", (982, 520)),
 ]), "The whole system. Arrows point from the side that opens the connection.")
 
-M = "ua2"
-DEV_DIAGRAM = uml(M, "0 0 1200 420", "UML deployment diagram of the system on a developer's computer", "".join([
+def dev_diagram():
+  M = "ua2"
+  return uml(M, "0 0 1200 420", "UML deployment diagram of the system on a developer's computer", "".join([
     u_node(20, 40, 920, 360, "device", "Your computer", "terminal", top=True),
     u_env(44, 100, 208, 160, "Web browser", top=True),
     u_art(56, 144, 184, 46, "InSystem app", "react"),
@@ -526,7 +575,8 @@ DEV_DIAGRAM = uml(M, "0 0 1200 420", "UML deployment diagram of the system on a 
     u_line([(675, 214), (675, 266), (970, 266), (970, 322), (998, 322)], M, "files", (850, 258)),
 ]), "The same system on one computer, for development. Arrows point from the side that opens the connection.")
 
-VIRTUALMIN_DIAGRAM = uml("ua3", "0 0 1200 646", "UML deployment diagram of the inventory system on a server managed with Virtualmin", "".join([
+def virtualmin_diagram():
+  return uml("ua3", "0 0 1200 646", "UML deployment diagram of the inventory system on a server managed with Virtualmin", "".join([
     # where people use it: the same as with Docker
     u_node(20, 100, 240, 184, "device", "User's device", "browser", "workers and employers", top=True),
     u_env(36, 170, 208, 98, "Web browser", top=True),
@@ -598,7 +648,7 @@ page("architecture.html", f'''
 page("architecture-docker.html", f'''
 <p>Here the API server is a Linux VPS with Docker. nginx, PHP and MariaDB run in containers, the same ones you run at home, and Caddy in front of them takes care of HTTPS. If the shapes are new to you, read <a href="architecture.html#reading-the-diagrams">Reading the diagrams</a> first.</p>
 {h2("the-system", "The system")}
-{SYSTEM_DIAGRAM}
+{system_diagram()}
 <p>Follow a worker who scans an item:</p>
 <ol class="steps">
 <li>They open the InSystem app. The browser downloads the React app from the <b>frontend host</b>, which only serves static files.</li>
@@ -623,7 +673,7 @@ page("architecture-docker.html", f'''
 </tbody></table></div>
 <p>Notice that on the server nothing is shared between the project folder and the containers except the two secret files. The server runs exactly the images that were built, and a new version means building new images. How to set up the server is described in <a href="deploy-docker.html">With Docker on a VPS</a>, and why it is only Caddy that faces the internet in <a href="security.html#ports">Security</a>.</p>
 {h2("on-your-computer", "On your computer")}
-{DEV_DIAGRAM}
+{dev_diagram()}
 <p>For development everything runs on one machine, with the same containers. The differences:</p>
 <ul>
 <li>There is no Caddy and no HTTPS: the API answers on <a href="http://localhost:8000">localhost:8000</a>, and the React app runs from its own dev server.</li>
@@ -638,7 +688,7 @@ page("architecture-virtualmin.html", f'''
 <p>Not every server runs Docker. Many hosting companies and schools give you a plain Linux server with <a href="https://www.virtualmin.com/">Virtualmin</a>, a web control panel built on top of Webmin. Apache, PHP and MariaDB are then installed directly on the operating system (on <i>bare metal</i>, people say, even when the server is a VPS), and you manage them from your browser instead of the command line.</p>
 <p>The outside of the system stays the same as on the <a href="architecture-docker.html">Docker page</a>. Only the inside of the API server changes.</p>
 {h2("the-system", "The system")}
-{VIRTUALMIN_DIAGRAM}
+{virtualmin_diagram()}
 <p>Follow the same worker who scans an item:</p>
 <ol class="steps">
 <li>They open the InSystem app. The browser downloads the React app from <b>Vercel</b>, which hosts the built frontend.</li>
@@ -1441,7 +1491,14 @@ page("read-more.html", f'''
 <p>Official documentation for the packages and tools used in this project.</p>
 <ul class="links">{"".join(f'<li><a href="{u}">{logo(l)}<span>{n}</span></a></li>' for l, n, u in LINKS)}</ul>
 ''')
-print("pages:", len(ORDER))
 
-(OUT / "assets" / "search-index.js").write_text("window.DOCS_INDEX=" + json.dumps(SEARCH, ensure_ascii=False, separators=(",", ":")) + ";" + chr(10), encoding="utf-8", newline=chr(10))
-print("search entries:", len(SEARCH))
+# ------------------------------------------------------------------ Serbian: the same pages in docs/sr/
+LANG = "sr"
+EN_TITLE = dict(TITLE)
+exec(compile((ROOT / "bin" / "docs-sr.py").read_text(encoding="utf-8"), "docs-sr.py", "exec"))
+assert set(TITLE) == set(EN_TITLE), "docs-sr.py must give every page a Serbian title"
+assert not [f for f in ORDER if f not in {e["p"] for e in SEARCH["sr"]}], "docs-sr.py must write every page"
+
+for lang, name in (("en", "search-index.js"), ("sr", "search-index.sr.js")):
+    (OUT / "assets" / name).write_text("window.DOCS_INDEX=" + json.dumps(SEARCH[lang], ensure_ascii=False, separators=(",", ":")) + ";" + chr(10), encoding="utf-8", newline=chr(10))
+    print(f"{lang}: {len(ORDER)} pages, {len(SEARCH[lang])} search entries")

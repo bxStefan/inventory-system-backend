@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHPUnit | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<link rel="alternate" hreflang="en" href="../phpunit.html">
+<link rel="alternate" hreflang="sr" href="phpunit.html">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Pretraži dokumentaciju (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Pretraga</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="../phpunit.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
+  <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Teme">
+<div class="nav"><a href="index.html">Uvod</a>
+<details><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html">Pokretanje uz Docker</a><a href="docker-performance.html">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP korak po korak</a><a href="swagger-ui.html">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html">Admin panel</a>
+<a href="security.html">Bezbednost</a>
+<details><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html">Docker na VPS-u</a></div></details>
+<a href="phpunit.html" class="on">PHPUnit</a>
+<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+</nav>
+<main>
+<article>
+
+<h1>PHPUnit</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<h2 id="1-install">1. Instalirajte PHPUnit</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">composer</span> require <span class="t-ann">--dev</span> phpunit/phpunit</code></pre></div>
+<p>Instaliramo ga kao razvojnu zavisnost, jer aplikaciji nije potreban za rad, a build za server ga izostavlja.</p>
+<h2 id="2-configure">2. Podesite ga</h2>
+<p><code>phpunit.xml</code> u korenu projekta govori PHPUnitu gde su testovi:</p>
+<div class="code"><div class="code-bar"><span>phpunit.xml</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">&lt;?xml</span> <span class="t-ann">version</span>=<span class="t-str">&quot;1.0&quot;</span> <span class="t-ann">encoding</span>=<span class="t-str">&quot;utf-8&quot;</span> <span class="t-kw">?&gt;</span>
+<span class="t-kw">&lt;phpunit</span> <span class="t-ann">colors</span>=<span class="t-str">&quot;true&quot;</span><span class="t-kw">&gt;</span>
+    <span class="t-kw">&lt;testsuites</span><span class="t-kw">&gt;</span>
+        <span class="t-kw">&lt;testsuite</span> <span class="t-ann">name</span>=<span class="t-str">&quot;unit&quot;</span><span class="t-kw">&gt;</span>
+            <span class="t-kw">&lt;directory</span><span class="t-kw">&gt;</span>tests/Unit<span class="t-kw">&lt;/directory</span><span class="t-kw">&gt;</span>
+        <span class="t-kw">&lt;/testsuite</span><span class="t-kw">&gt;</span>
+    <span class="t-kw">&lt;/testsuites</span><span class="t-kw">&gt;</span>
+<span class="t-kw">&lt;/phpunit</span><span class="t-kw">&gt;</span></code></pre></div>
+<h2 id="3-write">3. Napišite test</h2>
+<p>Test klasa se zove kao klasa koju testira, plus <code>Test</code>: testovi za <code>TokenUtility</code> su u <code>TokenUtilityTest</code>. Svaka test metoda počinje sa <code>test</code> i proverava jednu stvar pomoću tvrdnje (assertion):</p>
+<div class="code"><div class="code-bar"><span>tests/Unit/TokenUtilityTest.php</span><button class="copy" type="button">Kopiraj</button></div><pre><code>&lt;?php
+<span class="t-kw">namespace</span> Unit;
+
+<span class="t-kw">use</span> <span class="t-cls">PHPUnit</span>\<span class="t-cls">Framework</span>\TestCase;
+<span class="t-kw">use</span> <span class="t-cls">Utilities</span>\TokenUtility;
+
+<span class="t-kw">class</span> TokenUtilityTest <span class="t-kw">extends</span> TestCase
+{
+    <span class="t-kw">public</span> <span class="t-kw">function</span> testGenerateToken(): <span class="t-kw">void</span>
+    {
+        <span class="t-var">$tokenUtility</span> = <span class="t-kw">new</span> TokenUtility();
+
+        <span class="t-var">$token</span> = <span class="t-var">$tokenUtility</span>-&gt;<span class="t-fn">GenerateBasicToken</span>(<span class="t-num">16</span>);
+
+        <span class="t-var">$this</span>-&gt;<span class="t-fn">assertIsString</span>(<span class="t-var">$token</span>);
+        <span class="t-var">$this</span>-&gt;<span class="t-fn">assertEquals</span>(<span class="t-num">32</span>, strlen(<span class="t-var">$token</span>));
+    }
+}</code></pre></div>
+<p>16 nasumičnih bajtova zapisanih heksadecimalno daju string od 32 znaka, i upravo to proveravamo.</p>
+<h2 id="4-run">4. Pokrenite testove</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">vendor/bin/phpunit</span>
+<span class="t-kw">vendor/bin/phpunit</span> <span class="t-ann">--filter</span> testGenerateToken
+<span class="t-kw">docker</span> compose exec php vendor/bin/phpunit</code></pre></div>
+<div class="code"><div class="code-bar"><span>Izlaz</span><button class="copy" type="button">Kopiraj</button></div><pre><code>PHPUnit 11.5.2 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.36
+Configuration: /var/www/html/phpunit.xml
+
+..                                                  2 / 2 (100%)
+
+Time: 00:00.338, Memory: 8.00 MB
+
+OK (2 tests, 10 assertions)</code></pre></div>
+<div class="callout tip"><b>Savet</b><div>Repozitorijumi razgovaraju sa pravom bazom i za sada nisu pokriveni testovima. Dobar sledeći korak je testiranje servisa sa lažnim repozitorijumom.</div></div>
+<h2 id="references">Izvori</h2>
+<p><a href="https://phptherightway.com/#testing">PHP The Right Way: testiranje</a> i <a href="https://docs.phpunit.de/en/11.5/">dokumentacija za PHPUnit 11</a>.</p>
+
+<nav class="pager"><a class="prev" href="deploy-docker.html"><small>Prethodno</small>Docker na VPS-u</a><a class="next" href="read-more.html"><small>Sledeće</small>Za dalje čitanje</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#1-install">1. Instalirajte PHPUnit</a><a href="#2-configure">2. Podesite ga</a><a href="#3-write">3. Napišite test</a><a href="#4-run">4. Pokrenite testove</a><a href="#references">Izvori</a></aside>
+</div>
+<script src="../assets/search-index.sr.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

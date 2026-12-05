@@ -1,5 +1,22 @@
 {
   const root = document.documentElement;
+  // strings the script writes into the page, in the page's language (<html lang>)
+  const L = root.lang.startsWith('sr') ? {
+    copy: 'Kopiraj', copied: 'Kopirano', pressCopy: 'Pritisnite Ctrl+C', noResults: q => 'Nema rezultata za „' + q + '“', page: 'Stranica',
+    search: 'Pretraži dokumentaciju', move: 'kretanje', open: 'otvaranje', close: 'zatvaranje',
+    diagram: 'Dijagram', closeDiagram: 'Zatvori uvećani dijagram',
+  } : {
+    copy: 'Copy', copied: 'Copied', pressCopy: 'Press Ctrl+C', noResults: q => 'No results for “' + q + '”', page: 'Page',
+    search: 'Search the docs', move: 'to move', open: 'to open', close: 'to close',
+    diagram: 'Diagram', closeDiagram: 'Close enlarged diagram',
+  };
+
+  // language link: open the other language at the same section
+  document.querySelector('.top .lang')?.addEventListener('click', ev => {
+    if (!location.hash || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
+    ev.preventDefault();
+    location.href = ev.currentTarget.href + location.hash;
+  });
 
   // theme switch: light <-> dark, remembered per browser
   document.querySelector('.theme')?.addEventListener('click', () => {
@@ -23,9 +40,9 @@
   for (const btn of document.querySelectorAll('.copy')) {
     btn.addEventListener('click', async () => {
       const text = btn.closest('.code').querySelector('pre').innerText;
-      try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; btn.classList.add('done'); }
-      catch (e) { btn.textContent = 'Press Ctrl+C'; }
-      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1500);
+      try { await navigator.clipboard.writeText(text); btn.textContent = L.copied; btn.classList.add('done'); }
+      catch (e) { btn.textContent = L.pressCopy; }
+      setTimeout(() => { btn.textContent = L.copy; btn.classList.remove('done'); }, 1500);
     });
   }
 
@@ -64,10 +81,10 @@
       }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 12).map(h => h.e);
     }
     sel = 0;
-    if (!hits.length) { list.innerHTML = '<li class="sempty">No results for “' + esc(input.value.trim()) + '”</li>'; return; }
+    if (!hits.length) { list.innerHTML = '<li class="sempty">' + L.noResults(esc(input.value.trim())) + '</li>'; return; }
     list.innerHTML = hits.map((e, i) => {
       const href = e.p + (e.a ? '#' + e.a : '');
-      const where = e.a ? e.t : 'Page';
+      const where = e.a ? e.t : L.page;
       const text = terms.length ? snippet(e.x, terms[0]) : e.x.slice(0, 140);
       return '<li><a href="' + esc(href) + '"' + (i === 0 ? ' class="sel"' : '') + '><b>' + mark(e.s, terms) + '</b><small>' + esc(where) + '</small>' +
         (text ? '<span>' + mark(text, terms) + '</span>' : '') + '</a></li>';
@@ -86,10 +103,10 @@
     if (!box) {
       box = document.createElement('div');
       box.className = 'sbox';
-      box.innerHTML = '<div class="spanel" role="dialog" aria-modal="true" aria-label="Search the docs">' +
+      box.innerHTML = '<div class="spanel" role="dialog" aria-modal="true" aria-label="' + L.search + '">' +
         '<label class="sinput"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg>' +
-        '<input id="docs-search" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></label>' +
-        '<ul class="sres"></ul><div class="sfoot"><span><kbd>↑</kbd><kbd>↓</kbd>to move</span><span><kbd>Enter</kbd>to open</span><span><kbd>Esc</kbd>to close</span></div></div>';
+        '<input id="docs-search" type="search" placeholder="' + L.search + '" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></label>' +
+        '<ul class="sres"></ul><div class="sfoot"><span><kbd>↑</kbd><kbd>↓</kbd>' + L.move + '</span><span><kbd>Enter</kbd>' + L.open + '</span><span><kbd>Esc</kbd>' + L.close + '</span></div></div>';
       document.body.appendChild(box);
       input = box.querySelector('input');
       list = box.querySelector('.sres');
@@ -134,10 +151,10 @@
     const vb = src.viewBox.baseVal;
     const dlg = document.createElement('dialog');
     dlg.className = 'uml-dlg';
-    dlg.setAttribute('aria-label', src.getAttribute('aria-label') || 'Diagram');
+    dlg.setAttribute('aria-label', src.getAttribute('aria-label') || L.diagram);
     dlg.style.setProperty('--ar', vb.width / vb.height);
     dlg.innerHTML = '<div class="uml-zpanel"><div class="uml-zscroll"></div>' +
-      '<button class="uml-zoom" type="button" aria-label="Close enlarged diagram">' + COLLAPSE + '</button></div>';
+      '<button class="uml-zoom" type="button" aria-label="' + L.closeDiagram + '">' + COLLAPSE + '</button></div>';
     const panel = dlg.querySelector('.uml-zpanel');
     dlg.querySelector('.uml-zscroll').appendChild(copy);
     document.body.appendChild(dlg);

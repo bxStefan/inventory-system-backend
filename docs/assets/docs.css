@@ -44,6 +44,10 @@ code,pre{font-variant-ligatures:none;font-family:"Oxygen Mono",ui-monospace,"Cas
 .top .gh svg{fill:currentColor;stroke:none}
 .top .theme .fill{fill:currentColor;stroke:none}
 .top .menu{display:none}
+/* language link next to the theme button: a globe and the other language's code */
+.top .lang{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-radius:8px;color:#fff;font:600 13px Oxygen,system-ui,sans-serif}
+.top .lang:hover{background:#ffffff1f;text-decoration:none}
+.top .lang svg{width:18px;height:18px}
 .search-btn{display:flex!important;align-items:center;width:auto!important;gap:10px;padding:0 8px 0 12px;margin-right:4px;background:#ffffff14!important;color:#c9ccd1!important;font:14px Oxygen,system-ui,sans-serif}
 .search-btn:hover{background:#ffffff24!important;color:#fff!important}
 .search-btn svg{width:17px!important;height:17px!important}

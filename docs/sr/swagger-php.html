@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwaggerPHP korak po korak | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<link rel="alternate" hreflang="en" href="../swagger-php.html">
+<link rel="alternate" hreflang="sr" href="swagger-php.html">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Pretraži dokumentaciju (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Pretraga</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="../swagger-php.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
+  <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Teme">
+<div class="nav"><a href="index.html">Uvod</a>
+<details><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html">Pokretanje uz Docker</a><a href="docker-performance.html">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details open><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html" class="on">SwaggerPHP korak po korak</a><a href="swagger-ui.html">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html">Admin panel</a>
+<a href="security.html">Bezbednost</a>
+<details><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html">Docker na VPS-u</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="api-documentation.html">Dokumentacija API-ja</a> / <span>SwaggerPHP korak po korak</span></nav>
+<h1>SwaggerPHP korak po korak</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<h2 id="1-install">1. Instalirajte zavisnosti</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">composer</span> require zircote/swagger-php
+<span class="t-kw">composer</span> require doctrine/annotations</code></pre></div>
+<p>swagger-php čita PHPDoc komentare i od njih pravi OpenAPI dokument. Da bi razumeo <code>@OA</code> tagove, potreban mu je <code>doctrine/annotations</code>; bez njega skeniranje ne pronađe ništa, čak i kada je sve ostalo ispravno.</p>
+<h2 id="2-describe-api">2. Opišite API</h2>
+<p>Iznad klase <code>WebAPIController</code> opisujemo API kao celinu: ime i verziju, adresu servera i način prijave:</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">use</span> <span class="t-cls">OpenApi</span>\Annotations <span class="t-kw">as</span> OA;
+
+<span class="t-com">/**
+ * @OA\Info(title=&quot;Inventory management system API&quot;, version=&quot;1.1.0&quot;)
+ * @OA\Server(url=MAIN_URL, description=&quot;API server&quot;)
+ * @OA\SecurityScheme(
+ *     securityScheme=&quot;bearerAuth&quot;,
+ *     type=&quot;http&quot;,
+ *     scheme=&quot;bearer&quot;,
+ *     bearerFormat=&quot;JWT&quot;
+ * )
+ */</span>
+<span class="t-kw">class</span> WebAPIController { <span class="t-com">/* ... */</span> }</code></pre></div>
+<h2 id="3-annotate">3. Anotirajte svaki endpoint</h2>
+<p>Svaka metoda kontrolera dobija anotaciju odmah iznad sebe. Uvek popunite i <code>summary</code> (kratak naslov) i <code>description</code> (šta radi):</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-com">/**
+ * @OA\Get(
+ *     path=&quot;/api/rooms/{room_id}/items&quot;,
+ *     operationId=&quot;getItemsByRoom&quot;,
+ *     summary=&quot;List items in a room&quot;,
+ *     description=&quot;Returns all items in the given room.&quot;,
+ *     tags={&quot;Items&quot;},
+ *     @OA\Parameter(name=&quot;room_id&quot;, in=&quot;path&quot;, required=true, @OA\Schema(type=&quot;string&quot;)),
+ *     @OA\Response(response=&quot;200&quot;, description=&quot;Items in the room&quot;),
+ *     security={{&quot;bearerAuth&quot;: {}}}
+ * )
+ */</span>
+<span class="t-kw">public</span> <span class="t-kw">function</span> getItemsByRoom(Request <span class="t-var">$request</span>, Response <span class="t-var">$response</span>, <span class="t-kw">array</span> <span class="t-var">$args</span>): Response</code></pre></div>
+<div class="callout tip"><b>Savet</b><div>Držite svaku anotaciju pored njene metode. Kada su u zasebnom fajlu, brzo se raziđu sa kodom.</div></div>
+<h2 id="4-serve">4. Isporučite specifikaciju iz Slima</h2>
+<p>Jedna ruta pretvara anotacije u JSON:</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/openapi.json&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;getOpenApiSpec&#x27;</span>]);   <span class="t-com">// živa specifikacija za Swagger UI</span></code></pre></div>
+<p><code>/openapi.json</code> poziva <code>OpenApi\Generator::scan()</code>, koji čita svaki PHP fajl u <code>src/</code> i sakuplja anotacije. To potraje (oko 0,6 s u Dockeru), previše da bi se ponavljalo za svakog posetioca. Zato ruta čuva rezultat u <code>public/swagger/openapi.json</code> i koristi taj fajl kao <i>keš</i>:</p>
+<ol class="steps">
+<li>Pronalazi najnovije vreme izmene među PHP fajlovima u <code>src/</code>.</li>
+<li>Ako je sačuvani <code>openapi.json</code> noviji od toga, od poslednjeg skeniranja se ništa nije promenilo, pa šalje sačuvani fajl. To traje nekoliko milisekundi.</li>
+<li>Ako je neki izvorni fajl noviji, ili sačuvana specifikacija još ima adresu servera sa neke druge mašine (njen URL u <code>servers</code> se ne poklapa sa <code>MAIN_URL_BE</code>), skenira ponovo, čuva novu specifikaciju i šalje je.</li>
+</ol>
+<div class="code"><div class="code-bar"><span>src/Controllers/WebAPIController.php (skraćeno)</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">if</span> (is_file(<span class="t-var">$specFile</span>) &amp;&amp; filemtime(<span class="t-var">$specFile</span>) &gt; <span class="t-var">$latestChange</span>) {
+    <span class="t-var">$cached</span> = file_get_contents(<span class="t-var">$specFile</span>);
+    <span class="t-var">$serverUrl</span> = json_decode(<span class="t-var">$cached</span>, <span class="t-kw">true</span>)[<span class="t-str">&#x27;servers&#x27;</span>][<span class="t-num">0</span>][<span class="t-str">&#x27;url&#x27;</span>] ?? <span class="t-kw">null</span>;
+    <span class="t-kw">if</span> (<span class="t-var">$serverUrl</span> === <span class="t-var">$_ENV</span>[<span class="t-str">&#x27;MAIN_URL_BE&#x27;</span>])
+        <span class="t-kw">return</span> <span class="t-var">$cached</span>;                       <span class="t-com">// ništa se nije promenilo: koristi keš</span>
+}
+
+<span class="t-var">$openapi</span> = <span class="t-cls">Generator</span>::<span class="t-fn">scan</span>([<span class="t-var">$srcDir</span>])-&gt;<span class="t-fn">toJson</span>();
+file_put_contents(<span class="t-var">$specFile</span>, <span class="t-var">$openapi</span>, LOCK_EX);  <span class="t-com">// sačuvaj za sledeći zahtev</span>
+<span class="t-kw">return</span> <span class="t-var">$openapi</span>;</code></pre></div>
+<p>Tako Swagger UI uvek prikazuje kod onakav kakav je sada: prvi posetilac posle izmene sačeka trenutak, a svi ostali dobijaju brzu kopiju. Fajl je i u Gitu, pa svako može da pročita specifikaciju bez pokretanja API-ja. U Dockeru PHP kontejner piše svoju kopiju unutar image-a, a ne u vaš folder.</p>
+<div class="callout warn"><b>Pažnja</b><div>Ovaj projekat je ranije imao javnu rutu <code>GET /generate-docs</code>, koja je pri svakom pozivu ponovo skenirala kod. Zvuči bezazleno, ali svako je mogao da je poziva u petlji i da server drži zauzetim skeniranjem i pisanjem fajlova. Ponovno pravljenje samo kada se kod promeni daje isti rezultat, a nema više šta da se zloupotrebi. Dobro pravilo: javni zahtev nikad ne sme da natera server da na zahtev radi skup posao.</div></div>
+<h2 id="5-swagger-ui">5. Usmerite Swagger UI na specifikaciju</h2>
+<p>Fajlovi Swagger UI-ja su u <code>public/swagger/</code>. U <code>swagger-initializer.js</code> opcija <code>url</code> pokazuje na našu rutu umesto na primer-API Petstore:</p>
+<div class="code"><div class="code-bar"><span>public/swagger/swagger-initializer.js</span><button class="copy" type="button">Kopiraj</button></div><pre><code>window.ui = SwaggerUIBundle({
+    url: <span class="t-kw">new</span> URL(<span class="t-str">&quot;../openapi.json&quot;</span>, window.location.href).href,
+    dom_id: <span class="t-str">&quot;#swagger-ui&quot;</span>,
+    displayRequestDuration: <span class="t-kw">true</span>,
+    filter: <span class="t-kw">true</span>,
+});</code></pre></div>
+<h2 id="possible-errors">Moguće greške</h2>
+<p><b>Required @OA\Info() not found.</b> Skeniranje nije stiglo do kontrolera ili klasa ne može da se učita. Proverite namespace i pokrenite <code>composer dump-autoload</code>.</p>
+<p><b>Unable to merge @OA\Get.</b> Dve anotacije imaju istu putanju i metodu. Proverite njihov <code>path</code>.</p>
+<p><b>Skipping unknown \SomeClass.</b> Klasa koja se koristi u anotaciji ne može da se pronađe. Pogledajte <a href="https://zircote.github.io/swagger-php/guide/faq.html">swagger-php FAQ</a>.</p>
+<h2 id="references">Izvori</h2>
+<p><a href="https://zircote.github.io/swagger-php/">swagger-php vodič</a>, <a href="https://zircote.github.io/swagger-php/reference/annotations.html">referenca anotacija</a>, <a href="https://swagger.io/tools/swagger-ui/">Swagger UI</a>.</p>
+
+<nav class="pager"><a class="prev" href="api-documentation.html"><small>Prethodno</small>Dokumentacija API-ja</a><a class="next" href="swagger-ui.html"><small>Sledeće</small>Rad sa Swagger UI-jem</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#1-install">1. Instalirajte zavisnosti</a><a href="#2-describe-api">2. Opišite API</a><a href="#3-annotate">3. Anotirajte svaki endpoint</a><a href="#4-serve">4. Isporučite specifikaciju iz Slima</a><a href="#5-swagger-ui">5. Usmerite Swagger UI na specifikaciju</a><a href="#possible-errors">Moguće greške</a><a href="#references">Izvori</a></aside>
+</div>
+<script src="../assets/search-index.sr.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

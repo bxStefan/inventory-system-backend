@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokretanje uz Docker | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<link rel="alternate" hreflang="en" href="../docker.html">
+<link rel="alternate" hreflang="sr" href="docker.html">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Pretraži dokumentaciju (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Pretraga</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="../docker.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
+  <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Teme">
+<div class="nav"><a href="index.html">Uvod</a>
+<details open><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html" class="on">Pokretanje uz Docker</a><a href="docker-performance.html">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP korak po korak</a><a href="swagger-ui.html">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html">Admin panel</a>
+<a href="security.html">Bezbednost</a>
+<details><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html">Docker na VPS-u</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="getting-started.html">Prvi koraci</a> / <span>Pokretanje uz Docker</span></nav>
+<h1>Pokretanje uz Docker</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<p>Docker pokreće sve što je API-ju potrebno u kontejnerima, pa na računar ne morate da instalirate ni PHP, ni veb server, ni bazu. Ceo tim radi sa istim verzijama, a na serveru radi isto ono što ste isprobali na laptopu.</p>
+<ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>Pregledač</b><small>localhost:8000</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#009639"><use href="../img/logos.svg#nginx"/></svg></span><b>nginx</b><small>isporučuje public/</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="../img/logos.svg#php"/></svg></span><b>PHP-FPM 8.2</b><small>izvršava index.php</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#003545"><use href="../img/logos.svg#mariadb"/></svg></span><b>MariaDB 11.4</b><small>baza podataka</small></li></ol>
+<h2 id="two-stacks">Dva steka: za razvoj i za produkciju</h2>
+<p>Kontejneri su opisani u dva Compose fajla. Oba pokreću iste programe, ali su podešeni za različite poslove:</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th><code>compose.dev.yaml</code>: vaš računar</th><th><code>compose.yaml</code>: server</th></tr></thead>
+<tbody>
+<tr><td>Cilj</td><td>Da se brzo menja i da se lako zaviri unutra</td><td>Da može bezbedno da radi na internetu</td></tr>
+<tr><td><code>public/</code> (admin panel, Swagger UI)</td><td>nginx ga čita pravo iz vašeg foldera: izmenite, osvežite, gotovo</td><td>Kopira se u nginx image prilikom builda</td></tr>
+<tr><td>PHP kod</td><td colspan="2">Kopira se u PHP image prilikom builda, u oba steka (<a href="docker-performance.html">zašto</a>)</td></tr>
+<tr><td>Port baze</td><td>Otvoren na <code>127.0.0.1:3306</code>, za klijent baze</td><td>Uopšte nije objavljen</td></tr>
+<tr><td>phpMyAdmin</td><td>Kreće zajedno sa stekom, na <code>127.0.0.1:8080</code></td><td>Kreće samo kada ga zatražite</td></tr>
+<tr><td>Razvojni paketi (PHPUnit)</td><td>Instalirani</td><td>Izostavljeni</td></tr>
+<tr><td>Posle pada ili restarta</td><td>Ostaje ugašen dok ga ne pokrenete</td><td>Sam se ponovo pokreće</td></tr>
+</tbody></table></div>
+<p>Na ovoj stranici koristimo stek za razvoj. Produkcijski je opisan u poglavlju <a href="deploy-docker.html">Docker na VPS-u</a>.</p>
+<h2 id="1-install-docker">1. Instalirajte Docker</h2>
+<p>Instalirajte <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> i proverite da je pokrenut (kada je spreman, kit na ikonici u taskbaru prestaje da se pomera).</p>
+<h2 id="2-create-env">2. Napravite .env fajl</h2>
+<p>Iskopirajte <code>.env.example</code> u <code>.env</code> i popunite ga (pogledajte <a href="environment-variables.html">Promenljive okruženja</a>). Za Docker, podešavanja baze moraju da pokazuju na MariaDB kontejner:</p>
+<div class="code"><div class="code-bar"><span>.env</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-var">COMPOSE_FILE</span>=<span class="t-str">compose.dev.yaml</span>
+<span class="t-var">DB_DRIVER</span>=<span class="t-str">mysql</span>
+<span class="t-var">DB_HOST</span>=<span class="t-str">mariadb</span>
+<span class="t-var">DB_CHARSET</span>=<span class="t-str">utf8mb4</span>
+<span class="t-var">DB_USER</span>=<span class="t-str">inventory</span>
+<span class="t-var">LOCAL_STORAGE_URL</span>=<span class="t-str">/var/www/html/public/</span></code></pre></div>
+<p>Dva reda zaslužuju objašnjenje:</p>
+<ul>
+<li><b><code>COMPOSE_FILE=compose.dev.yaml</code></b> govori Docker Compose-u koji fajl da koristi. Bez njega <code>docker compose</code> traži <code>compose.yaml</code>, a to je produkcijski stek. Sa njim možete da kucate kratke komande sa ove stranice, bez dodavanja <code>-f compose.dev.yaml</code> svaki put. Compose ovaj red sam čita iz <code>.env</code>, a PHP ga ignoriše.</li>
+<li><b><code>DB_HOST=mariadb</code></b>: unutar Dockera kontejneri se pronalaze po imenu servisa, pa PHP kontejner bazu nalazi na adresi <code>mariadb</code>, a ne <code>localhost</code>. Za PHP bi <code>localhost</code> značio njegov sopstveni kontejner, a tu baza ne radi.</li>
+</ul>
+<p>Compose čita iste vrednosti <code>DB_NAME</code>, <code>DB_USER</code> i <code>DB_PASSWORD</code> da bi napravio bazu i korisnika, tako da ih podešavate samo jednom. Ne koristite <code>root</code> kao korisnika: aplikacija treba da ima samo ona prava koja su joj zaista potrebna. Fajl Firebase servisnog naloga, <code>firebase.json</code>, stavite pored <code>.env</code>.</p>
+<h2 id="3-database">3. Dodajte bazu</h2>
+<p>U repozitorijumu nema šeme baze. Stavite <code>.sql</code> dump u <code>docker/mariadb/init/</code> i MariaDB će ga uvesti pri prvom pokretanju.</p>
+<div class="callout note"><b>Napomena</b><div>Dump se uvozi samo u prazan volumen baze. Ako želite da ga uvezete ponovo, obrišite volumen komandom <code>docker compose down -v</code>. Time brišete sve podatke iz lokalne baze.</div></div>
+<h2 id="4-start">4. Napravite build i pokrenite</h2>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
+<p><code>--build</code> najpre pravi PHP image: Docker u njega kopira projekat, a Composer tamo instalira pakete, za istu verziju PHP-a koju koristi aplikacija. <code>-d</code> pokreće kontejnere u pozadini, pa vam terminal ostaje slobodan.</p>
+<p>Prvi build traje oko minut, dok Composer sve preuzme. Sledeći ponovo koriste već instalirane pakete sve dok se <code>composer.lock</code> ne promeni, pa traju nekoliko sekundi. Otvorite <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> i trebalo bi da vidite dokumentaciju API-ja.</p>
+<h2 id="5-changing-code">5. Kada menjate kod</h2>
+<p>Ovo je jedina stvar koja ljude iznenadi. PHP kontejner ne čita vaš folder projekta, već pokreće kopiju napravljenu prilikom builda. Zato:</p>
+<div class="tbl"><table>
+<thead><tr><th>Promenili ste</th><th>Šta da uradite</th></tr></thead>
+<tbody>
+<tr><td>PHP fajl u <code>src/</code> ili <code>app/</code>, šablon, <code>composer.json</code></td><td><code>docker compose up -d --build</code>, par sekundi</td></tr>
+<tr><td>Fajl u <code>public/</code>: admin panel, Swagger UI</td><td>Osvežite pregledač. nginx ovaj folder čita direktno sa vašeg diska</td></tr>
+<tr><td><code>.env</code> ili <code>firebase.json</code></td><td><code>docker compose up -d</code>. Ova dva fajla se dele sa kontejnerom i nikad se ne kopiraju, da vam tajne ne bi završile u image-u</td></tr>
+</tbody></table></div>
+<div class="callout tip"><b>Savet</b><div>Zašto jednostavno ne podelimo ceo folder sa kontejnerom, pa da se svaka izmena odmah vidi? Tako je i bilo na početku, i na Windowsu je običan zahtev trajao i do 350 ms umesto oko 15 ms. Kako smo otkrili zašto, pročitajte na sledećoj stranici, <a href='docker-performance.html'>Zašto je Docker bio spor</a>.</div></div>
+<h2 id="6-tools">6. Kako zaviriti unutra</h2>
+<p>phpMyAdmin kreće zajedno sa stekom, na <a href="http://localhost:8080">localhost:8080</a>. Prijavite se sa svojim <code>DB_USER</code> i <code>DB_PASSWORD</code>. Možete i da povežete klijent baze, na primer DBeaver ili HeidiSQL, na <code>127.0.0.1:3306</code> sa istim korisnikom.</p>
+<p>Nekoliko komandi koje dobro dođu:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">docker</span> compose ps                  <span class="t-com"># koji kontejneri rade</span>
+<span class="t-kw">docker</span> compose logs <span class="t-ann">-f</span> php         <span class="t-com"># prati izlaz PHP-a (Ctrl+C za kraj)</span>
+<span class="t-kw">docker</span> compose exec php bash       <span class="t-com"># otvori shell u PHP kontejneru</span>
+<span class="t-kw">docker</span> compose down                <span class="t-com"># zaustavi i ukloni kontejnere (podaci ostaju)</span></code></pre></div>
+<div class="callout note"><b>Napomena</b><div>Baza i phpMyAdmin slušaju samo na <code>127.0.0.1</code>, pa ostali računari na vašem Wi-Fi-ju ne mogu do njih. Inače bi ih Docker otvorio celoj mreži, mimo firewalla. Više o tome u poglavlju <a href='security.html#ports'>Bezbednost</a>.</div></div>
+<h2 id="possible-problems">Mogući problemi</h2>
+<p><b>Port 3306 je zauzet.</b> Na računaru vam već radi neki drugi MySQL. Podesite <code>DB_HOST_PORT=3307</code> u <code>.env</code> i pokrenite ponovo. Zauzet je port 8080? Podesite <code>PMA_HOST_PORT</code>.</p>
+<p><b>Izmena u PHP-u ništa ne menja.</b> Kontejner i dalje pokreće staru kopiju. Pokrenite <code>docker compose up -d --build</code>.</p>
+<p><b>Podešavanja se ignorišu.</b> PHP-FPM ne prosleđuje PHP-u promenljive okruženja kontejnera, pa svako podešavanje mora da bude u <code>.env</code>.</p>
+<p><b>Docker je pokrenuo produkcijski stek.</b> U <code>.env</code> nedostaje red <code>COMPOSE_FILE</code>. Dodajte ga ili pokrenite <code>docker compose -f compose.dev.yaml up -d --build</code>.</p>
+
+<nav class="pager"><a class="prev" href="getting-started.html"><small>Prethodno</small>Prvi koraci</a><a class="next" href="docker-performance.html"><small>Sledeće</small>Zašto je Docker bio spor</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#two-stacks">Dva steka: za razvoj i za produkciju</a><a href="#1-install-docker">1. Instalirajte Docker</a><a href="#2-create-env">2. Napravite .env fajl</a><a href="#3-database">3. Dodajte bazu</a><a href="#4-start">4. Napravite build i pokrenite</a><a href="#5-changing-code">5. Kada menjate kod</a><a href="#6-tools">6. Kako zaviriti unutra</a><a href="#possible-problems">Mogući problemi</a></aside>
+</div>
+<script src="../assets/search-index.sr.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

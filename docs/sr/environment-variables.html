@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promenljive okruženja | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<link rel="alternate" hreflang="en" href="../environment-variables.html">
+<link rel="alternate" hreflang="sr" href="environment-variables.html">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Pretraži dokumentaciju (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Pretraga</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="../environment-variables.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
+  <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Teme">
+<div class="nav"><a href="index.html">Uvod</a>
+<details open><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html">Pokretanje uz Docker</a><a href="docker-performance.html">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html" class="on">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP korak po korak</a><a href="swagger-ui.html">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html">Admin panel</a>
+<a href="security.html">Bezbednost</a>
+<details><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html">Docker na VPS-u</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="getting-started.html">Prvi koraci</a> / <span>Promenljive okruženja</span></nav>
+<h1>Promenljive okruženja</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+<img class="lead-img" src="../img/dotenv.png" alt="phpdotenv, autori Vance Lucas i Graham Campbell">
+
+<p>Lozinkama, ključevima i adresama nije mesto u kodu. Čuvamo ih u fajlu <code>.env</code>, koji <a href="https://github.com/vlucas/phpdotenv">phpdotenv</a> učitava pri pokretanju aplikacije.</p>
+<h2 id="env-files">Fajlovi .env i .env.example</h2>
+<p><code>.env.example</code> je u Gitu i navodi svako podešavanje sa primer-vrednošću. Svaki programer ga kopira u <code>.env</code> i upisuje svoje vrednosti. <code>.env</code> je naveden u <code>.gitignore</code>, tako da prave tajne nikad ne završe u repozitorijumu.</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">cp</span> .env.example .env</code></pre></div>
+<h2 id="loading">Učitavanje promenljivih</h2>
+<p><code>public/index.php</code> učitava fajl jednom, pre svega ostalog:</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">use</span> <span class="t-cls">Dotenv</span>\Dotenv <span class="t-kw">as</span> dotSetup;
+
+<span class="t-var">$dEnv</span> = dotSetup::<span class="t-fn">createImmutable</span>(__DIR__ . <span class="t-str">&#x27;/../&#x27;</span>);
+<span class="t-var">$dEnv</span>-&gt;<span class="t-fn">safeLoad</span>();</code></pre></div>
+<p>Posle toga je svaka vrednost dostupna kroz <code>$_ENV</code>, na primer <code>$_ENV[&#x27;JWT_SECRET&#x27;]</code>. <code>safeLoad()</code> ne puca kada fajl ne postoji, što je zgodno na serverima koji promenljive podešavaju na drugi način.</p>
+<h2 id="variables">Čemu služi koja promenljiva</h2>
+<div class="tbl"><table>
+<thead><tr><th>Promenljive</th><th>Služe za</th></tr></thead>
+<tbody>
+<tr><td><code>DB_DRIVER</code> <code>DB_HOST</code> <code>DB_USER</code> <code>DB_PASSWORD</code> <code>DB_NAME</code> <code>DB_CHARSET</code></td><td>Vezu sa bazom, koju otvara <code>DatabaseController</code></td></tr>
+<tr><td><code>EMAIL_HOST</code> <code>EMAIL_PORT</code> <code>EMAIL_SMTP_SECURE</code> <code>EMAIL_USERNAME</code> <code>EMAIL_PASSWORD</code> <code>EMAIL_FROM</code> <code>EMAIL_FROM_USR</code></td><td>Slanje mejlova za aktivaciju naloga, promenu lozinke i zadatke, preko PHPMailera</td></tr>
+<tr><td><code>JWT_SECRET</code></td><td>Potpisivanje i proveru tokena za prijavu</td></tr>
+<tr><td><code>MAIN_URL_BE</code> <code>MAIN_URL_FE</code></td><td>Adrese backenda i frontenda, za CORS i kao adresa servera u Swaggeru</td></tr>
+<tr><td><code>IS_DEV</code></td><td>Kada je uključena, greške vraćaju celu poruku izuzetka, fajl i red</td></tr>
+<tr><td><code>BUCKET_URL</code> <code>PROJECT_ID</code> <code>LOCAL_STORAGE_URL</code></td><td>Firebase Storage i lokalni folder za otpremljene fajlove</td></tr>
+</tbody></table></div>
+<div class="callout warn"><b>Pažnja</b><div>Nikad ne komitujte <code>.env</code> ni <code>firebase.json</code>. Ako tajna ipak završi na GitHubu, promenite je, jer ostaje u istoriji Gita.</div></div>
+
+<nav class="pager"><a class="prev" href="local-setup.html"><small>Prethodno</small>Pokretanje bez Dockera</a><a class="next" href="architecture.html"><small>Sledeće</small>Arhitektura</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#env-files">Fajlovi .env i .env.example</a><a href="#loading">Učitavanje promenljivih</a><a href="#variables">Čemu služi koja promenljiva</a></aside>
+</div>
+<script src="../assets/search-index.sr.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

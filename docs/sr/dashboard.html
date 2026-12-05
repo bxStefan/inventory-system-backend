@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin panel | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<link rel="alternate" hreflang="en" href="../dashboard.html">
+<link rel="alternate" hreflang="sr" href="dashboard.html">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Pretraži dokumentaciju (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Pretraga</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="../dashboard.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
+  <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Teme">
+<div class="nav"><a href="index.html">Uvod</a>
+<details><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html">Pokretanje uz Docker</a><a href="docker-performance.html">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP korak po korak</a><a href="swagger-ui.html">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html" class="on">Admin panel</a>
+<a href="security.html">Bezbednost</a>
+<details><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html">Docker na VPS-u</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+</nav>
+<main>
+<article>
+
+<h1>Admin panel</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<p>Uz API dolazi i mali kontrolni panel za administratore. To je mali statički sajt u <code>public/dash/</code>, koji isporučuje isti nginx ili Apache kao i API, pa mu ne treba ni build ni dodatni server. Na jednom mestu administrator dobija svoj API token, isprobava endpointe u Swagger UI-ju i otvara dokumentaciju, bazu i aplikaciju.</p>
+<ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></span><b>Prijava</b><small>/dash/login/</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#000000"><use href="../img/logos.svg#jsonwebtokens"/></svg></span><b>Admin JWT</b><small>POST /api/auth/admin/login</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>sessionStorage</b><small>čuva se za ovu karticu</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg></span><b>Panel</b><small>/dash/</small></li></ol>
+<h2 id="signing-in">Prijava</h2>
+<figure class="shot"><img src="../img/dashboard-login.webp" alt="Stranica za prijavu administratora: izometrijska ilustracija magacina levo i forma za prijavu desno" loading="lazy"><figcaption>Stranica za prijavu na <code>/dash/login/</code>.</figcaption></figure>
+<p>Otvorite <a href="http://localhost:8000/dash/login/">localhost:8000/dash/login/</a> i prijavite se administratorskim nalogom. Administratori se čuvaju u tabeli <code>admins</code>, odvojeno od radnika, pa mejl i lozinka radnika ovde ne prolaze; radnici koriste aplikaciju InSystem.</p>
+<p>Stare adrese i dalje rade: <code>/</code> i <code>/login</code> preusmeravaju na <code>/dash/login/</code>, a <code>/dashboard</code> na <code>/dash/</code>. To su male Slim rute, pa obeleživači od pre nego što je panel prešao u <code>public/dash/</code> i dalje rade.</p>
+<p>Posle previše pogrešnih lozinki zaredom stranica prikazuje <i>Too many failed sign-in attempts</i>: prijava je na nekoliko minuta <a href="security.html#throttling">ograničena</a>.</p>
+<p>Stranica šalje formu na <code>POST /api/auth/admin/login</code> i vraćeni JWT čuva u pregledačevom <code>sessionStorage</code>, pod ključem <code>token</code>. To skladište pripada jednoj kartici: zatvaranjem kartice se odjavljujete, a druga kartica traži novu prijavu. Ako otvorite <code>/login</code> dok ste prijavljeni, odmah vas prebacuje na panel.</p>
+<p>Token važi 8 sati. Panel ga proverava jednom u minuti i vraća vas na stranicu za prijavu kada istekne.</p>
+<h2 id="layout">Raspored</h2>
+<p>Bočna traka levo stoji na mestu, a prostor desno od nje prikazuje stranicu koju ste izabrali. Stavke u bočnoj traci grupisane su po tome šta otvaraju:</p>
+<div class="tbl"><table>
+<thead><tr><th>Grupa</th><th>Stavka</th><th>Otvara</th></tr></thead>
+<tbody>
+<tr><td>Main</td><td>Overview</td><td>Vaš token i prečice, unutar panela</td></tr>
+<tr><td></td><td>API reference</td><td>Swagger UI, unutar panela</td></tr>
+<tr><td>Docs</td><td>Project docs</td><td>Ovaj sajt na GitHub Pagesu, u novoj kartici</td></tr>
+<tr><td></td><td>Legacy docs</td><td>Stariju Writerside dokumentaciju u <code>public/docs/</code></td></tr>
+<tr><td>Infrastructure</td><td>phpMyAdmin</td><td>phpMyAdmin kontejner na portu 8080</td></tr>
+<tr><td>Apps</td><td>InSystem app</td><td>React frontend, na adresi iz tvrdnje <code>aud</code> u tokenu (<code>MAIN_URL_FE</code>)</td></tr>
+</tbody></table></div>
+<p>Stavke koje vode van panela otvaraju se u novoj kartici i pokazuju malu strelicu kada pređete mišem preko njih. Adresna traka pamti trenutnu stranicu (<code>#overview</code> ili <code>#swagger</code>), pa vas osvežavanje ostavlja tamo gde ste bili. Vaš mejl i dugme za odjavu su na dnu bočne trake.</p>
+<p>Sam panel je na engleskom, pa su nazivi u tabeli ostavljeni onako kako ih vidite na ekranu.</p>
+<h2 id="overview">Overview</h2>
+<figure class="shot"><img src="../img/dashboard-overview.webp" alt="Stranica Overview: bočna traka levo, kartica sa API tokenom i dugmetom Copy, i tri kartice sa prečicama" loading="lazy"><figcaption>Overview, stranica na kojoj se panel otvara.</figcaption></figure>
+<p>Kartica <b>API token</b> prikazuje vaš JWT sa sakrivenom sredinom. <b>Copy</b> stavlja ceo token u clipboard, čak i na serverima sa običnim HTTP-om, gde pregledač ne dozvoljava svoj clipboard API. Ispod piše kada je token izdat i koliko mu je još ostalo; u poslednjih 30 minuta tačkica postaje narandžasta.</p>
+<p>Tri kartice ispod su prečice do API reference, ove dokumentacije i aplikacije InSystem.</p>
+<h2 id="api-reference">API reference</h2>
+<figure class="shot"><img src="../img/dashboard-api-reference.webp" alt="Stranica API reference: Swagger UI unutar kontrolnog panela, sa poljem za pretragu endpointa i endpointima FirebaseStorage" loading="lazy"><figcaption>Swagger UI unutar panela.</figcaption></figure>
+<p>Ovo je isti Swagger UI kao na <code>/swagger/</code> (pogledajte <a href="swagger-ui.html">Rad sa Swagger UI-jem</a>), samo prikazan unutar panela. Učitava živu specifikaciju sa <code>/openapi.json</code>, pa se uvek poklapa sa kodom. Ta ruta održava <code>public/swagger/openapi.json</code> kao svoj keš: u repozitorijumu kada API radi iz vašeg foldera, unutar kontejnera kada radi u Dockeru.</p>
+<p>Da biste pozivali zaštićene endpointe, iskopirajte token na stranici Overview, kliknite <b>Authorize</b> u Swagger UI-ju i nalepite ga.</p>
+<h2 id="signing-out">Odjava</h2>
+<figure class="shot"><img src="../img/dashboard-sign-out.webp" alt="Dijalog za odjavu sa dugmadima Cancel i Sign out" loading="lazy" style="max-width:400px"><figcaption>Pre odjave panel pita da li ste sigurni.</figcaption></figure>
+<p>Dugme pored vašeg mejla pre odjave traži potvrdu. <b>Cancel</b>, <code>Esc</code> ili klik van dijaloga ga zatvaraju. <b>Sign out</b> briše token iz kartice i vraća vas na <code>/dash/login/</code>.</p>
+<div class="callout warn"><b>Pažnja</b><div>JWT ne može da se povuče: odjava ga samo zaboravlja u ovom pregledaču. Svako ko je iskopirao token može da ga koristi dok ne istekne, zato ga čuvajte kao lozinku.</div></div>
+<h2 id="files">Fajlovi</h2>
+<div class="tbl"><table><tbody>
+<tr><td><code>public/dash/login/index.html</code></td><td>Stranica za prijavu, uključujući ilustraciju magacina, koju crta mala skripta</td></tr>
+<tr><td><code>public/dash/index.html</code></td><td>Bočna traka, dijalog za odjavu i okvir u koji se učitavaju stranice</td></tr>
+<tr><td><code>public/dash/homepage.html</code></td><td>Stranica Overview</td></tr>
+<tr><td><code>public/dash/assets/admin.css</code></td><td>Boje, fontovi i dugmad zajednički za sve stranice</td></tr>
+<tr><td><code>public/dash/assets/admin.js</code></td><td><code>AdminSession</code>: čita, čuva i briše token i dekodira njegov sadržaj</td></tr>
+<tr><td><code>public/dash/assets/login.*</code>, <code>dashboard.*</code>, <code>homepage.*</code></td><td>Skripta i stilovi svake stranice; tu je i ikonica</td></tr>
+<tr><td><code>public/dash/.htaccess</code></td><td>Zaglavlje Content-Security-Policy na Apacheu (uz Docker je u <code>docker/nginx/default.conf</code>)</td></tr>
+</tbody></table></div>
+<h2 id="csp">Content-Security-Policy</h2>
+<p>Panel drži administratorski token, ključ celog sistema. Kada bi napadač ikad uspeo da podmetne svoju skriptu u neku od njegovih stranica (napad koji se zove <i>cross-site scripting</i>, ili XSS), ta skripta bi mogla da pročita token i pošalje ga nekud. Pažljivo escapovanje podataka je prva odbrana. Content-Security-Policy je druga, za slučaj da prva negde zakaže.</p>
+<p>Content-Security-Policy (CSP) je zaglavlje koje server šalje uz stranicu. Njime pregledaču kaže odakle stranica sme da učitava sadržaj, a pregledač odbija sve ostalo. Naš, malo skraćen:</p>
+<div class="code"><div class="code-bar"><span>Zaglavlje</span><button class="copy" type="button">Kopiraj</button></div><pre><code>Content-Security-Policy: default-src &#x27;self&#x27;; script-src &#x27;self&#x27;;
+    style-src &#x27;self&#x27; https://fonts.googleapis.com; font-src https://fonts.gstatic.com;
+    img-src &#x27;self&#x27; data:; frame-src &#x27;self&#x27;; frame-ancestors &#x27;self&#x27;; ...</code></pre></div>
+<div class="tbl"><table><tbody>
+<tr><td><code>script-src &#x27;self&#x27;</code></td><td>Skripte se pokreću samo iz fajlova sa ovog sajta. Skripte upisane u sam HTML (<code>&lt;script&gt;...&lt;/script&gt;</code>, <code>onclick=&quot;...&quot;</code>) se uopšte ne izvršavaju, a podmetnuta skripta je baš takva</td></tr>
+<tr><td><code>style-src</code>, <code>font-src</code></td><td>Stilovi sa ovog sajta i iz Google Fonts, fontovi iz Google Fonts. Bez atributa <code>style=</code></td></tr>
+<tr><td><code>frame-src &#x27;self&#x27;</code></td><td>Panel u svom okviru sme da prikazuje samo sopstvene stranice (Overview, Swagger UI)</td></tr>
+<tr><td><code>frame-ancestors &#x27;self&#x27;</code></td><td>Nijedan drugi sajt ne sme da prikaže panel u okviru, čime se sprečavaju trikovi sa nevidljivom dugmadi postavljenom preko njega (<i>clickjacking</i>)</td></tr>
+</tbody></table></div>
+<p>Kada pregledač nešto blokira, to javlja u konzoli alata za programere, zajedno sa pravilom koje je to blokiralo. Ako u panelu nešto prestane da radi posle izmene, tu prvo pogledajte.</p>
+<p>Zato nijedna stranica nema kod upisan u HTML: svaka učitava sopstveni <code>.js</code> i <code>.css</code> iz <code>public/dash/assets/</code>. Neka tako i ostane. Nova stranica tamo dobija svoje fajlove, a novi spoljni izvor (drugi servis za fontove, skripta sa CDN-a) mora da se doda u politiku u <code>docker/nginx/default.conf</code> i u <code>public/dash/.htaccess</code>, inače ga pregledač blokira i to prijavi u konzoli.</p>
+<h2 id="changing-it">Dodavanje stranice ili linka</h2>
+<p>Dva objekta na vrhu <code>public/dash/assets/dashboard.js</code> određuju šta bočna traka radi:</p>
+<div class="code"><div class="code-bar"><span>public/dash/assets/dashboard.js</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">const</span> LINKS = {
+    docs: <span class="t-str">&quot;https://bxstefan.github.io/inventory-system-backend/&quot;</span>,
+    legacy: <span class="t-str">&quot;/docs/&quot;</span>,
+    pma: <span class="t-str">`${location.protocol}//${location.hostname}:8080/`</span>,
+    app: session?.aud || <span class="t-str">&quot;http://localhost:3000&quot;</span>,
+};
+<span class="t-kw">const</span> VIEWS = {
+    overview: { src: <span class="t-str">&quot;homepage.html&quot;</span>, title: <span class="t-str">&quot;Overview&quot;</span> },
+    swagger: { src: <span class="t-str">&quot;/swagger/&quot;</span>, title: <span class="t-str">&quot;API reference&quot;</span> },
+};</code></pre></div>
+<ul>
+<li><b>Link ka drugom sajtu:</b> dodajte <code>&lt;a class=&quot;nav-item&quot;&gt;</code> u bočnu traku i podesite mu <code>href</code> iz novog unosa u <code>LINKS</code>, kao kod postojećih.</li>
+<li><b>Stranica unutar panela:</b> dodajte HTML fajl pored <code>homepage.html</code>, njenu skriptu i stilove u <code>public/dash/assets/</code>, unos u <code>VIEWS</code> koji pokazuje na nju i dugme u bočnoj traci sa odgovarajućim <code>data-view</code>.</li>
+<li><b>phpMyAdmin na drugom portu:</b> ako ste u <code>.env</code> podesili <code>PMA_HOST_PORT</code>, promenite <code>8080</code> i u linku <code>pma</code>.</li>
+</ul>
+
+<nav class="pager"><a class="prev" href="swagger-ui.html"><small>Prethodno</small>Rad sa Swagger UI-jem</a><a class="next" href="security.html"><small>Sledeće</small>Bezbednost</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#signing-in">Prijava</a><a href="#layout">Raspored</a><a href="#overview">Overview</a><a href="#api-reference">API reference</a><a href="#signing-out">Odjava</a><a href="#files">Fajlovi</a><a href="#csp">Content-Security-Policy</a><a href="#changing-it">Dodavanje stranice ili linka</a></aside>
+</div>
+<script src="../assets/search-index.sr.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

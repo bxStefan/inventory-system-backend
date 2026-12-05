@@ -2,72 +2,180 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Overview
+<!-- ==================== 1. OVERVIEW ==================== -->
+## 1. Overview
 
-PHP 8.2 / Slim 4 REST API backend for a warehouse/inventory management system (companies → rooms → items, tasks assigned to teams/workers, QR-code scanning, Firebase file storage, email notifications). The React frontend lives in a separate repo (`@cofi333/inventory-system-frontend`).
+- **What:** PHP 8.2 / Slim 4 REST API backend for a warehouse/inventory management system.
+- **Domain:** companies → rooms → items, tasks assigned to teams/workers, QR-code scanning, Firebase file storage, email notifications.
+- **Frontend:** React, in a separate repo (`@cofi333/inventory-system-frontend`).
+- **No lint / static analysis:** no phpcs/phpstan in `composer.json`.
 
-## Commands
-
-```bash
-composer install                 # install dependencies (vendor/ is gitignored)
-cd public && php -S localhost:8000   # run dev server — index.php uses paths relative to public/, so cwd must be public/
-vendor/bin/phpunit                   # run all tests (config: phpunit.xml, suite dir tests/Unit)
-vendor/bin/phpunit --filter testName tests/Unit/TokenUtilityTest.php   # run a single test
-```
-
-Docker alternative (two stacks, both nginx → php-fpm 8.2 → MariaDB 11.4: `compose.dev.yaml` for development, which local `.env` selects with `COMPOSE_FILE=compose.dev.yaml`, and `compose.yaml` for production, where nginx is built from the Dockerfile's `nginx` target with `public/` copied in, the API is published on `127.0.0.1:${HTTP_PORT:-8000}` only for a reverse proxy, MariaDB is not published, phpMyAdmin is behind the `tools` profile, `COMPOSER_NO_DEV` defaults to 1 and every service has `restart: unless-stopped`. The `Dockerfile` has two targets, `php` and `nginx`; the php image uses `php.ini-production` plus `docker/php/app.ini` (`opcache.validate_timestamps=0`, `expose_php=Off`, 20M uploads). In both stacks the php container runs the project copy built into the image (`COPY . .`, packages installed at build time), not a bind mount of the repo, so PHP code changes need `docker compose up -d --build` (OPcache never revalidates). Reason: on Docker Desktop every file stat through a bind mount costs ~2 ms, and OPcache revalidation (every 2 s) plus realpath-cache expiry made idle requests take 90–350 ms instead of ~15 ms. Only `.env` and `firebase.json` are bind-mounted read-only (`.dockerignore` keeps them out of the image); in the dev stack nginx serves `./public` from the repo. `COMPOSER_NO_DEV` is passed as a build arg. On Windows, test the production stack with `127.0.0.1:8000`, not `localhost`: it listens on IPv4 only and Windows waits ~200 ms on `::1` first. Inside the container the Swagger spec cache `public/swagger/openapi.json` is written to the image copy (owned by www-data), not the repo. `.gitattributes` keeps `*.sh` at LF line endings, plus phpMyAdmin on `localhost:${PMA_HOST_PORT:-8080}` (published on `127.0.0.1` only, never `0.0.0.0`; on a server reach it through an SSH tunnel), which the admin dashboard links to):
+<!-- ==================== 2. COMMANDS ==================== -->
+## 2. Commands
 
 ```bash
-docker compose up -d --build                   # with COMPOSE_FILE=compose.dev.yaml in .env: API on localhost:8000, MariaDB on localhost:${DB_HOST_PORT:-3306}
+composer install                     # install dependencies (vendor/ is gitignored)
+cd public && php -S localhost:8000   # dev server — index.php uses paths relative to public/, so cwd must be public/
+vendor/bin/phpunit                   # all tests (config: phpunit.xml, suite dir tests/Unit)
+vendor/bin/phpunit --filter testName tests/Unit/TokenUtilityTest.php   # a single test
+
+docker compose up -d --build                       # with COMPOSE_FILE=compose.dev.yaml in .env: API on localhost:8000, MariaDB on localhost:${DB_HOST_PORT:-3306}
 docker compose -f compose.dev.yaml up -d --build   # the same without COMPOSE_FILE
 docker compose exec php vendor/bin/phpunit
 ```
 
-In Docker, nginx (`docker/nginx/default.conf`) replaces the `.htaccess` rewrites. Compose interpolates the MariaDB credentials from the same `.env` `DB_*` vars the app reads, so `.env` needs `DB_HOST=mariadb`, `DB_DRIVER=mysql`, a non-root `DB_USER`, and `LOCAL_STORAGE_URL=/var/www/html/public/` (services write uploads to `public/tmp/` relative to FPM's cwd). PHP-FPM doesn't pass container env vars to PHP (`clear_env`), so config comes only from the `.env` file. There's no schema in the repo: `.sql` files placed in `docker/mariadb/init/` are imported on first start of an empty volume.
+<!-- ==================== 3. CONFIGURATION ==================== -->
+## 3. Configuration
 
-The project docs (written for students, successor of the Writerside docs in `public/docs/`) are static HTML pages in `docs/`, served by GitHub Pages from the `/docs` folder: `docs/index.html` is the Introduction, then chapters Getting started (sub-pages Running with Docker, Why Docker was slow — the bind-mount/OPcache performance story —, Running without Docker, Environment variables), Architecture (UML deployment diagrams drawn as inline SVG by the `u_*` helpers in the generator: the parent page holds what both setups share, sub-page With Docker shows the production VPS and the local Docker stack, sub-page Bare metal with Virtualmin shows Apache/PHP-FPM/MariaDB on a Virtualmin server with the frontend on Vercel and code uploaded over SFTP; each diagram has a full-screen button handled in `docs.js`), Basic Slim setup, API documentation, Admin dashboard, Security (roles, company scoping, `$self`, login throttling, escaping in the task report, ports bound to 127.0.0.1, less information in production), Deployment (build script or Docker on a VPS), PHPUnit and Read more. Theme colours in `docs.css` are plain CSS variables set per theme (`data-theme` toggle or the system setting), not `light-dark()`, which some browsers don't resolve in SVG `fill`/`stroke`. Shared files are `docs/assets/docs.css`, `docs/assets/docs.js`, `docs/img/` (banner, logos sprite `logos.svg` from Simple Icons, `dashboard-*.webp` screenshots of the admin panel, which need retaking when it changes) and `docs/fonts/` (Oxygen and Oxygen Mono, SIL OFL, used after a locally installed copy). The HTML pages, their sidebar and previous/next links, the code highlighting and `docs/assets/search-index.js` (the Ctrl+K search) are all generated by `bin/generate-docs.py` (Python standard library only): edit the content there and run `python bin/generate-docs.py`, never the generated HTML by hand. Code samples that quote project files (`.htaccess`, `bin/build.sh`, `phpunit.xml`, `app/middleware/base.php`, `app/middleware/role.php`) are read from the repo on each run; bump `MODIFIED` at the top when the content changes. Keep the pages in step with setup/architecture changes. `public/docs/` holds the older Writerside build.
+`.env` at the repo root (copy from `.env.example`) plus a gitignored `firebase.json` service account, required by `Utilities\FirebaseUtility`.
 
-The admin panel is a small static frontend in `public/dash/` (`index.html` dashboard at `/dash/`, `homepage.html` Overview, `login/index.html` sign-in at `/dash/login/`, shared and per-page files in `dash/assets/`); `/`, `/login` and `/dashboard` are Slim routes that redirect there. It is served with a strict Content-Security-Policy (`script-src 'self'`, `style-src 'self'` + Google Fonts, `frame-ancestors 'self'`), set in `docker/nginx/default.conf` and in `public/dash/.htaccess` for Apache; keep the two in step. So the pages have no inline `<script>`, `<style>`, `on*=` handlers or `style=` attributes: each page loads `public/dash/assets/<page>.js`/`.css` (`login`, `dashboard`, `homepage`) after the shared `admin.js`/`admin.css`. Bump the `?v=` cache keys when changing those files.
+| Var | Purpose |
+|---|---|
+| `DB_*` | PDO/MySQL |
+| `EMAIL_*` | SMTP via PHPMailer |
+| `JWT_SECRET` | JWT signing |
+| `MAIN_URL_BE` / `MAIN_URL_FE` | base URLs, also used for CORS |
+| `IS_DEV` | toggles verbose error responses |
+| `BUCKET_URL` / `PROJECT_ID` / `LOCAL_STORAGE_URL` | Firebase |
 
-There is no lint/static-analysis tooling configured (no phpcs/phpstan in composer.json).
+<!-- ==================== 4. DOCKER ==================== -->
+## 4. Docker
 
-Environment config is a `.env` file at the repo root (copy from `.env.example`) plus a `firebase.json` service-account file (gitignored) required by `Utilities\FirebaseUtility`. Key vars: `DB_*` (PDO/MySQL), `EMAIL_*` (SMTP via PHPMailer), `JWT_SECRET`, `MAIN_URL_BE`/`MAIN_URL_FE` (also used for CORS), `IS_DEV` (toggles verbose error responses), `BUCKET_URL`/`PROJECT_ID`/`LOCAL_STORAGE_URL` (Firebase).
+Two stacks, both nginx → php-fpm 8.2 → MariaDB 11.4:
 
-`bin/build.sh` packages a production build into `build/` at the repo root (gitignored). It must be run from inside `bin/` (`cd bin && ./build.sh`) because it does a cwd-relative `cd ../`. It copies `app public src templates .env .htaccess composer.json composer.lock firebase.json`, runs `composer install --no-dev`, then rewrites DB/URL values in the copied `.env` using `bin/build-vars.sh` (gitignored — create it by copying `bin/example.build-vars.sh`, which documents the `ENV_*` key-name vars and `NEW_*` value vars).
+| | `compose.dev.yaml` (development) | `compose.yaml` (production) |
+|---|---|---|
+| Selected by | local `.env`: `COMPOSE_FILE=compose.dev.yaml` | default |
+| nginx | serves `./public` from the repo | built from the Dockerfile's `nginx` target with `public/` copied in |
+| API | `localhost:8000` | `127.0.0.1:${HTTP_PORT:-8000}`, only for a reverse proxy |
+| MariaDB | `localhost:${DB_HOST_PORT:-3306}` | not published |
+| phpMyAdmin | `localhost:${PMA_HOST_PORT:-8080}` | behind the `tools` profile |
+| `COMPOSER_NO_DEV` (build arg) | as set | defaults to 1 |
+| Restart | — | every service `restart: unless-stopped` |
 
-Swagger/OpenAPI docs are generated from PHPDoc annotations on `WebAPIController` methods via `zircote/swagger-php`'s `Generator::scan()` (`WebAPIController::buildOpenApiSpec()`). Swagger UI loads the live spec from `GET /openapi.json` (public, outside `/api`), which uses the committed `public/swagger/openapi.json` as its cache: it rescans and overwrites that file only when any `src/**/*.php` mtime is newer than it or its server URL no longer matches `MAIN_URL_BE`, so a request can trigger a rebuild only after the code changed (a scan takes ~0.6 s in Docker on Windows). There is deliberately no endpoint that forces a rebuild (the old public `GET /generate-docs` was removed). The Swagger UI is served statically from `public/swagger/` (vendored `swagger-ui-dist`, currently 5.36.0). `swagger-initializer.js` is project code, not upstream: it adds an endpoint search plugin (matches path, method, summary, description, operationId, tag) and a plugin that sets every response's request duration from the browser's Resource Timing entry for that request (upstream uses Date.now() around its own processing, which hidden or busy tabs inflate, e.g. 12 ms shown as 100+ ms, and it drops the duration for 4xx/5xx). When upgrading Swagger UI, copy the new dist files but keep `swagger-initializer.js`, and bump the `?v=` cache keys in `index.html`. Every operation annotation is expected to have both `summary=` and `description=`.
+- phpMyAdmin is published on `127.0.0.1` only, never `0.0.0.0` (on a server: SSH tunnel). The admin dashboard links to it.
+- On Windows, test production with `127.0.0.1:8000`, not `localhost`: IPv4 only, and Windows waits ~200 ms on `::1` first.
+- `Dockerfile` targets `php` and `nginx`. php image: `php.ini-production` + `docker/php/app.ini` (`opcache.validate_timestamps=0`, `expose_php=Off`, 20M uploads).
+- In **both** stacks php runs the project copy built into the image (`COPY . .`, packages installed at build time), not a bind mount ⇒ PHP code changes need `docker compose up -d --build` (OPcache never revalidates).
+  **Why:** on Docker Desktop each file stat through a bind mount costs ~2 ms; OPcache revalidation (every 2 s) plus realpath-cache expiry made idle requests 90–350 ms instead of ~15 ms.
+- Only `.env` and `firebase.json` are bind-mounted read-only (`.dockerignore` keeps them out of the image).
+- In the container the Swagger cache `public/swagger/openapi.json` is written to the image copy (owned by www-data), not the repo.
+- `.gitattributes` keeps `*.sh` at LF. nginx (`docker/nginx/default.conf`) replaces the `.htaccess` rewrites.
+- Compose reads MariaDB credentials from the app's `.env` `DB_*`, so `.env` needs `DB_HOST=mariadb`, `DB_DRIVER=mysql`, a non-root `DB_USER`, and `LOCAL_STORAGE_URL=/var/www/html/public/` (uploads go to `public/tmp/` relative to FPM's cwd).
+- PHP-FPM doesn't pass container env vars to PHP (`clear_env`) → config comes only from `.env`.
+- No schema in the repo: `.sql` files in `docker/mariadb/init/` are imported on first start of an empty volume.
 
-## Architecture
+<!-- ==================== 5. ARCHITECTURE ==================== -->
+## 5. Architecture
 
-**Request flow:** Apache rewrites everything to `public/index.php` (root `.htaccess` → `public/.htaccess`). `index.php` sets the timezone to `Europe/Belgrade` (affects all date logic, e.g. task deadlines and reminders), then wires up, in order: PHP-DI container (populated by `$serviceProviders` from `app/config/config.php`) → Slim app → middleware stack → routes → `$app->run()`.
+### 5.1 Request flow
 
-**Middleware pipeline** (`app/middleware/*.php`, added in this order in `public/index.php` — Slim runs middleware LIFO, so the last one added is outermost at request time):
-1. `base.php` — body parsing, `BasePathMiddleware`, routing middleware
-2. `cors.php` — `tuupola/cors-middleware`, origin restricted to `MAIN_URL_FE`
-3. `authorization.php` — `Tuupola\Middleware\JwtAuthentication` (provided by the `jimtools/jwt-auth` package), gated by `$authPath`/`$ignorePath` arrays defined in `app/config/config.php`. Matching is by path prefix: everything under an `$authPath` entry requires a JWT unless it also matches `$ignorePath` (`/api/auth`, `/api/tasks/reminders`). `$authPath` is `/api`, so every `/api` route requires a JWT unless it is listed in `$ignorePath`. Entries are regexes anchored at the path start that also match sub-paths; matching is case-sensitive and ignores the HTTP method.
-4. `error.php` — registers a PHP error handler that converts errors to exceptions, plus a Slim default exception handler (`app/config/error-handlers.php`) that returns full exception details (type/message/file/line) when `IS_DEV` is truthy, or a generic 500 otherwise
+Apache rewrites everything to `public/index.php` (root `.htaccess` → `public/.htaccess`). `index.php` sets the timezone to `Europe/Belgrade` (affects all date logic, e.g. task deadlines and reminders), then wires up: PHP-DI container (filled by `$serviceProviders` from `app/config/config.php`) → Slim app → middleware → routes → `$app->run()`.
 
-The same folder holds route-level middleware that `app/config/routes.php` requires and attaches per route with `->add()`, not `index.php`: `role.php`, `company.php`, `throttle.php` (see Auth model).
+### 5.2 App-level middleware
 
-**Layering — every feature follows the same 4-layer pattern**, one class per layer per domain (Users, Companies, Rooms, Items, QRCodes, Teams, Tasks, Logs, Admins, Firebase):
-- `app/config/routes.php` maps every HTTP route (RESTful: lowercase kebab-case, plural resources, ids in the path, non-CRUD actions as `POST .../{action}`, public auth actions under `/api/auth`; the conventions are in the file header and in README's API Reference, which also has the old → new route migration table) to a method on the single `Controllers\WebAPIController` (`src/Controllers/WebAPIController.php`, ~2600 lines) — there is no per-domain controller; all OpenAPI annotations also live here as PHPDoc blocks above each method.
-- `WebAPIController` has one `*Services` dependency injected per domain (constructor-injected, auto-wired by PHP-DI) and each method just extracts request data and delegates to the matching service.
-- `Services\*Services` (`src/Services/`) hold business logic: input validation (via `Utilities\ValidatorUtility`, a `Valitron\Validator` wrapper), orchestration across repositories, and shaping the response array (`{status, message, description, ...}` — no custom Response DTOs).
-- `Repositories\*Repository` (`src/Repositories/`) hold raw SQL via PDO, one method per query. Every repository takes a `Controllers\DatabaseController` in its constructor and calls `$this->dbConn->openConnection()` to get a fresh PDO connection per call (`src/Controllers/DatabaseController.php` — reads `DB_*` env vars, no connection pooling/reuse).
+`app/middleware/*.php`, added in this order in `public/index.php` (Slim runs middleware LIFO: last added = outermost):
 
-Note the misspelled class/file `Repositories\TaksRepository` (`src/Repositories/TaksRepository.php`), which backs `TasksServices`. Use that name; don't create a duplicate `TasksRepository`.
+1. `base.php` — body parsing, `BasePathMiddleware`, routing middleware.
+2. `cors.php` — `tuupola/cors-middleware`, origin restricted to `MAIN_URL_FE`.
+3. `authorization.php` — `Tuupola\Middleware\JwtAuthentication` (package `jimtools/jwt-auth`), gated by `$authPath` / `$ignorePath` in `app/config/config.php`. `$authPath` is `/api` → every `/api` route needs a JWT unless it matches `$ignorePath` (`/api/auth`, `/api/tasks/reminders`). Entries are regexes anchored at the path start that also match sub-paths; case-sensitive; HTTP method ignored.
+4. `error.php` — converts PHP errors to exceptions; Slim default handler (`app/config/error-handlers.php`) returns full details (type/message/file/line) when `IS_DEV` is truthy, a generic 500 otherwise.
 
-Add a new endpoint by: adding a route in `app/config/routes.php` (with `->add($company)` if it touches company data, `->add($admin)`/`->add($employer)` if only those roles may call it, plus an `$ignorePath` entry in `app/config/config.php` only if it must be public) → adding a method (+ OpenAPI annotation) on `WebAPIController` → adding the logic to the relevant `*Services` class → adding the query to the relevant `*Repository` class.
+Route-level middleware (`role.php`, `company.php`, `throttle.php`) lives in the same folder but is required by `app/config/routes.php` and attached per route with `->add()` — see 5.7.
 
-**Dependency injection:** `app/config/config.php` defines `$serviceProviders` (currently just `Providers\FirebaseServiceProvider`), each implementing `Interfaces\ServiceProviderInterface` (`register(ContainerInterface)` + `boot()`). Providers are used only for services needing custom construction (e.g. `FirebaseUtility` needs a `firebase.json` service account path); everything else is autowired by PHP-DI via constructor type-hints. Namespaces map 1:1 to `src/*` directories via PSR-4 in `composer.json` (`Controllers\`, `Interfaces\`, `Models\`, `Providers\`, `Repositories\`, `Services\`, `Utilities\`).
+### 5.3 Layering (4 layers, one class per layer per domain)
 
-**Cross-cutting utilities** (`src/Utilities/`):
-- `ValidatorUtility` — per-endpoint validation methods (`validateNewUserData`, `validateNewRoom`, ...), returns `true` or a `{status: 400, ...}` error array
-- `TokenUtility` — random tokens (password reset/activation) and JWT issuing (`firebase/php-jwt`); JWT payload differs for `role === "admin"` vs regular users
-- `MailUtility` — PHPMailer SMTP wrapper; HTML templates live in `templates/email/*.html` (activation, password reset, task assignment/reminder, ban notice, team notice) and `templates/reports/TaskReport.html` (rendered via `dompdf`)
-- `FirebaseUtility` — wraps `kreait/firebase-php` Storage bucket access, used by `FirebaseServices`/`FirebaseRepository` for file upload/download
-- `HelperUtility` — small path-normalization helper
+Domains: Users, Companies, Rooms, Items, QRCodes, Teams, Tasks, Logs, Admins, Firebase.
 
-**Auth model:** two separate principal types — regular users (`workers` table, `role` is `worker` or `employer`, logged in via `POST /api/auth/login`) and `Admins` (separate login endpoint `POST /api/auth/admin/login`, repository and service, `role` `admin`) — distinguished in the JWT payload by `role`. Route-level middleware lives in `app/middleware/` like the app-level files: each file returns a closure (`role.php`, `company.php`, `throttle.php`), and `routes.php` requires them at the top. Role gating is `app/middleware/role.php` (`$role('admin')`), attached in `routes.php` as `->add($admin)` (admin only) or `->add($employer)` (employer or admin); routes without it are open to any signed-in role. It reads the decoded JWT from the `token` request attribute set by JwtAuthentication, so it only works on JWT-protected routes. The split mirrors the frontend's `useRoleValidator` pages (admin: companies/users/logs; employer: rooms/items/teams/task-management). Never take a role from request input: use `$request->getAttribute('token')['role']` (see `getArchivedTasksByUser`). Company scoping is `app/middleware/company.php` (`$company` in `routes.php`, given `Repositories\AccessRepository` from the container): for non-admins, every `company_id`, `worker_id`, `room_id`, `item_id`, `team_id`, `task_id` (and `workers_ids` list) in the path, query or body must resolve to the caller's company via `Repositories\AccessRepository`, or the answer is 403; ids of missing records also get 403. The caller's company is read from the DB, not the token. `$self` (`$companyAccess($access, true)`) additionally requires `{worker_id}` in the path to be the caller (profile, password, pictures), and because the body's `company_id` is checked too, users can no longer move themselves to another company through `PUT /api/users/{worker_id}/profile`. When a new endpoint takes a new kind of id, add its lookup to `AccessRepository::COMPANY_OF`. Order matters: `->add($company)->add($employer)` runs the role check first (Slim runs route middleware LIFO). Both login routes carry `app/middleware/throttle.php` (`$throttle`): a body or HTTP status of 401 counts as a failure, and 5 failures per e-mail+IP or 20 per IP within 15 minutes give 429 with `Retry-After`; a 200 clears the account counter. Counters are JSON files in `sys_get_temp_dir()/insys-login-throttle/` (no table), so they are per server and in Docker reset when the php container is recreated. The client IP is `REMOTE_ADDR` only.
+| Layer | Where | Role |
+|---|---|---|
+| Routes | `app/config/routes.php` | maps every HTTP route to a method on `WebAPIController` |
+| Controller | `src/Controllers/WebAPIController.php` (~2600 lines) | the **single** controller; extracts request data, delegates to a service; holds all OpenAPI PHPDoc annotations |
+| Services | `src/Services/*Services` | validation (`Utilities\ValidatorUtility`, a `Valitron\Validator` wrapper), orchestration across repositories, shaping the response array `{status, message, description, ...}` — no Response DTOs |
+| Repositories | `src/Repositories/*Repository` | raw SQL via PDO, one method per query |
 
-**Testing:** only `tests/Unit/TokenUtilityTest.php` exists today. Repositories talk to a live MySQL database with no test doubles/fixtures set up, so most Service/Repository logic is currently untested — bear this in mind when asked to "run the tests," since it won't exercise most of the codebase.
+- Route conventions (RESTful): lowercase kebab-case, plural resources, ids in the path, non-CRUD actions as `POST .../{action}`, public auth under `/api/auth`. Documented in the `routes.php` header and README's API Reference (with the old → new route migration table).
+- `WebAPIController` gets one `*Services` per domain, constructor-injected and autowired by PHP-DI.
+- Repositories take a `Controllers\DatabaseController` and call `$this->dbConn->openConnection()` for a fresh PDO connection per call (reads `DB_*`, no pooling/reuse).
+- ⚠ Misspelled `Repositories\TaksRepository` (`src/Repositories/TaksRepository.php`) backs `TasksServices`. Use that name; don't create a `TasksRepository`.
+
+### 5.4 Adding an endpoint
+
+1. Route in `app/config/routes.php`: `->add($company)` if it touches company data, `->add($admin)` / `->add($employer)` if only those roles may call it, and an `$ignorePath` entry in `app/config/config.php` only if it must be public.
+2. Method + OpenAPI annotation on `WebAPIController`.
+3. Logic in the relevant `*Services` class.
+4. Query in the relevant `*Repository` class.
+
+### 5.5 Dependency injection
+
+- `app/config/config.php` defines `$serviceProviders` (currently just `Providers\FirebaseServiceProvider`), each implementing `Interfaces\ServiceProviderInterface` (`register(ContainerInterface)` + `boot()`). Used only for custom construction (e.g. `FirebaseUtility` needs the `firebase.json` path); everything else is autowired via constructor type-hints.
+- PSR-4: namespaces map 1:1 to `src/*` (`Controllers\`, `Interfaces\`, `Models\`, `Providers\`, `Repositories\`, `Services\`, `Utilities\`).
+
+### 5.6 Utilities (`src/Utilities/`)
+
+- `ValidatorUtility` — per-endpoint methods (`validateNewUserData`, `validateNewRoom`, ...), return `true` or a `{status: 400, ...}` error array.
+- `TokenUtility` — random tokens (password reset/activation) and JWT issuing (`firebase/php-jwt`); payload differs for `role === "admin"` vs regular users.
+- `MailUtility` — PHPMailer SMTP wrapper; templates in `templates/email/*.html` (activation, password reset, task assignment/reminder, ban notice, team notice) and `templates/reports/TaskReport.html` (rendered via `dompdf`).
+- `FirebaseUtility` — wraps `kreait/firebase-php` Storage, used by `FirebaseServices` / `FirebaseRepository` for upload/download.
+- `HelperUtility` — small path-normalization helper.
+
+### 5.7 Auth model
+
+**Principals** (told apart by `role` in the JWT): regular users (`workers` table, `role` `worker` or `employer`, `POST /api/auth/login`) and admins (own endpoint `POST /api/auth/admin/login`, repository and service, `role` `admin`).
+
+**Route-level middleware:** each file in `app/middleware/` returns a closure; `routes.php` requires them at the top.
+
+**Roles** (`role.php`, `$role('admin')`):
+- `->add($admin)` = admin only; `->add($employer)` = employer or admin; no gate = any signed-in role.
+- Reads the decoded JWT from the `token` request attribute set by JwtAuthentication → only works on JWT-protected routes.
+- Mirrors the frontend's `useRoleValidator` pages (admin: companies/users/logs; employer: rooms/items/teams/task-management).
+- Never take a role from request input: use `$request->getAttribute('token')['role']` (see `getArchivedTasksByUser`).
+
+**Company scoping** (`company.php`, `$company` in `routes.php`, given `Repositories\AccessRepository` from the container):
+- For non-admins, every `company_id`, `worker_id`, `room_id`, `item_id`, `team_id`, `task_id` (and `workers_ids` list) in path, query or body must resolve to the caller's company, else 403 (missing records too). The caller's company is read from the DB, not the token.
+- `$self` (`$companyAccess($access, true)`) also requires `{worker_id}` in the path to be the caller (profile, password, pictures). Since the body's `company_id` is checked too, users can't move themselves to another company via `PUT /api/users/{worker_id}/profile`.
+- New kind of id in a new endpoint → add its lookup to `AccessRepository::COMPANY_OF`.
+- Order matters: `->add($company)->add($employer)` runs the role check first (route middleware is LIFO).
+
+**Login throttling** (`throttle.php`, `$throttle`, on both login routes):
+- A body or HTTP status of 401 is a failure. 5 failures per e-mail+IP or 20 per IP within 15 minutes → 429 with `Retry-After`; a 200 clears the account counter. Client IP is `REMOTE_ADDR` only.
+- Counters are JSON files in `sys_get_temp_dir()/insys-login-throttle/` (no table) → per server; in Docker reset when the php container is recreated.
+
+<!-- ==================== 6. SWAGGER / OPENAPI ==================== -->
+## 6. Swagger / OpenAPI
+
+- Spec generated from PHPDoc on `WebAPIController` via `zircote/swagger-php`'s `Generator::scan()` (`WebAPIController::buildOpenApiSpec()`). Every operation needs both `summary=` and `description=`.
+- Served at `GET /openapi.json` (public, outside `/api`), cached in the committed `public/swagger/openapi.json`: rescanned only when a `src/**/*.php` mtime is newer or its server URL no longer matches `MAIN_URL_BE` (scan ~0.6 s in Docker on Windows). Deliberately no force-rebuild endpoint (the old public `GET /generate-docs` was removed).
+- Swagger UI served statically from `public/swagger/` (vendored `swagger-ui-dist`, currently 5.36.0).
+- `swagger-initializer.js` is **project code**: an endpoint search plugin (path, method, summary, description, operationId, tag) and a plugin that sets each response's duration from the browser's Resource Timing entry (upstream's Date.now() timing is inflated by hidden or busy tabs, e.g. 12 ms shown as 100+ ms, and dropped for 4xx/5xx).
+- Upgrading: copy the new dist files, keep `swagger-initializer.js`, bump the `?v=` cache keys in `index.html`.
+
+<!-- ==================== 7. ADMIN PANEL ==================== -->
+## 7. Admin panel (`public/dash/`)
+
+- Static frontend: `index.html` dashboard at `/dash/`, `homepage.html` Overview, `login/index.html` sign-in at `/dash/login/`, files in `dash/assets/`. Slim routes `/`, `/login`, `/dashboard` redirect there.
+- Strict CSP (`script-src 'self'`, `style-src 'self'` + Google Fonts, `frame-ancestors 'self'`), set in **both** `docker/nginx/default.conf` and `public/dash/.htaccess` (Apache) — keep them in step.
+- ⇒ No inline `<script>`, `<style>`, `on*=` handlers or `style=` attributes. Each page loads `public/dash/assets/<page>.js`/`.css` (`login`, `dashboard`, `homepage`) after the shared `admin.js`/`admin.css`. Bump the `?v=` cache keys when changing them.
+
+<!-- ==================== 8. PROJECT DOCS ==================== -->
+## 8. Project docs (`docs/`)
+
+- Static HTML for students, served by GitHub Pages from `/docs`; successor of the Writerside build in `public/docs/`. Keep pages in step with setup/architecture changes.
+- **Generated** by `bin/generate-docs.py` (Python stdlib only): pages, sidebar, previous/next links, code highlighting and `docs/assets/search-index.js` (Ctrl+K search). Edit content there and run `python bin/generate-docs.py`; never edit the HTML by hand.
+- Code samples quoting project files (`.htaccess`, `bin/build.sh`, `phpunit.xml`, `app/middleware/base.php`, `app/middleware/role.php`) are read from the repo on each run; bump `MODIFIED` at the top when content changes.
+- **Two languages:** English in `docs/`, Serbian (Latin script) in `docs/sr/` under the same file names, with its own `docs/assets/search-index.sr.js`. Serbian content, page titles, UI strings and diagram labels (`SR_LABELS`, applied by `tr()` in the `u_*` helpers) live in `bin/docs-sr.py`, which the generator runs after the English pages. A content change goes into **both** files; the Serbian is written as natural Serbian, not word for word. Keep `h2` ids identical: the globe link next to the theme button opens the other language at the same `#section` (`docs.js`), whose own UI strings switch on `<html lang>`.
+- **Chapters:** Introduction (`docs/index.html`) · Getting started (Running with Docker, Why Docker was slow — the bind-mount/OPcache story, Running without Docker, Environment variables) · Architecture · Basic Slim setup · API documentation · Admin dashboard · Security (roles, company scoping, `$self`, login throttling, escaping in the task report, ports bound to 127.0.0.1, less information in production) · Deployment (build script or Docker on a VPS) · PHPUnit · Read more.
+- **Architecture** pages: UML deployment diagrams as inline SVG from the generator's `u_*` helpers. Parent = what both setups share; With Docker = production VPS + local Docker stack; Bare metal with Virtualmin = Apache/PHP-FPM/MariaDB, frontend on Vercel, code over SFTP. Full-screen button per diagram, handled in `docs.js`.
+- **Shared files:** `docs/assets/docs.css`, `docs/assets/docs.js`; `docs/img/` (banner, `logos.svg` sprite from Simple Icons, `dashboard-*.webp` admin screenshots — retake when the panel changes); `docs/fonts/` (Oxygen, Oxygen Mono, SIL OFL, used after a locally installed copy).
+- Theme colours in `docs.css` are plain CSS variables per theme (`data-theme` toggle or system setting), **not** `light-dark()`, which some browsers don't resolve in SVG `fill`/`stroke`.
+
+<!-- ==================== 9. BUILD & DEPLOY ==================== -->
+## 9. Production build (`bin/build.sh`)
+
+- Packages a build into `build/` at the repo root (gitignored). Run from inside `bin/` (`cd bin && ./build.sh`) — it does a cwd-relative `cd ../`.
+- Copies `app public src templates .env .htaccess composer.json composer.lock firebase.json`, runs `composer install --no-dev`, then rewrites DB/URL values in the copied `.env` using `bin/build-vars.sh` (gitignored — copy `bin/example.build-vars.sh`, which documents the `ENV_*` key-name and `NEW_*` value vars).
+
+<!-- ==================== 10. TESTING ==================== -->
+## 10. Testing
+
+Only `tests/Unit/TokenUtilityTest.php` exists. Repositories talk to a live MySQL database with no test doubles/fixtures, so most Service/Repository logic is untested — keep in mind when asked to "run the tests".

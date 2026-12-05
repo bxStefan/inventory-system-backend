@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rad sa Swagger UI-jem | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<link rel="alternate" hreflang="en" href="../swagger-ui.html">
+<link rel="alternate" hreflang="sr" href="swagger-ui.html">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Pretraži dokumentaciju (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Pretraga</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="../swagger-ui.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
+  <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Teme">
+<div class="nav"><a href="index.html">Uvod</a>
+<details><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html">Pokretanje uz Docker</a><a href="docker-performance.html">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details open><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP korak po korak</a><a href="swagger-ui.html" class="on">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html">Admin panel</a>
+<a href="security.html">Bezbednost</a>
+<details><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html">Docker na VPS-u</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="api-documentation.html">Dokumentacija API-ja</a> / <span>Rad sa Swagger UI-jem</span></nav>
+<h1>Rad sa Swagger UI-jem</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<p>Dok stek radi, otvorite <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a>. Svi endpointi su poređani po temama, sa parametrima, telom zahteva i mogućim odgovorima.</p>
+<h2 id="1-log-in">1. Prijavite se</h2>
+<p>Većini endpointa treba token. Otvorite <code>POST /api/auth/login</code>, kliknite <b>Try it out</b>, unesite mejl i lozinku i kliknite <b>Execute</b>. Iskopirajte token iz odgovora, kliknite <b>Authorize</b> na vrhu stranice i nalepite ga. Od tog trenutka Swagger ga šalje uz svaki zahtev.</p>
+<h2 id="2-try">2. Isprobajte zahtev</h2>
+<p>Otvorite bilo koji endpoint, kliknite <b>Try it out</b>, popunite parametre i kliknite <b>Execute</b>. Ispod odgovora videćete statusni kod, telo, zaglavlja i koliko je zahtev trajao.</p>
+<h2 id="request-duration">Koliko je trajalo?</h2>
+<p><i>Request duration</i> ispod svakog odgovora je stvarno mrežno vreme: od trenutka kada je pregledač poslao zahtev do poslednjeg bajta odgovora. To je isti broj koji vidite na kartici Network u alatima za programere. Tipičan zahtev ka lokalnom Docker steku traje od 12 do 20 ms.</p>
+<p>Swagger UI to sam po sebi ne radi tako. On pokreće štopericu kada kliknete <b>Execute</b> i zaustavlja je tek kada završi obradu odgovora. Tako se računa i njegov sopstveni posao, a kada je kartica u pozadini ili je računar zauzet, pregledač usporava tajmere. Viđali smo zahteve od 12 ms na mreži prikazane kao 100 ms i više, zbog čega smo u API-ju tražili problem kojeg nije bilo. Uz to, za odgovore sa greškom Swagger UI nije prikazivao trajanje uopšte, baš onda kada vam je najpotrebnije.</p>
+<p>Mali plugin u <code>swagger-initializer.js</code> rešava oba problema. Pregledači čuvaju zapis o vremenu za svaki zahtev koji stranica pošalje (<a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Resource_timing">Resource Timing API</a>), a plugin čita zapis zahteva koji ste upravo poslali:</p>
+<div class="code"><div class="code-bar"><span>public/swagger/swagger-initializer.js (skraćeno)</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">const</span> entry = performance.getEntriesByType(<span class="t-str">&quot;resource&quot;</span>)
+    .filter((e) =&gt; e.name === href &amp;&amp; e.startTime &gt;= started - <span class="t-num">1</span> &amp;&amp; e.responseEnd &gt; <span class="t-num">0</span>)
+    .pop();
+<span class="t-kw">return</span> entry ? Math.round(entry.responseEnd - entry.startTime) : null;</code></pre></div>
+<p>Ako pregledač nema zapis (što je retko), plugin se vraća na štopericu.</p>
+<div class="callout tip"><b>Savet</b><div>Opšta pouka: pre nego što nešto optimizujete, proverite da li je merenje tačno. Loš broj može da dođe i od onoga što meri.</div></div>
+<h2 id="3-search">3. Pronađite endpoint</h2>
+<p>Polje za pretragu na vrhu pretražuje putanje, metode, naslove, opise, operation id-jeve i tagove. Više reči sužava pretragu: svaka reč mora da se poklopi, pa <code>post users</code> prikazuje POST endpointe za korisnike, a <code>delete room</code> pronalazi endpointe koji brišu prostorije. Reči su na engleskom, kao i sama specifikacija.</p>
+<p>Ugrađeni filter Swagger UI-ja poklapa samo imena tagova, pa pretraga za <code>password</code> ne bi pronašla ništa. Naša pretraga je još jedan mali plugin u <code>swagger-initializer.js</code>: zamenjuje Swagger UI-jevu funkciju <code>opsFilter</code> funkcijom koja gleda ceo endpoint.</p>
+<h2 id="errors">Kako čitati greške</h2>
+<p>Dva odgovora govore šta je API odlučio o vašem tokenu, a ne o vašim podacima:</p>
+<div class="tbl"><table><tbody>
+<tr><td><code>401</code></td><td>Nema tokena, istekao je ili je neispravan. Prijavite se ponovo i kliknite <b>Authorize</b>.</td></tr>
+<tr><td><code>403</code></td><td>Token je u redu, ali vaša uloga ne sme da koristi ovaj endpoint ili id pripada drugoj firmi. Pogledajte poglavlje <a href="security.html">Bezbednost</a>.</td></tr>
+<tr><td><code>429</code></td><td>Previše neuspešnih prijava. Sačekajte onoliko sekundi koliko piše u zaglavlju <code>Retry-After</code>.</td></tr>
+</tbody></table></div>
+<h2 id="upgrading">Nadogradnja Swagger UI-ja</h2>
+<p>Preuzmite novo izdanje sa <a href="https://github.com/swagger-api/swagger-ui/releases">GitHuba</a> i iskopirajte fajlove iz njegovog foldera <code>dist/</code> u <code>public/swagger/</code>, ali zadržite naš <code>swagger-initializer.js</code>: u njemu su dodaci za pretragu i merenje vremena. Zatim povećajte brojeve <code>?v=</code> u <code>index.html</code>, da bi pregledači učitali nove fajlove. Projekat trenutno koristi verziju 5.36.0.</p>
+
+<nav class="pager"><a class="prev" href="swagger-php.html"><small>Prethodno</small>SwaggerPHP korak po korak</a><a class="next" href="dashboard.html"><small>Sledeće</small>Admin panel</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#1-log-in">1. Prijavite se</a><a href="#2-try">2. Isprobajte zahtev</a><a href="#request-duration">Koliko je trajalo?</a><a href="#3-search">3. Pronađite endpoint</a><a href="#errors">Kako čitati greške</a><a href="#upgrading">Nadogradnja Swagger UI-ja</a></aside>
+</div>
+<script src="../assets/search-index.sr.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

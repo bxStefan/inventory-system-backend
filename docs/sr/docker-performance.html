@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zašto je Docker bio spor | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<link rel="alternate" hreflang="en" href="../docker-performance.html">
+<link rel="alternate" hreflang="sr" href="docker-performance.html">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="Pretraži dokumentaciju (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>Pretraga</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="../docker-performance.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
+  <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="shell">
+<nav class="side" aria-label="Teme">
+<div class="nav"><a href="index.html">Uvod</a>
+<details open><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html">Pokretanje uz Docker</a><a href="docker-performance.html" class="on">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP korak po korak</a><a href="swagger-ui.html">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html">Admin panel</a>
+<a href="security.html">Bezbednost</a>
+<details><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html">Docker na VPS-u</a></div></details>
+<a href="phpunit.html">PHPUnit</a>
+<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+</nav>
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="getting-started.html">Prvi koraci</a> / <span>Zašto je Docker bio spor</span></nav>
+<h1>Zašto je Docker bio spor</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<p>Kada smo projekat prvi put prebacili u Docker, radio je, ali je bio trom: svaki klik u Swagger UI-ju potrajao bi primetan trenutak. Ova stranica prati, korak po korak, kako smo našli uzrok. U istu zamku upadaju mnogi PHP projekti na Windowsu i macOS-u, pa vredi znati za nju.</p>
+<h2 id="the-symptom">Simptom</h2>
+<p>Na Docker Desktopu za Windows, sa folderom projekta podeljenim sa kontejnerima:</p>
+<div class="tbl"><table>
+<thead><tr><th>Zahtev</th><th>Vreme</th></tr></thead>
+<tbody>
+<tr><td><code>GET /</code>: samo preusmerenje, skoro bez ikakvog posla</td><td>oko 850 ms</td></tr>
+<tr><td><code>GET /openapi.json</code>: skenira kod</td><td>oko 1,7 s, a 2,5 s kada ponovo pravi specifikaciju</td></tr>
+</tbody></table></div>
+<p>Preusmerenje bi trebalo da traje nekoliko milisekundi. Kada je i prazan zahtev spor, vreme ne odlazi na vaš kod, već na nešto oko njega.</p>
+<h2 id="bind-mounts">Prvi trag: svako čitanje fajla prelazi granicu</h2>
+<p>Docker kontejnerima treba Linux. Na Windowsu i macOS-u Docker Desktop ih pokreće u maloj Linux virtuelnoj mašini. Kada kontejner čita fajl iz vašeg foldera projekta (to se zove <i>bind mount</i>), čitanje mora da izađe iz virtuelne mašine do Windowsa i da se vrati:</p>
+<ol class="pipe"><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="../img/logos.svg#php"/></svg></span><b>PHP u kontejneru</b><small>treba mu fajl</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01"/></svg></span><b>Linux VM</b><small>pita domaćina</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg></span><b>Windows</b><small>čita vaš disk</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01"/></svg></span><b>Linux VM</b><small>vraća odgovor</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="../img/logos.svg#php"/></svg></span><b>PHP</b><small>nastavlja</small></li></ol>
+<p>Svaki takav put je kratak, oko 2 ms samo da se proveri da li fajl postoji i kada je menjan, a samo čitanje traje još duže. Jedan put nije problem. Ali PHP za svaki zahtev učitava gomilu fajlova: Slim, PHP-DI, JWT biblioteka i ostatak foldera <code>vendor/</code> zajedno čine oko 200 fajlova. 200 fajlova puta par milisekundi daje skoro celu sekundu.</p>
+<div class="callout tip"><b>Savet</b><div>Na Linuxu između nema virtuelne mašine, pa je bind mount brz kao i običan folder. Zato se ovaj problem na Linux serveru nikad ne pojavi.</div></div>
+<h2 id="vendor">Prva popravka: vendor/ ostaje u Dockeru</h2>
+<p><code>vendor/</code> se ne menja dok radite, pa smo ga prebacili u Docker <i>volumen</i>, skladište koje živi unutar virtuelne mašine. Zahtevi su pali na oko 65 ms, a ponovno pravljenje specifikacije na 0,6 s. Mnogo bolje, ali i dalje sporo za zahtev koji ništa ne radi.</p>
+<h2 id="opcache">Drugi trag: OPcache stalno proverava</h2>
+<p>PHP ne čita izvorni kod pri svakom zahtevu. <b>OPcache</b> drži prevedeni kod u memoriji, pa „zagrejan“ zahtev ne košta skoro ništa. Ali OPcache podrazumevano na svakih par sekundi proverava da li se fajl na disku promenio (<code>opcache.revalidate_freq=2</code>), da bi se vaše izmene videle. I PHP-ov <i>realpath cache</i>, koji pamti gde se fajlovi nalaze, posle nekog vremena ističe.</p>
+<p>To je objasnilo jednu čudnu pojavu: dva brza zahteva zaredom bila su brza, ali prvi zahtev posle nekoliko sekundi mirovanja trajao je od 90 do 350 ms. Keševi su istekli i PHP je ponovo proveravao svaki fajl, opet kroz spori deljeni folder.</p>
+<h2 id="the-fix">Rešenje: kod se ugrađuje u image</h2>
+<p>Rešenje je bilo da PHP kontejneru uopšte ne delimo kod. <code>Dockerfile</code> kopira projekat u image, a kontejner pokreće tu kopiju:</p>
+<div class="code"><div class="code-bar"><span>Dockerfile (skraćeno)</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-com"># prvo paketi: ovaj korak se ponovo koristi dok se composer.lock ne promeni</span>
+COPY composer.json composer.lock ./
+RUN composer install <span class="t-ann">--no-autoloader</span> <span class="t-ann">--prefer-dist</span> <span class="t-ann">--no-interaction</span> <span class="t-ann">--no-progress</span>
+
+<span class="t-com"># zatim sama aplikacija</span>
+COPY . .
+RUN composer dump-autoload <span class="t-ann">--optimize</span></code></pre></div>
+<p>Fajlovi sada žive unutar virtuelne mašine, pa se brzo čitaju. A pošto ne mogu da se promene dok kontejner radi, OPcache ne mora ni da ih proverava. To mu kaže <code>docker/php/app.ini</code>:</p>
+<div class="code"><div class="code-bar"><span>docker/php/app.ini</span><button class="copy" type="button">Kopiraj</button></div><pre><code>; The code is built into the image and never changes while the container runs, so OPcache never
+; needs to look at the files again. A new image (docker compose up -d --build) starts with an empty cache
+opcache.validate_timestamps =<span class="t-str"> 0</span></code></pre></div>
+<p>Zahtevi sada traju od 12 do 20 ms, bez obzira na to da li je sistem mirovao.</p>
+<h2 id="the-price">Cena</h2>
+<p>Ništa nije besplatno. Pošto kontejner pokreće kopiju, izmena u PHP-u se vidi tek posle novog builda:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
+<p>Zahvaljujući redosledu slojeva u <code>Dockerfile</code>-u, build bez novih paketa traje nekoliko sekundi. Fajlovi u <code>public/</code> se u steku za razvoj i dalje dele, jer ih nginx samo šalje pregledaču i ne učitava ih na stotine po zahtevu.</p>
+<h2 id="measure">Izmerite sami</h2>
+<p>Uvek prvo merite, pa tek onda popravljajte. <code>curl</code> može da ispiše koliko je zahtev trajao:</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code>curl <span class="t-ann">-o</span> /dev/null <span class="t-ann">-s</span> <span class="t-ann">-w</span> <span class="t-str">&quot;%{time_total}s\n&quot;</span> http://127.0.0.1:8000/</code></pre></div>
+<p>Pokrenite ga nekoliko puta, sačekajte deset sekundi i pokrenite ponovo: kazna za mirovanje kao što je bila naša odmah se vidi. U pregledaču isti broj za svaki zahtev pokazuje kartica Network u alatima za programere.</p>
+<div class="callout warn"><b>Pažnja</b><div>Na Windowsu testirajte sa <code>127.0.0.1</code>, a ne sa <code>localhost</code>. Windows prvo pokušava IPv6 adresu <code>::1</code> i čeka oko 200 ms pre nego što odustane, a produkcijski stek sluša samo na IPv4. To čekanje nema veze sa vašim API-jem, ali izgleda baš kao spor API.</div></div>
+<h2 id="lessons">Šta poneti odavde</h2>
+<ul>
+<li>Kada je spor čak i prazan zahtev, tražite uzrok oko koda, a ne u njemu.</li>
+<li>Mnogo malih troškova pomnoženo mnogo puta se sabere. Pitajte se koliko često se nešto dešava, a ne samo koliko traje jednom.</li>
+<li>Keševi mogu da sakriju problem dok ne isteknu. Testirajte i „zagrejan“ zahtev i zahtev posle pauze.</li>
+<li>Zapišite brojeve pre i posle izmene. Samo tako znate da je popravka uspela.</li>
+</ul>
+
+<nav class="pager"><a class="prev" href="docker.html"><small>Prethodno</small>Pokretanje uz Docker</a><a class="next" href="local-setup.html"><small>Sledeće</small>Pokretanje bez Dockera</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#the-symptom">Simptom</a><a href="#bind-mounts">Prvi trag: svako čitanje fajla prelazi granicu</a><a href="#vendor">Prva popravka: vendor/ ostaje u Dockeru</a><a href="#opcache">Drugi trag: OPcache stalno proverava</a><a href="#the-fix">Rešenje: kod se ugrađuje u image</a><a href="#the-price">Cena</a><a href="#measure">Izmerite sami</a><a href="#lessons">Šta poneti odavde</a></aside>
+</div>
+<script src="../assets/search-index.sr.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>
