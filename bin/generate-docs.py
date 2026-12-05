@@ -911,9 +911,14 @@ page("dashboard.html", f'''
 <tr><td>{c("public/dashboard/homepage.html")}</td><td>The Overview page</td></tr>
 <tr><td>{c("public/assets/admin.css")}</td><td>Colours, fonts and buttons shared by all of them</td></tr>
 <tr><td>{c("public/assets/admin.js")}</td><td>{c("AdminSession")}: reads, saves and clears the token, and decodes its payload</td></tr>
+<tr><td>{c("public/assets/login.*")}, {c("dashboard.*")}, {c("homepage.*")}</td><td>Each page's own script and styles</td></tr>
+<tr><td>{c("public/login/.htaccess")}, {c("public/dashboard/.htaccess")}</td><td>The Content-Security-Policy header on Apache (on Docker it is in {c("docker/nginx/default.conf")})</td></tr>
 </tbody></table></div>
+{h2("csp", "Content-Security-Policy")}
+<p>The panel holds the admin token, so a script injected into it could steal it. The server sends a Content-Security-Policy with the panel's pages that lets the browser run only scripts and styles from this site (plus Google Fonts), load frames only from this site, and refuses to show the panel inside another site's frame. Scripts typed straight into the HTML ({c("<script>...</script>")}, {c('onclick="..."')}) are blocked too.</p>
+<p>That is why no page has inline code: each one loads its own {c(".js")} and {c(".css")} from {c("public/assets/")}. Keep it that way. A new page gets its own files there, and a new outside source (another font service, a script from a CDN) must be added to the policy in {c("docker/nginx/default.conf")} and in both {c(".htaccess")} files, or the browser blocks it and reports it in the console.</p>
 {h2("changing-it", "Adding a page or a link")}
-<p>Two objects at the bottom of {c("public/dashboard/index.html")} decide what the sidebar does:</p>
+<p>Two objects at the top of {c("public/assets/dashboard.js")} decide what the sidebar does:</p>
 {code("js", '''const LINKS = {
     docs: "https://bxstefan.github.io/inventory-system-backend/",
     legacy: "/docs/",
@@ -923,10 +928,10 @@ page("dashboard.html", f'''
 const VIEWS = {
     overview: { src: "homepage.html", title: "Overview" },
     swagger: { src: "/swagger/", title: "API reference" },
-};''', "public/dashboard/index.html")}
+};''', "public/assets/dashboard.js")}
 <ul>
 <li><b>A link to another site:</b> add an {c('<a class="nav-item">')} to the sidebar and set its {c("href")} from a new {c("LINKS")} entry, like the existing ones.</li>
-<li><b>A page inside the panel:</b> add an HTML file next to {c("homepage.html")}, a {c("VIEWS")} entry pointing to it, and a sidebar button with a matching {c("data-view")}.</li>
+<li><b>A page inside the panel:</b> add an HTML file next to {c("homepage.html")} with its script and styles in {c("public/assets/")}, a {c("VIEWS")} entry pointing to it, and a sidebar button with a matching {c("data-view")}.</li>
 <li><b>phpMyAdmin on another port:</b> if you set {c("PMA_HOST_PORT")} in {c(".env")}, change {c("8080")} in the {c("pma")} link too.</li>
 </ul>
 ''')

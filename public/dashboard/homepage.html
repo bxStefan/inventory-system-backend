@@ -8,45 +8,7 @@
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Oxygen:wght@300;400;700&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="/assets/admin.css?v=1">
-	<style>
-		.page { max-width: 880px; padding: 48px 48px 64px; }
-		h1 { font-size: 28px; font-weight: 300; margin-bottom: 6px; }
-		.sub { color: var(--soft); font-size: 14px; margin-bottom: 40px; }
-
-		.card {
-			background: var(--panel);
-			border: 1px solid var(--line);
-			border-radius: 12px;
-			padding: 24px;
-		}
-		.card h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
-		.card .hint { color: var(--soft); font-size: 13px; margin-bottom: 20px; }
-
-		.token-row { display: flex; gap: 8px; }
-		.token-row .input { display: flex; align-items: center; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-family: "Oxygen Mono", ui-monospace, Consolas, monospace; font-size: 13px; color: var(--soft); }
-		.token-row .btn { flex: none; min-width: 96px; }
-
-		.meta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; color: var(--mute); font-size: 13px; }
-		.meta b { color: var(--soft); font-weight: 400; }
-		.dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--good); vertical-align: 1px; }
-		.dot.low { background: #fbbf24; }
-
-		.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 16px; }
-		.link {
-			display: block;
-			padding: 20px;
-			background: var(--panel);
-			border: 1px solid var(--line);
-			border-radius: 12px;
-			color: var(--ink);
-			cursor: pointer;
-			text-align: left;
-			transition: border-color .15s, background-color .15s;
-		}
-		.link:hover { border-color: #3a3b40; background: #1a1b1e; text-decoration: none; }
-		.link b { display: block; font-size: 14px; margin-bottom: 4px; }
-		.link span { color: var(--soft); font-size: 13px; }
-	</style>
+	<link rel="stylesheet" href="/assets/homepage.css?v=1">
 </head>
 <body>
 <div class="page">
@@ -86,48 +48,6 @@
 </div>
 
 <script src="/assets/admin.js?v=1"></script>
-<script>
-	const dashboard = window.parent !== window ? window.parent.Dashboard : null;
-	const session = AdminSession.read();
-	const token = AdminSession.token();
-
-	if (session) {
-		document.getElementById("token").textContent = `${token.slice(0, 12)}${"•".repeat(24)}${token.slice(-6)}`;
-		document.getElementById("greeting").textContent = `Signed in as ${session.email}.`;
-
-		const time = (s) => new Date(s * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-		if (session.iat) document.getElementById("issued").textContent = time(session.iat);
-
-		const showExpiry = () => {
-			const left = Math.max(0, session.exp * 1000 - Date.now());
-			const h = Math.floor(left / 3600000), m = Math.floor(left / 60000) % 60;
-			document.getElementById("expires").textContent = `Expires in ${h ? h + " h " : ""}${m} min`;
-			document.getElementById("dot").classList.toggle("low", left < 1800000);
-		};
-		if (session.exp) { showExpiry(); setInterval(showExpiry, 30000); }
-	}
-
-	document.getElementById("copy").addEventListener("click", async (e) => {
-		const btn = e.currentTarget;
-		try {
-			await navigator.clipboard.writeText(token);
-		} catch {
-			// clipboard API needs a secure context; fall back for plain-http deployments
-			const area = Object.assign(document.createElement("textarea"), { value: token });
-			document.body.append(area);
-			area.select();
-			document.execCommand("copy");
-			area.remove();
-		}
-		btn.textContent = "Copied";
-		setTimeout(() => (btn.textContent = "Copy"), 1200);
-	});
-
-	if (dashboard) {
-		document.getElementById("docs").href = dashboard.links.docs;
-		document.getElementById("app").href = dashboard.links.app;
-		document.querySelector("[data-go]").addEventListener("click", () => dashboard.go("swagger"));
-	}
-</script>
+<script src="/assets/homepage.js?v=1"></script>
 </body>
 </html>

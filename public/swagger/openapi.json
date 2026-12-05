@@ -2456,7 +2456,7 @@
                     "Tasks"
                 ],
                 "summary": "List archived tasks for a user",
-                "description": "Returns archive records based on role: worker gets the items they scanned, employer gets the tasks they archived, admin gets the whole archive. Any other role gets 401.",
+                "description": "Returns archive records based on the role in the JWT: worker gets the items they scanned, employer gets the tasks they archived, admin gets the whole archive. Workers and employers can only read their own archive (worker_id must be their own id); a role query parameter, if sent, is ignored.",
                 "operationId": "getArchivedTasksByUser",
                 "parameters": [
                     {
@@ -2466,24 +2466,14 @@
                         "schema": {
                             "type": "integer"
                         }
-                    },
-                    {
-                        "name": "role",
-                        "in": "query",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "worker",
-                                "employer",
-                                "admin"
-                            ]
-                        }
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "An example resource"
+                    },
+                    "403": {
+                        "description": "worker_id is not the signed-in user's id"
                     }
                 },
                 "security": [
@@ -2519,7 +2509,7 @@
                     "Tasks"
                 ],
                 "summary": "Get a task report as PDF",
-                "description": "Public. Renders the task's progress and scanned items, with the company's details, into a PDF and streams it inline to the browser.",
+                "description": "Renders the task's progress and scanned items, with the company's details, into a PDF and streams it inline. Employers (of the task's company) and admins only. Needs the JWT, so a plain link can't open it: fetch it with the Authorization header and open the PDF blob.",
                 "operationId": "generateTaskReport",
                 "parameters": [
                     {

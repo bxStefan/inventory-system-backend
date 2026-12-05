@@ -74,10 +74,15 @@
 <tr><td><code>public/dashboard/homepage.html</code></td><td>The Overview page</td></tr>
 <tr><td><code>public/assets/admin.css</code></td><td>Colours, fonts and buttons shared by all of them</td></tr>
 <tr><td><code>public/assets/admin.js</code></td><td><code>AdminSession</code>: reads, saves and clears the token, and decodes its payload</td></tr>
+<tr><td><code>public/assets/login.*</code>, <code>dashboard.*</code>, <code>homepage.*</code></td><td>Each page's own script and styles</td></tr>
+<tr><td><code>public/login/.htaccess</code>, <code>public/dashboard/.htaccess</code></td><td>The Content-Security-Policy header on Apache (on Docker it is in <code>docker/nginx/default.conf</code>)</td></tr>
 </tbody></table></div>
+<h2 id="csp">Content-Security-Policy</h2>
+<p>The panel holds the admin token, so a script injected into it could steal it. The server sends a Content-Security-Policy with the panel's pages that lets the browser run only scripts and styles from this site (plus Google Fonts), load frames only from this site, and refuses to show the panel inside another site's frame. Scripts typed straight into the HTML (<code>&lt;script&gt;...&lt;/script&gt;</code>, <code>onclick=&quot;...&quot;</code>) are blocked too.</p>
+<p>That is why no page has inline code: each one loads its own <code>.js</code> and <code>.css</code> from <code>public/assets/</code>. Keep it that way. A new page gets its own files there, and a new outside source (another font service, a script from a CDN) must be added to the policy in <code>docker/nginx/default.conf</code> and in both <code>.htaccess</code> files, or the browser blocks it and reports it in the console.</p>
 <h2 id="changing-it">Adding a page or a link</h2>
-<p>Two objects at the bottom of <code>public/dashboard/index.html</code> decide what the sidebar does:</p>
-<div class="code"><div class="code-bar"><span>public/dashboard/index.html</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">const</span> LINKS = {
+<p>Two objects at the top of <code>public/assets/dashboard.js</code> decide what the sidebar does:</p>
+<div class="code"><div class="code-bar"><span>public/assets/dashboard.js</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">const</span> LINKS = {
     docs: <span class="t-str">&quot;https://bxstefan.github.io/inventory-system-backend/&quot;</span>,
     legacy: <span class="t-str">&quot;/docs/&quot;</span>,
     pma: <span class="t-str">`${location.protocol}//${location.hostname}:8080/`</span>,
@@ -89,14 +94,14 @@
 };</code></pre></div>
 <ul>
 <li><b>A link to another site:</b> add an <code>&lt;a class=&quot;nav-item&quot;&gt;</code> to the sidebar and set its <code>href</code> from a new <code>LINKS</code> entry, like the existing ones.</li>
-<li><b>A page inside the panel:</b> add an HTML file next to <code>homepage.html</code>, a <code>VIEWS</code> entry pointing to it, and a sidebar button with a matching <code>data-view</code>.</li>
+<li><b>A page inside the panel:</b> add an HTML file next to <code>homepage.html</code> with its script and styles in <code>public/assets/</code>, a <code>VIEWS</code> entry pointing to it, and a sidebar button with a matching <code>data-view</code>.</li>
 <li><b>phpMyAdmin on another port:</b> if you set <code>PMA_HOST_PORT</code> in <code>.env</code>, change <code>8080</code> in the <code>pma</code> link too.</li>
 </ul>
 
 <nav class="pager"><a class="prev" href="swagger-ui.html"><small>Previous</small>Using Swagger UI</a><a class="next" href="deployment.html"><small>Next</small>Deployment</a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#signing-in">Signing in</a><a href="#layout">Layout</a><a href="#overview">Overview</a><a href="#api-reference">API reference</a><a href="#signing-out">Signing out</a><a href="#files">Files</a><a href="#changing-it">Adding a page or a link</a></aside>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#signing-in">Signing in</a><a href="#layout">Layout</a><a href="#overview">Overview</a><a href="#api-reference">API reference</a><a href="#signing-out">Signing out</a><a href="#files">Files</a><a href="#csp">Content-Security-Policy</a><a href="#changing-it">Adding a page or a link</a></aside>
 </div>
 <script src="assets/search-index.js"></script>
 <script src="assets/docs.js"></script>
