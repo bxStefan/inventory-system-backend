@@ -1,7 +1,0 @@
-# Content-Security-Policy for the admin dashboard page: only this site's own scripts, styles and
-# frames, plus Google Fonts. Keep in step with public/login/.htaccess and the
-# /(dashboard|login) location in docker/nginx/default.conf. Needs mod_headers.
-<IfModule mod_headers.c>
-	Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; form-action 'self'; base-uri 'none'; object-src 'none'"
-	Header always set X-Content-Type-Options "nosniff"
-</IfModule>

@@ -2,7 +2,7 @@
 
 # Web system for inventory management BE
 
-<img src="public/assets/icon.svg" alt="Inventory management system icon" width="120" height="120" />
+<img src="public/dash/assets/icon.svg" alt="Inventory management system icon" width="120" height="120" />
 
 Web API backend for a warehouse/inventory management system. It manages companies, rooms and items, organizes workers into teams, assigns and tracks tasks (including QR-code scanning of items), and handles related notifications and file storage.
 
@@ -160,7 +160,7 @@ Install dependencies inside the container (so they resolve against PHP 8.2), the
 
 The API is served at `http://localhost:8000`, and MariaDB is reachable from this machine only (bound to `127.0.0.1`) on port `3306` with the `DB_USER`/`DB_PASSWORD` credentials. If something on your machine already uses `3306` (e.g. a local MySQL), set `DB_HOST_PORT` in `.env` to another port such as `3307`.
 
-phpMyAdmin runs at `http://localhost:8080`, also bound to `127.0.0.1` so other machines can't reach it (sign in with `DB_USER`/`DB_PASSWORD`; on a server, use an SSH tunnel: `ssh -L 8080:127.0.0.1:8080 user@server`); the admin dashboard links to it. Set `PMA_HOST_PORT` in `.env` to use another port, and update the `pma` link in `public/dashboard/index.html` to match.
+phpMyAdmin runs at `http://localhost:8080`, also bound to `127.0.0.1` so other machines can't reach it (sign in with `DB_USER`/`DB_PASSWORD`; on a server, use an SSH tunnel: `ssh -L 8080:127.0.0.1:8080 user@server`); the admin dashboard links to it. Set `PMA_HOST_PORT` in `.env` to use another port, and update the `pma` link in `public/dash/assets/dashboard.js` to match.
 
 > The repo doesn't ship a database schema. Put a `.sql` dump in `docker/mariadb/init/` before the first `docker compose up` and MariaDB will import it. It only runs on an empty data volume, so use `docker compose down -v` to re-import.
 

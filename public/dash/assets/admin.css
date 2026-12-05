@@ -1,4 +1,4 @@
-/* Shared look for the admin login and dashboard (public/login, public/dashboard).
+/* Shared look for the admin login and dashboard (public/dash).
    Dark palette matches the docs' dark mode and Swagger UI's dark theme. */
 :root {
 	color-scheme: dark;

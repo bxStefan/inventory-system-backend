@@ -1,4 +1,4 @@
-// dashboard/homepage.html: page script, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline'
+// dash/homepage.html: page script, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline'
 const dashboard = window.parent !== window ? window.parent.Dashboard : null;
 const session = AdminSession.read();
 const token = AdminSession.token();

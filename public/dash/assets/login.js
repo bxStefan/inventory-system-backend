@@ -1,5 +1,5 @@
-// login/index.html: page script, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline'
-if (AdminSession.read()) location.replace("/dashboard");
+// dash/login/index.html: page script, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline'
+if (AdminSession.read()) location.replace("/dash/");
 
 const form = document.getElementById("loginForm");
 const submit = document.getElementById("submit");
@@ -42,7 +42,7 @@ form.addEventListener("submit", async (event) => {
 		if ((data.status ?? response.status) === 200 && data.token) {
 			AdminSession.save(data.token);
 			setStatus("Signed in. Redirecting…", true);
-			location.href = "/dashboard";
+			location.href = "/dash/";
 			return;
 		}
 		setStatus(data.status === 401 ? "Wrong e-mail or password." : (data.description || "Sign in failed. Try again."));

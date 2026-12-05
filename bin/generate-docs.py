@@ -644,6 +644,7 @@ TREE = '''root/
 ├── docker/             nginx config, MariaDB init folder
 ├── docs/               this documentation
 ├── public/             the only folder visible on the web
+│   ├── dash/           admin panel: sign-in, dashboard, their assets
 │   ├── swagger/        Swagger UI
 │   ├── .htaccess
 │   └── index.php
@@ -872,11 +873,11 @@ def shot(src_, alt, caption, width=None):
     return f'<figure class="shot"><img src="img/{src_}" alt="{E(alt)}" loading="lazy"{w}><figcaption>{caption}</figcaption></figure>'
 
 page("dashboard.html", f'''
-<p>The API comes with a small control panel for admins. It is a plain HTML site in {c("public/login/")} and {c("public/dashboard/")}, served by the same nginx or Apache as the API, so it needs no build step and no extra server. In one place, an admin gets their API token, tries the endpoints in Swagger UI and opens the docs, the database and the app.</p>
-{pipe([("lock","Sign in","/login"),("jsonwebtokens","Admin JWT","POST /api/auth/admin/login"),("browser","sessionStorage","kept for this tab"),("layout","Dashboard","/dashboard")])}
+<p>The API comes with a small control panel for admins. It is a small static site in {c("public/dash/")}, served by the same nginx or Apache as the API, so it needs no build step and no extra server. In one place, an admin gets their API token, tries the endpoints in Swagger UI and opens the docs, the database and the app.</p>
+{pipe([("lock","Sign in","/dash/login/"),("jsonwebtokens","Admin JWT","POST /api/auth/admin/login"),("browser","sessionStorage","kept for this tab"),("layout","Dashboard","/dash/")])}
 {h2("signing-in", "Signing in")}
 {shot("dashboard-login.webp", "The admin sign-in page: an isometric warehouse illustration on the left and the sign-in form on the right", "The sign-in page at <code>/login</code>.")}
-<p>Open <a href="http://localhost:8000/login">localhost:8000/login</a> and sign in with an admin account. Admins are stored in the {c("admins")} table, separately from workers, so a worker's email and password won't work here; workers use the InSystem app.</p>
+<p>Open <a href="http://localhost:8000/dash/login/">localhost:8000/dash/login/</a> (or just <a href="http://localhost:8000/">localhost:8000</a>, which redirects there) and sign in with an admin account. Admins are stored in the {c("admins")} table, separately from workers, so a worker's email and password won't work here; workers use the InSystem app.</p>
 <p>The page sends the form to {c("POST /api/auth/admin/login")} and keeps the returned JWT in the browser's {c("sessionStorage")} under {c("token")}. That storage belongs to one tab: closing the tab signs you out, and a second tab asks you to sign in again. If you open {c("/login")} while still signed in, it takes you straight to the dashboard.</p>
 <p>The token is valid for 8 hours. The dashboard checks it once a minute and sends you back to the sign-in page when it runs out.</p>
 {h2("layout", "Layout")}
@@ -902,23 +903,23 @@ page("dashboard.html", f'''
 <p>To call protected endpoints, copy your token on the Overview, click <b>Authorize</b> in Swagger UI and paste it.</p>
 {h2("signing-out", "Signing out")}
 {shot("dashboard-sign-out.webp", "The sign-out dialog with Cancel and Sign out buttons", "Signing out asks first.", 400)}
-<p>The button next to your email asks before signing you out. <b>Cancel</b>, {c("Esc")} or a click outside the dialog closes it. <b>Sign out</b> removes the token from the tab and goes back to {c("/login")}.</p>
+<p>The button next to your email asks before signing you out. <b>Cancel</b>, {c("Esc")} or a click outside the dialog closes it. <b>Sign out</b> removes the token from the tab and goes back to {c("/dash/login/")}.</p>
 {note("A JWT can't be withdrawn: signing out only forgets it in this browser. Anyone who copied the token can use it until it expires, so treat it like a password.", "warn")}
 {h2("files", "Files")}
 <div class="tbl"><table><tbody>
-<tr><td>{c("public/login/index.html")}</td><td>The sign-in page, including the warehouse illustration, which is drawn by a small script</td></tr>
-<tr><td>{c("public/dashboard/index.html")}</td><td>The sidebar, the sign-out dialog and the frame the pages load into</td></tr>
-<tr><td>{c("public/dashboard/homepage.html")}</td><td>The Overview page</td></tr>
-<tr><td>{c("public/assets/admin.css")}</td><td>Colours, fonts and buttons shared by all of them</td></tr>
-<tr><td>{c("public/assets/admin.js")}</td><td>{c("AdminSession")}: reads, saves and clears the token, and decodes its payload</td></tr>
-<tr><td>{c("public/assets/login.*")}, {c("dashboard.*")}, {c("homepage.*")}</td><td>Each page's own script and styles</td></tr>
-<tr><td>{c("public/login/.htaccess")}, {c("public/dashboard/.htaccess")}</td><td>The Content-Security-Policy header on Apache (on Docker it is in {c("docker/nginx/default.conf")})</td></tr>
+<tr><td>{c("public/dash/login/index.html")}</td><td>The sign-in page, including the warehouse illustration, which is drawn by a small script</td></tr>
+<tr><td>{c("public/dash/index.html")}</td><td>The sidebar, the sign-out dialog and the frame the pages load into</td></tr>
+<tr><td>{c("public/dash/homepage.html")}</td><td>The Overview page</td></tr>
+<tr><td>{c("public/dash/assets/admin.css")}</td><td>Colours, fonts and buttons shared by all of them</td></tr>
+<tr><td>{c("public/dash/assets/admin.js")}</td><td>{c("AdminSession")}: reads, saves and clears the token, and decodes its payload</td></tr>
+<tr><td>{c("public/dash/assets/login.*")}, {c("dashboard.*")}, {c("homepage.*")}</td><td>Each page's own script and styles; the icon is here too</td></tr>
+<tr><td>{c("public/dash/.htaccess")}</td><td>The Content-Security-Policy header on Apache (on Docker it is in {c("docker/nginx/default.conf")})</td></tr>
 </tbody></table></div>
 {h2("csp", "Content-Security-Policy")}
 <p>The panel holds the admin token, so a script injected into it could steal it. The server sends a Content-Security-Policy with the panel's pages that lets the browser run only scripts and styles from this site (plus Google Fonts), load frames only from this site, and refuses to show the panel inside another site's frame. Scripts typed straight into the HTML ({c("<script>...</script>")}, {c('onclick="..."')}) are blocked too.</p>
-<p>That is why no page has inline code: each one loads its own {c(".js")} and {c(".css")} from {c("public/assets/")}. Keep it that way. A new page gets its own files there, and a new outside source (another font service, a script from a CDN) must be added to the policy in {c("docker/nginx/default.conf")} and in both {c(".htaccess")} files, or the browser blocks it and reports it in the console.</p>
+<p>That is why no page has inline code: each one loads its own {c(".js")} and {c(".css")} from {c("public/dash/assets/")}. Keep it that way. A new page gets its own files there, and a new outside source (another font service, a script from a CDN) must be added to the policy in {c("docker/nginx/default.conf")} and in {c("public/dash/.htaccess")}, or the browser blocks it and reports it in the console.</p>
 {h2("changing-it", "Adding a page or a link")}
-<p>Two objects at the top of {c("public/assets/dashboard.js")} decide what the sidebar does:</p>
+<p>Two objects at the top of {c("public/dash/assets/dashboard.js")} decide what the sidebar does:</p>
 {code("js", '''const LINKS = {
     docs: "https://bxstefan.github.io/inventory-system-backend/",
     legacy: "/docs/",
@@ -928,10 +929,10 @@ page("dashboard.html", f'''
 const VIEWS = {
     overview: { src: "homepage.html", title: "Overview" },
     swagger: { src: "/swagger/", title: "API reference" },
-};''', "public/assets/dashboard.js")}
+};''', "public/dash/assets/dashboard.js")}
 <ul>
 <li><b>A link to another site:</b> add an {c('<a class="nav-item">')} to the sidebar and set its {c("href")} from a new {c("LINKS")} entry, like the existing ones.</li>
-<li><b>A page inside the panel:</b> add an HTML file next to {c("homepage.html")} with its script and styles in {c("public/assets/")}, a {c("VIEWS")} entry pointing to it, and a sidebar button with a matching {c("data-view")}.</li>
+<li><b>A page inside the panel:</b> add an HTML file next to {c("homepage.html")} with its script and styles in {c("public/dash/assets/")}, a {c("VIEWS")} entry pointing to it, and a sidebar button with a matching {c("data-view")}.</li>
 <li><b>phpMyAdmin on another port:</b> if you set {c("PMA_HOST_PORT")} in {c(".env")}, change {c("8080")} in the {c("pma")} link too.</li>
 </ul>
 ''')

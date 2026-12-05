@@ -1,4 +1,4 @@
-/* dashboard/index.html: page styles, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline' */
+/* dash/index.html: page styles, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline' */
 	body { display: flex; height: 100vh; overflow: hidden; }
 
 	aside {

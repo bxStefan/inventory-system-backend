@@ -35,11 +35,11 @@
 <p class="mod">Last modified: 5 December 2026</p>
 
 
-<p>The API comes with a small control panel for admins. It is a plain HTML site in <code>public/login/</code> and <code>public/dashboard/</code>, served by the same nginx or Apache as the API, so it needs no build step and no extra server. In one place, an admin gets their API token, tries the endpoints in Swagger UI and opens the docs, the database and the app.</p>
-<ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></span><b>Sign in</b><small>/login</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#000000"><use href="img/logos.svg#jsonwebtokens"/></svg></span><b>Admin JWT</b><small>POST /api/auth/admin/login</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>sessionStorage</b><small>kept for this tab</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg></span><b>Dashboard</b><small>/dashboard</small></li></ol>
+<p>The API comes with a small control panel for admins. It is a small static site in <code>public/dash/</code>, served by the same nginx or Apache as the API, so it needs no build step and no extra server. In one place, an admin gets their API token, tries the endpoints in Swagger UI and opens the docs, the database and the app.</p>
+<ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></span><b>Sign in</b><small>/dash/login/</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#000000"><use href="img/logos.svg#jsonwebtokens"/></svg></span><b>Admin JWT</b><small>POST /api/auth/admin/login</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>sessionStorage</b><small>kept for this tab</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg></span><b>Dashboard</b><small>/dash/</small></li></ol>
 <h2 id="signing-in">Signing in</h2>
 <figure class="shot"><img src="img/dashboard-login.webp" alt="The admin sign-in page: an isometric warehouse illustration on the left and the sign-in form on the right" loading="lazy"><figcaption>The sign-in page at <code>/login</code>.</figcaption></figure>
-<p>Open <a href="http://localhost:8000/login">localhost:8000/login</a> and sign in with an admin account. Admins are stored in the <code>admins</code> table, separately from workers, so a worker's email and password won't work here; workers use the InSystem app.</p>
+<p>Open <a href="http://localhost:8000/dash/login/">localhost:8000/dash/login/</a> (or just <a href="http://localhost:8000/">localhost:8000</a>, which redirects there) and sign in with an admin account. Admins are stored in the <code>admins</code> table, separately from workers, so a worker's email and password won't work here; workers use the InSystem app.</p>
 <p>The page sends the form to <code>POST /api/auth/admin/login</code> and keeps the returned JWT in the browser's <code>sessionStorage</code> under <code>token</code>. That storage belongs to one tab: closing the tab signs you out, and a second tab asks you to sign in again. If you open <code>/login</code> while still signed in, it takes you straight to the dashboard.</p>
 <p>The token is valid for 8 hours. The dashboard checks it once a minute and sends you back to the sign-in page when it runs out.</p>
 <h2 id="layout">Layout</h2>
@@ -65,24 +65,24 @@
 <p>To call protected endpoints, copy your token on the Overview, click <b>Authorize</b> in Swagger UI and paste it.</p>
 <h2 id="signing-out">Signing out</h2>
 <figure class="shot"><img src="img/dashboard-sign-out.webp" alt="The sign-out dialog with Cancel and Sign out buttons" loading="lazy" style="max-width:400px"><figcaption>Signing out asks first.</figcaption></figure>
-<p>The button next to your email asks before signing you out. <b>Cancel</b>, <code>Esc</code> or a click outside the dialog closes it. <b>Sign out</b> removes the token from the tab and goes back to <code>/login</code>.</p>
+<p>The button next to your email asks before signing you out. <b>Cancel</b>, <code>Esc</code> or a click outside the dialog closes it. <b>Sign out</b> removes the token from the tab and goes back to <code>/dash/login/</code>.</p>
 <div class="callout warn"><b>Warning</b><div>A JWT can't be withdrawn: signing out only forgets it in this browser. Anyone who copied the token can use it until it expires, so treat it like a password.</div></div>
 <h2 id="files">Files</h2>
 <div class="tbl"><table><tbody>
-<tr><td><code>public/login/index.html</code></td><td>The sign-in page, including the warehouse illustration, which is drawn by a small script</td></tr>
-<tr><td><code>public/dashboard/index.html</code></td><td>The sidebar, the sign-out dialog and the frame the pages load into</td></tr>
-<tr><td><code>public/dashboard/homepage.html</code></td><td>The Overview page</td></tr>
-<tr><td><code>public/assets/admin.css</code></td><td>Colours, fonts and buttons shared by all of them</td></tr>
-<tr><td><code>public/assets/admin.js</code></td><td><code>AdminSession</code>: reads, saves and clears the token, and decodes its payload</td></tr>
-<tr><td><code>public/assets/login.*</code>, <code>dashboard.*</code>, <code>homepage.*</code></td><td>Each page's own script and styles</td></tr>
-<tr><td><code>public/login/.htaccess</code>, <code>public/dashboard/.htaccess</code></td><td>The Content-Security-Policy header on Apache (on Docker it is in <code>docker/nginx/default.conf</code>)</td></tr>
+<tr><td><code>public/dash/login/index.html</code></td><td>The sign-in page, including the warehouse illustration, which is drawn by a small script</td></tr>
+<tr><td><code>public/dash/index.html</code></td><td>The sidebar, the sign-out dialog and the frame the pages load into</td></tr>
+<tr><td><code>public/dash/homepage.html</code></td><td>The Overview page</td></tr>
+<tr><td><code>public/dash/assets/admin.css</code></td><td>Colours, fonts and buttons shared by all of them</td></tr>
+<tr><td><code>public/dash/assets/admin.js</code></td><td><code>AdminSession</code>: reads, saves and clears the token, and decodes its payload</td></tr>
+<tr><td><code>public/dash/assets/login.*</code>, <code>dashboard.*</code>, <code>homepage.*</code></td><td>Each page's own script and styles; the icon is here too</td></tr>
+<tr><td><code>public/dash/.htaccess</code></td><td>The Content-Security-Policy header on Apache (on Docker it is in <code>docker/nginx/default.conf</code>)</td></tr>
 </tbody></table></div>
 <h2 id="csp">Content-Security-Policy</h2>
 <p>The panel holds the admin token, so a script injected into it could steal it. The server sends a Content-Security-Policy with the panel's pages that lets the browser run only scripts and styles from this site (plus Google Fonts), load frames only from this site, and refuses to show the panel inside another site's frame. Scripts typed straight into the HTML (<code>&lt;script&gt;...&lt;/script&gt;</code>, <code>onclick=&quot;...&quot;</code>) are blocked too.</p>
-<p>That is why no page has inline code: each one loads its own <code>.js</code> and <code>.css</code> from <code>public/assets/</code>. Keep it that way. A new page gets its own files there, and a new outside source (another font service, a script from a CDN) must be added to the policy in <code>docker/nginx/default.conf</code> and in both <code>.htaccess</code> files, or the browser blocks it and reports it in the console.</p>
+<p>That is why no page has inline code: each one loads its own <code>.js</code> and <code>.css</code> from <code>public/dash/assets/</code>. Keep it that way. A new page gets its own files there, and a new outside source (another font service, a script from a CDN) must be added to the policy in <code>docker/nginx/default.conf</code> and in <code>public/dash/.htaccess</code>, or the browser blocks it and reports it in the console.</p>
 <h2 id="changing-it">Adding a page or a link</h2>
-<p>Two objects at the top of <code>public/assets/dashboard.js</code> decide what the sidebar does:</p>
-<div class="code"><div class="code-bar"><span>public/assets/dashboard.js</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">const</span> LINKS = {
+<p>Two objects at the top of <code>public/dash/assets/dashboard.js</code> decide what the sidebar does:</p>
+<div class="code"><div class="code-bar"><span>public/dash/assets/dashboard.js</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">const</span> LINKS = {
     docs: <span class="t-str">&quot;https://bxstefan.github.io/inventory-system-backend/&quot;</span>,
     legacy: <span class="t-str">&quot;/docs/&quot;</span>,
     pma: <span class="t-str">`${location.protocol}//${location.hostname}:8080/`</span>,
@@ -94,7 +94,7 @@
 };</code></pre></div>
 <ul>
 <li><b>A link to another site:</b> add an <code>&lt;a class=&quot;nav-item&quot;&gt;</code> to the sidebar and set its <code>href</code> from a new <code>LINKS</code> entry, like the existing ones.</li>
-<li><b>A page inside the panel:</b> add an HTML file next to <code>homepage.html</code> with its script and styles in <code>public/assets/</code>, a <code>VIEWS</code> entry pointing to it, and a sidebar button with a matching <code>data-view</code>.</li>
+<li><b>A page inside the panel:</b> add an HTML file next to <code>homepage.html</code> with its script and styles in <code>public/dash/assets/</code>, a <code>VIEWS</code> entry pointing to it, and a sidebar button with a matching <code>data-view</code>.</li>
 <li><b>phpMyAdmin on another port:</b> if you set <code>PMA_HOST_PORT</code> in <code>.env</code>, change <code>8080</code> in the <code>pma</code> link too.</li>
 </ul>
 

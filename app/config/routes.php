@@ -41,8 +41,10 @@ return function (Slim $app) {
 	#endregion
 
 	#region Main
+	// the admin panel is the static site in public/dash; these send old and bare URLs to it
 	$app->get('/', [API::class, 'index']);
-	$app->get('/dashboard', [API::class, 'dashboard']);
+	$app->get('/login[/]', [API::class, 'index']);
+	$app->get('/dashboard[/]', [API::class, 'dashboard']);
 	$app->get('/openapi.json', [API::class, 'getOpenApiSpec']); // live spec loaded by Swagger UI
 	#endregion
 

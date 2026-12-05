@@ -93,7 +93,7 @@ class WebAPIController
 	{
 		return $response
 			->withHeader('Content-Type', 'text/html')
-			->withHeader('Location' , '/login')
+			->withHeader('Location' , '/dash/login/')
 			->withStatus(302);
 	}
 
@@ -101,7 +101,7 @@ class WebAPIController
 	{
 		return $response
 			->withHeader('Content-Type', 'text/html')
-			->withHeader('Location' , '/dashboard')
+			->withHeader('Location' , '/dash/')
 			->withStatus(302);
 	}
 

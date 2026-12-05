@@ -1,4 +1,4 @@
-/* login/index.html: page styles, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline' */
+/* dash/login/index.html: page styles, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline' */
 	body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(420px, 1fr); min-height: 100vh; }
 
 	/* illustration side */

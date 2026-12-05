@@ -1,4 +1,4 @@
-/* dashboard/homepage.html: page styles, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline' */
+/* dash/homepage.html: page styles, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline' */
 	.page { max-width: 880px; padding: 48px 48px 64px; }
 	h1 { font-size: 28px; font-weight: 300; margin-bottom: 6px; }
 	.sub { color: var(--soft); font-size: 14px; margin-bottom: 40px; }

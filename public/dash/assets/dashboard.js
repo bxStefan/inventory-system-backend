@@ -1,6 +1,6 @@
-// dashboard/index.html: page script, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline'
+// dash/index.html: page script, kept out of the HTML so the Content-Security-Policy needs no 'unsafe-inline'
 const session = AdminSession.read();
-if (!session) location.replace("/login");
+if (!session) location.replace("/dash/login/");
 
 // Where the sidebar links go. The front-end URL comes from the token's audience (MAIN_URL_FE).
 const LINKS = {
@@ -30,7 +30,7 @@ if (session) {
 
 function go(view) {
 	if (!VIEWS[view]) view = "overview";
-	if (!AdminSession.read()) return location.replace("/login");
+	if (!AdminSession.read()) return location.replace("/dash/login/");
 
 	document.querySelectorAll("[data-view]").forEach((el) => {
 		if (el.dataset.view === view) el.setAttribute("aria-current", "page");
@@ -71,11 +71,11 @@ signout.addEventListener("click", (e) => { // backdrop: a click on the dialog el
 });
 document.getElementById("signout-confirm").addEventListener("click", () => {
 	AdminSession.clear();
-	location.replace("/login");
+	location.replace("/dash/login/");
 });
 
 // the token lasts 8 hours; send the admin back to sign in once it runs out
-setInterval(() => { if (!AdminSession.read()) location.replace("/login"); }, 60000);
+setInterval(() => { if (!AdminSession.read()) location.replace("/dash/login/"); }, 60000);
 
 window.Dashboard = { go, links: LINKS };
 if (session) go(location.hash.slice(1));
