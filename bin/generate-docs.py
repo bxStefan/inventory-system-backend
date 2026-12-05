@@ -314,7 +314,7 @@ page("docker.html", f'''
 {note(f"The dump is imported only into an empty database volume. To import it again, remove the volume with {c('docker compose down -v')}.")}
 {h2("4-start", "4. Install dependencies and start")}
 {code("bash", "docker compose run --rm php composer install\ndocker compose up -d --build")}
-<p>Composer runs inside the container so packages are installed for the same PHP version the app uses. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
+<p>Composer runs inside the container so packages are installed for the same PHP version the app uses. They go into a Docker volume instead of your project folder, so run the first line again whenever {c("composer.lock")} changes. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
 <p>phpMyAdmin starts with the stack at <a href="http://localhost:8080">localhost:8080</a>. Sign in with your {c("DB_USER")} and {c("DB_PASSWORD")}.</p>
 {h2("possible-problems", "Possible problems")}
 <p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set {c("DB_HOST_PORT=3307")} in {c(".env")} and start again.</p>
@@ -534,7 +534,7 @@ page("architecture-docker.html", f'''
 <p>For development everything runs on one machine, with the same containers. The differences:</p>
 <ul>
 <li>There is no Caddy and no HTTPS: the API answers on <a href="http://localhost:8000">localhost:8000</a>, and the React app runs from its own dev server.</li>
-<li>The project folder is mounted into the containers instead of copied, so a saved file is live at once.</li>
+<li>The project folder is mounted into the containers instead of copied, so a saved file is live at once. Only {c("vendor/")} is kept in a Docker volume: reading package files through the mount is slow on Windows and macOS.</li>
 <li>MariaDB is published on port 3306 (or {c("DB_HOST_PORT")}) so you can connect with a database client. Like phpMyAdmin, it listens on {c("127.0.0.1")} only, so other computers on the network can't reach it.</li>
 </ul>
 {note(f"The local stack also starts phpMyAdmin on <a href='http://localhost:8080'>localhost:8080</a>, for looking at the database while you work. It's a tool, not part of the system, so the diagrams leave it out.", "tip")}

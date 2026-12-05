@@ -139,7 +139,7 @@ Start the server
 
 ## Run with Docker
 
-The `compose.yaml` stack runs nginx → PHP 8.2-FPM → MariaDB 11.4, with the repo bind-mounted into the PHP container for live editing.
+The `compose.yaml` stack runs nginx → PHP 8.2-FPM → MariaDB 11.4, with the repo bind-mounted into the PHP container for live editing. `vendor/` is the exception: it lives in a Docker volume, because reading the ~200 package files a request needs through a Docker Desktop bind mount made every request take most of a second.
 
 Copy `.env.example` to `.env` (and add `firebase.json`), then set the DB values for the compose network:
 
@@ -151,7 +151,7 @@ DB_USER=inventory        # any user except root — MariaDB creates it on first 
 LOCAL_STORAGE_URL=/var/www/html/public/
 ```
 
-Install dependencies inside the container (so they resolve against PHP 8.2), then start the stack
+Install dependencies inside the container (so they resolve against PHP 8.2 and land in the `vendor` volume), then start the stack. Run the `composer install` line again whenever `composer.lock` changes
 
 ```bash
   docker compose run --rm php composer install
