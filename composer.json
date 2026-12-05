@@ -7,7 +7,6 @@
         "psr-4": {
             "Controllers\\": "./src/Controllers",
             "Interfaces\\": "./src/Interfaces",
-            "Middleware\\": "./src/Middleware",
             "Models\\": "./src/Models",
             "Providers\\": "./src/Providers",
             "Repositories\\": "./src/Repositories",

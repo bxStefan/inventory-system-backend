@@ -36,8 +36,9 @@ class LogsServices
 		};
 
 		$accessLog['user_agent'] = $mobileDetect->getUserAgent();
-		$accessLog['ip_address'] = $_SERVER["REMOTE_ADDR"];
-		$accessLog['referer'] = $_SERVER["HTTP_REFERER"];
+		$accessLog['ip_address'] = $_SERVER["REMOTE_ADDR"] ?? '';
+		// browsers can leave Referer out (and other clients never send it); the column is NOT NULL
+		$accessLog['referer'] = substr($_SERVER["HTTP_REFERER"] ?? '', 0, 128);
 		$accessLog['date_accessed'] = date("Y-m-d H:i:s", time());
 		$accessLog['worker_id'] = $workerId;
 		$accessLog['is_logged_in'] = $isLoggedInSuccessfully;

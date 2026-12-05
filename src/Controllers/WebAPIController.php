@@ -409,7 +409,11 @@ class WebAPIController
 	 */
 	public function logAccess(Request $request, Response $response): Response {
 		$requestBody = (array)$request->getParsedBody();
-		$resp = $this->logServices->logAccess($requestBody['isLoggedInSuccessfully'], $requestBody['workerId'], $requestBody['note']);
+		$resp = $this->logServices->logAccess(
+			(int)filter_var($requestBody['isLoggedInSuccessfully'] ?? false, FILTER_VALIDATE_BOOLEAN),
+			isset($requestBody['workerId']) ? (int)$requestBody['workerId'] : null,
+			isset($requestBody['note']) ? (string)$requestBody['note'] : null
+		);
 		$response->getBody()->write(json_encode($resp));
 		return $response
 			->withHeader('Content-type', 'application/json');

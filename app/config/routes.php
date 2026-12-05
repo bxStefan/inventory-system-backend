@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 use Slim\App as Slim;
 use Controllers\WebAPIController as API;
-use Middleware\LoginThrottle;
-use Middleware\RequireCompanyAccess;
-use Middleware\RequireRole;
+use Repositories\AccessRepository;
 
 /*
  * Route conventions:
@@ -18,20 +16,29 @@ use Middleware\RequireRole;
  *   (/ban, /unban, /restore, /end, /archive, /scan, ...);
  * - authentication actions that work without a JWT live under /api/auth.
  * Auth gating for these paths is configured in app/config/config.php: every /api route outside
- * $ignorePath needs a valid JWT. Routes that only some roles may call also get a RequireRole
- * middleware ($admin, $employer); routes without one are open to any signed-in role.
- * Routes that touch company data also get $company (RequireCompanyAccess): every id in the
- * request must belong to the caller's company. $self also requires a {worker_id} in the path
- * to be the caller's own id. Admins are allowed everywhere, since they operate the system
- * through Swagger UI.
+ * $ignorePath needs a valid JWT. Routes that only some roles may call also get a role check
+ * from app/middleware/role.php ($admin, $employer); routes without one are open to any
+ * signed-in role. Routes that touch company data also get $company (app/middleware/company.php):
+ * every id in the request must belong to the caller's company. $self also requires a
+ * {worker_id} in the path to be the caller's own id. Admins are allowed everywhere, since they
+ * operate the system through Swagger UI. The login routes get $throttle
+ * (app/middleware/throttle.php).
  */
 return function (Slim $app) {
 
-	$admin = new RequireRole('admin');
-	$employer = new RequireRole('admin', 'employer');
-	$company = $app->getContainer()->get(RequireCompanyAccess::class);
-	$self = $company->withSelf();
-	$throttle = new LoginThrottle(); // 429 after repeated failed logins
+	#region Route middleware
+	$role = require __DIR__ . '/../middleware/role.php';
+	$admin = $role('admin');
+	$employer = $role('admin', 'employer');
+
+	$companyAccess = require __DIR__ . '/../middleware/company.php';
+	$access = $app->getContainer()->get(AccessRepository::class);
+	$company = $companyAccess($access);
+	$self = $companyAccess($access, true);
+
+	$loginThrottle = require __DIR__ . '/../middleware/throttle.php';
+	$throttle = $loginThrottle(); // 429 after repeated failed logins
+	#endregion
 
 	#region Main
 	$app->get('/', [API::class, 'index']);
@@ -68,7 +75,7 @@ return function (Slim $app) {
 
 	#region Logs
 	$app->get('/api/logs', [API::class, 'getAllLogs'])->add($admin);
-	$app->post('/api/logs/access', [API::class, 'logAccess']);
+	$app->post('/api/logs/access', [API::class, 'logAccess'])->add($admin);
 	#endregion
 
 	#region Files (Firebase storage)

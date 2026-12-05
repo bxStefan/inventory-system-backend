@@ -22,7 +22,6 @@
 
 	$ignorePath = [
 		"/api/auth",                     // login, admin login, register, activation, password reset, temp password
-		"/api/logs/access",              // record a login attempt
 		"/api/tasks/reminders"           // cron: email reminders for upcoming tasks
 	];
  #endregion

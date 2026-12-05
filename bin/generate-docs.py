@@ -639,7 +639,7 @@ $app->run();''')}
 TREE = '''root/
 ├── app/
 │   ├── config/         routes.php, config.php, error handlers
-│   └── middleware/     base, cors, authorization, error
+│   └── middleware/     base, cors, authorization, error; role, company, throttle (per route)
 ├── bin/                build.sh for deployment
 ├── docker/             nginx config, MariaDB init folder
 ├── docs/               this documentation
@@ -763,20 +763,21 @@ page("layers.html", f'''
 <p>Every route under {c("/api")} needs a JWT, sent as {c("Authorization: Bearer <token>")}. You get one from {c("POST /api/auth/login")}, or {c("POST /api/auth/admin/login")} for admins. The exceptions are listed in {c("app/config/config.php")}:</p>
 {code("php", '''$ignorePath = [
     "/api/auth",
-    "/api/logs/access",
     "/api/tasks/reminders"
 ];''', "app/config/config.php")}
-<p>A valid token is not enough for every route. The token also carries a {c("role")}: {c("admin")}, {c("employer")} or {c("worker")}. Routes that only some roles may use get the {c("RequireRole")} middleware in {c("routes.php")}, which answers 403 to everyone else. Admins may call everything.</p>
-{code("php", '''$admin = new RequireRole('admin');
-$employer = new RequireRole('admin', 'employer');
+<p>A valid token is not enough for every route. The token also carries a {c("role")}: {c("admin")}, {c("employer")} or {c("worker")}. Routes that only some roles may use get a role check from {c("app/middleware/role.php")} in {c("routes.php")}, which answers 403 to everyone else. Admins may call everything.</p>
+{code("php", '''$role = require __DIR__ . '/../middleware/role.php';
+$admin = $role('admin');
+$employer = $role('admin', 'employer');
 
 $app->get('/api/logs', [API::class, 'getAllLogs'])->add($admin);
 $app->post('/api/rooms', [API::class, 'addRoom'])->add($employer);''', "app/config/routes.php")}
-<p>The role alone isn't enough either: an employer of one company must not touch another company's rooms by changing an id in the URL. {c("RequireCompanyAccess")} looks up the company of every id in the request (path, query string and body) and answers 403 unless it is the caller's own company. Admins skip this check.</p>
-{code("php", '''$company = $app->getContainer()->get(RequireCompanyAccess::class);
+<p>The role alone isn't enough either: an employer of one company must not touch another company's rooms by changing an id in the URL. The company check in {c("app/middleware/company.php")} looks up the company of every id in the request (path, query string and body) and answers 403 unless it is the caller's own company. Admins skip this check.</p>
+{code("php", '''$companyAccess = require __DIR__ . '/../middleware/company.php';
+$company = $companyAccess($app->getContainer()->get(AccessRepository::class));
 
 $app->delete('/api/rooms/{room_id}', [API::class, 'deleteRoom'])->add($company)->add($employer);''', "app/config/routes.php")}
-<p>The two login routes also carry {c("LoginThrottle")}, which slows down password guessing. After 5 wrong passwords for one e-mail from one IP address, or 20 failed logins from one IP address, within 15 minutes, the API answers {c("429 Too Many Requests")} with a {c("Retry-After")} header. It counts per IP address on purpose: a lock on the account alone would let anyone lock a real user out just by typing wrong passwords for them.</p>
+<p>The two login routes also carry {c("app/middleware/throttle.php")}, which slows down password guessing. After 5 wrong passwords for one e-mail from one IP address, or 20 failed logins from one IP address, within 15 minutes, the API answers {c("429 Too Many Requests")} with a {c("Retry-After")} header. It counts per IP address on purpose: a lock on the account alone would let anyone lock a real user out just by typing wrong passwords for them.</p>
 {note("Hiding a page in the frontend doesn't protect anything: anyone can send the request to the API directly. The check has to happen on the server, and the role must come from the token, never from a parameter in the request.", "warn")}
 {h2("new-endpoint", "Adding an endpoint")}
 <ol class="steps">

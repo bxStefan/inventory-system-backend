@@ -6,7 +6,7 @@ use Controllers\DatabaseController as DBController;
 use PDO;
 
 /**
- * Lookups for Middleware\RequireCompanyAccess: which company a record belongs to.
+ * Lookups for the company check in app/middleware/company.php: which company a record belongs to.
  */
 class AccessRepository
 {
