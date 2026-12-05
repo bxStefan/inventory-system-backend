@@ -10,7 +10,7 @@ UI["sr"] = {"site": "Inventory System dokumentacija", "copy": "Kopiraj", "note":
             "months": ["januara", "februara", "marta", "aprila", "maja", "juna", "jula", "avgusta", "septembra", "oktobra", "novembra", "decembra"]}
 
 TITLE = {
-    "index.html": "Uvod",
+    "introduction.html": "Uvod",
     "getting-started.html": "Prvi koraci",
     "docker.html": "Pokretanje uz Docker",
     "docker-performance.html": "Zašto je Docker bio spor",
@@ -58,7 +58,7 @@ SR_LABELS.update({
 })
 
 # ================================================================== pages
-page("index.html", f'''
+page("introduction.html", f'''
 {h2("overview", "Ukratko")}
 <p>Ovo je dokumentacija za backend jednog veb sistema za inventar: REST API napisan u PHP-u, na Slim frejmvorku. Firme čuvaju opremu po prostorijama, radnici su raspoređeni u timove, a timovi rade popis tako što svaki predmet potvrde skeniranjem njegovog QR koda.</p>
 <div class="stack">

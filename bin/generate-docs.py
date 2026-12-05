@@ -11,6 +11,8 @@ Only the Python standard library is needed. Code samples that quote project file
 Shared files that are not generated: docs/assets/docs.css, docs/assets/docs.js,
 docs/img/ and docs/fonts/.
 
+docs/index.html is the shell (top bar, sidebar, an iframe); every page in NAV is shown inside it.
+
 The same pages in Serbian go to docs/sr/; their text is in bin/docs-sr.py, which this script runs
 after the English pages. A content change belongs in both files.
 """
@@ -112,6 +114,7 @@ ICONS = {
     "layout": "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",
     "lock": "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
     "server": "M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01",
+    "home": "M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5",
 }
 def logo(name, size=""):
     if name == "slim":
@@ -125,8 +128,10 @@ def pipe(steps):
     return f'<ol class="pipe">{items}</ol>'
 
 # ------------------------------------------------------------------ navigation
+# docs/index.html is the shell: the top bar, the sidebar and an iframe that shows one page at a time.
+# Every other page is only the article and its "On this page" column; opened on its own, it moves into the shell.
 NAV = [
-    ("index.html", "Introduction", []),
+    ("introduction.html", "Introduction", []),
     ("getting-started.html", "Getting started", [("docker.html", "Running with Docker"), ("docker-performance.html", "Why Docker was slow"), ("local-setup.html", "Running without Docker"), ("environment-variables.html", "Environment variables")]),
     ("architecture.html", "Architecture", [("architecture-docker.html", "With Docker"), ("architecture-virtualmin.html", "Bare metal with Virtualmin")]),
     ("basic-slim-setup.html", "Basic Slim setup", [("slimphp-installation.html", "SlimPHP installation and setup"), ("project-structure.html", "Project structure"), ("decoupling.html", "Decoupling"), ("layers.html", "Controllers, services and repositories")]),
@@ -137,23 +142,29 @@ NAV = [
     ("phpunit.html", "PHPUnit", []),
     ("read-more.html", "Read more", []),
 ]
+HOME = NAV[0][0]
+NAV_ICON = {"introduction.html": "home", "getting-started.html": "terminal", "architecture.html": "server", "basic-slim-setup.html": "braces",
+            "api-documentation.html": "file", "dashboard.html": "layout", "security.html": "shield", "deployment.html": "upload",
+            "phpunit.html": "check", "read-more.html": "book"}
 ORDER, PARENT, TITLE = [], {}, {}
 for f, t, kids in NAV:
     ORDER.append(f); TITLE[f] = t
     for kf, kt in kids:
         ORDER.append(kf); TITLE[kf] = kt; PARENT[kf] = f
 
-def sidebar(cur):
+CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
+def sidebar():
+    """The chapter tree in the shell. Links open in the iframe; docs.js marks the current page and opens its group."""
     out = []
     for f, _, kids in NAV:
-        active = ' class="on"' if f == cur else ""
+        ico = f'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="{ICONS[NAV_ICON[f]]}"/></svg>'
+        link = f'<a href="{f}" target="doc">{ico}<span>{TITLE[f]}</span></a>'
         if kids:
-            opened = " open" if cur == f or PARENT.get(cur) == f else ""
-            sub = "".join(f'<a href="{kf}"{" class=\"on\"" if kf == cur else ""}>{TITLE[kf]}</a>' for kf, _ in kids)
-            out.append(f'<details{opened}><summary><a href="{f}"{active}>{TITLE[f]}</a></summary><div class="sub">{sub}</div></details>')
+            sub = "".join(f'<a href="{kf}" target="doc">{TITLE[kf]}</a>' for kf, _ in kids)
+            out.append(f'<details><summary>{link}{CHEVRON}</summary><div class="sub">{sub}</div></details>')
         else:
-            out.append(f'<a href="{f}"{active}>{TITLE[f]}</a>')
-    gh = f'<a class="side-gh" href="{REPO}"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>{ui("gh")}</a>'
+            out.append(link)
+    gh = f'<a class="side-gh" href="{REPO}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="img/logos.svg#github"/></svg>{ui("gh")}</a>'
     return '<div class="nav">' + "\n".join(out) + '</div>' + gh
 
 SEARCH = {"en": [], "sr": []}
@@ -163,8 +174,63 @@ def plain(h):
     h = re.sub(r"<[^>]+>", " ", h)
     return re.sub(r"\s+", " ", html.unescape(h)).strip()[:700]
 
-THEME_JS ="try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}"
+THEME_JS = "try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}"
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">')
 GLOBE = "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"
+
+def write(fname, html_doc):
+    out = OUT
+    if LANG != "en":
+        out = OUT / LANG
+        out.mkdir(exist_ok=True)
+        # shared files stay in docs/: one folder up from docs/sr/
+        html_doc = re.sub(r'((?:src|href)=")((?:img|assets)/)', r"\1../\2", html_doc)
+    (out / fname).write_text(html_doc, encoding="utf-8", newline="\n")
+
+def head(title, extra=""):
+    html_lang = "sr-Latn" if LANG == "sr" else "en"
+    return f'''<!DOCTYPE html>
+<html lang="{html_lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<link rel="icon" href="img/favicon.svg">
+{extra}{FONTS}
+<link rel="stylesheet" href="assets/docs.css">
+<script>{THEME_JS}</script>
+</head>'''
+
+def shell():
+    """index.html: top bar, sidebar and the iframe the pages load into (routing in docs.js)."""
+    site = ui("site")
+    other = "sr" if LANG == "en" else "en"
+    other_href = "sr/index.html" if LANG == "en" else "../index.html"
+    en_href, sr_href = ("index.html", "sr/index.html") if LANG == "en" else ("../index.html", "index.html")
+    index_js = "assets/search-index.js" if LANG == "en" else "assets/search-index.sr.js"
+    write("index.html", head(site, f'<link rel="alternate" hreflang="en" href="{en_href}">\n<link rel="alternate" hreflang="sr" href="{sr_href}">\n') + f'''
+<body class="app" data-home="{HOME}" data-site="{site}">
+<header class="top">
+  <button class="menu" type="button" aria-label="{ui("menu")}" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">{site}</a>
+  <span class="grow"></span>
+  <button class="search-btn" type="button" aria-label="{ui("search_label")}"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>{ui("search")}</span><kbd>Ctrl K</kbd></button>
+  <a class="lang" href="{other_href}" hreflang="{other}" lang="{other}" title="{LANGS[other][1]}" aria-label="{LANGS[other][1]}"><svg viewBox="0 0 24 24"><path d="{GLOBE}"/></svg><span>{LANGS[other][0]}</span></a>
+  <button class="theme" type="button" aria-label="{ui("theme")}"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
+</header>
+<div class="frame">
+<nav class="side" aria-label="{ui("topics")}">
+{sidebar()}
+</nav>
+<main class="view"><iframe name="doc" src="{HOME}" title="{site}"></iframe></main>
+</div>
+<script src="{index_js}"></script>
+<script src="assets/docs.js"></script>
+</body>
+</html>
+''')
+
 def page(fname, body, lead_img=None, wide=False):
     title = TITLE[fname]
     heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body)
@@ -177,39 +243,14 @@ def page(fname, body, lead_img=None, wide=False):
     prev = f'<a class="prev" href="{ORDER[i-1]}"><small>{ui("prev")}</small>{TITLE[ORDER[i-1]]}</a>' if i > 0 else "<span></span>"
     nxt = f'<a class="next" href="{ORDER[i+1]}"><small>{ui("next")}</small>{TITLE[ORDER[i+1]]}</a>' if i + 1 < len(ORDER) else "<span></span>"
     site = ui("site")
-    doc_title = site if fname == "index.html" else f"{title} | {site}"
     img = f'<img class="lead-img" src="{lead_img[0]}" alt="{lead_img[1]}">' if lead_img else ""
-    # the same page in the other language: docs/x.html <-> docs/sr/x.html
-    other = "sr" if LANG == "en" else "en"
-    other_href = f"sr/{fname}" if LANG == "en" else f"../{fname}"
     en_href, sr_href = (fname, f"sr/{fname}") if LANG == "en" else (f"../{fname}", fname)
-    html_lang = "sr-Latn" if LANG == "sr" else "en"
-    index_js = "assets/search-index.js" if LANG == "en" else "assets/search-index.sr.js"
-    html_doc = f'''<!DOCTYPE html>
-<html lang="{html_lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{doc_title}</title>
-<link rel="icon" href="img/favicon.svg">
-<link rel="alternate" hreflang="en" href="{en_href}">
-<link rel="alternate" hreflang="sr" href="{sr_href}">
-<link rel="stylesheet" href="assets/docs.css">
-<script>{THEME_JS}</script>
-</head>
-<body{' class="wide"' if wide else ''}>
-<header class="top">
-  <button class="menu" type="button" aria-label="{ui("menu")}" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">{site}</a>
-  <span class="grow"></span>
-  <button class="search-btn" type="button" aria-label="{ui("search_label")}"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>{ui("search")}</span><kbd>Ctrl K</kbd></button>
-  <a class="lang" href="{other_href}" hreflang="{other}" lang="{other}" title="{LANGS[other][1]}" aria-label="{LANGS[other][1]}"><svg viewBox="0 0 24 24"><path d="{GLOBE}"/></svg><span>{LANGS[other][0]}</span></a>
-  <button class="theme" type="button" aria-label="{ui("theme")}"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
-</header>
-<div class="shell">
-<nav class="side" aria-label="{ui("topics")}">
-{sidebar(fname)}
-</nav>
+    # opened on its own (a search engine, an old link), the page moves into the shell at the same section
+    to_shell = f"<script>if(window.top===window)location.replace('index.html#/{fname}'+location.hash)</script>\n"
+    alt = f'<link rel="alternate" hreflang="en" href="{en_href}">\n<link rel="alternate" hreflang="sr" href="{sr_href}">\n'
+    classes = "page wide" if wide else "page"
+    write(fname, head(f"{title} | {site}", to_shell + alt) + f'''
+<body class="{classes}">
 <main>
 <article>
 {crumbs}
@@ -221,19 +262,10 @@ def page(fname, body, lead_img=None, wide=False):
 </article>
 </main>
 <aside class="toc" aria-label="{ui("toc")}">{(f'<b>{ui("toc")}</b>' + toc) if toc else ''}</aside>
-</div>
-<script src="{index_js}"></script>
 <script src="assets/docs.js"></script>
 </body>
 </html>
-'''
-    out = OUT
-    if LANG != "en":
-        out = OUT / LANG
-        out.mkdir(exist_ok=True)
-        # shared files stay in docs/: one folder up from docs/sr/
-        html_doc = re.sub(r'((?:src|href)=")((?:img|assets)/)', r"\1../\2", html_doc)
-    (out / fname).write_text(html_doc, encoding="utf-8", newline="\n")
+''')
     parts = re.split(r'<h2 id="([^"]+)">(.*?)</h2>', body)
     index = SEARCH[LANG]
     index.append({"p": fname, "t": title, "s": title, "a": "", "x": plain(parts[0])})
@@ -322,7 +354,7 @@ def uml(mid, vb, title, body, caption):
             f'<figcaption><span>{tr(caption)}</span>{zoom}</figcaption></figure>')
 
 # ================================================================== pages
-page("index.html", f'''
+page("introduction.html", f'''
 {h2("overview", "Overview")}
 <p>This is the documentation for the backend of a web based inventory system: a REST API written in PHP with the Slim framework. Companies store their equipment in rooms, workers are grouped into teams, and teams run stocktaking tasks where every item is checked by scanning its QR code.</p>
 <div class="stack">
@@ -1492,12 +1524,15 @@ page("read-more.html", f'''
 <ul class="links">{"".join(f'<li><a href="{u}">{logo(l)}<span>{n}</span></a></li>' for l, n, u in LINKS)}</ul>
 ''')
 
+shell()
+
 # ------------------------------------------------------------------ Serbian: the same pages in docs/sr/
 LANG = "sr"
 EN_TITLE = dict(TITLE)
 exec(compile((ROOT / "bin" / "docs-sr.py").read_text(encoding="utf-8"), "docs-sr.py", "exec"))
 assert set(TITLE) == set(EN_TITLE), "docs-sr.py must give every page a Serbian title"
 assert not [f for f in ORDER if f not in {e["p"] for e in SEARCH["sr"]}], "docs-sr.py must write every page"
+shell()
 
 for lang, name in (("en", "search-index.js"), ("sr", "search-index.sr.js")):
     (OUT / "assets" / name).write_text("window.DOCS_INDEX=" + json.dumps(SEARCH[lang], ensure_ascii=False, separators=(",", ":")) + ";" + chr(10), encoding="utf-8", newline=chr(10))

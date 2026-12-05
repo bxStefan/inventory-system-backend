@@ -7,10 +7,13 @@
 <link rel="icon" href="../img/favicon.svg">
 <link rel="alternate" hreflang="en" href="../index.html">
 <link rel="alternate" hreflang="sr" href="index.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="../assets/docs.css">
 <script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
-<body>
+<body class="app" data-home="introduction.html" data-site="Inventory System dokumentacija">
 <header class="top">
   <button class="menu" type="button" aria-label="Prikaži teme" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a class="name" href="index.html"><img src="../img/favicon.svg" alt="">Inventory System dokumentacija</a>
@@ -19,47 +22,20 @@
   <a class="lang" href="../index.html" hreflang="en" lang="en" title="Read in English" aria-label="Read in English"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9"/></svg><span>EN</span></a>
   <button class="theme" type="button" aria-label="Promeni temu"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
 </header>
-<div class="shell">
+<div class="frame">
 <nav class="side" aria-label="Teme">
-<div class="nav"><a href="index.html" class="on">Uvod</a>
-<details><summary><a href="getting-started.html">Prvi koraci</a></summary><div class="sub"><a href="docker.html">Pokretanje uz Docker</a><a href="docker-performance.html">Zašto je Docker bio spor</a><a href="local-setup.html">Pokretanje bez Dockera</a><a href="environment-variables.html">Promenljive okruženja</a></div></details>
-<details><summary><a href="architecture.html">Arhitektura</a></summary><div class="sub"><a href="architecture-docker.html">Uz Docker</a><a href="architecture-virtualmin.html">Direktno na serveru, uz Virtualmin</a></div></details>
-<details><summary><a href="basic-slim-setup.html">Osnove Slim aplikacije</a></summary><div class="sub"><a href="slimphp-installation.html">Instalacija i prva ruta</a><a href="project-structure.html">Struktura projekta</a><a href="decoupling.html">Razbijanje index.php</a><a href="layers.html">Kontroleri, servisi i repozitorijumi</a></div></details>
-<details><summary><a href="api-documentation.html">Dokumentacija API-ja</a></summary><div class="sub"><a href="swagger-php.html">SwaggerPHP korak po korak</a><a href="swagger-ui.html">Rad sa Swagger UI-jem</a></div></details>
-<a href="dashboard.html">Admin panel</a>
-<a href="security.html">Bezbednost</a>
-<details><summary><a href="deployment.html">Postavljanje na server</a></summary><div class="sub"><a href="deploy-build-script.html">Pomoću build skripte</a><a href="build-script.html">Build skripta red po red</a><a href="deploy-docker.html">Docker na VPS-u</a></div></details>
-<a href="phpunit.html">PHPUnit</a>
-<a href="read-more.html">Za dalje čitanje</a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
+<div class="nav"><a href="introduction.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/></svg><span>Uvod</span></a>
+<details><summary><a href="getting-started.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span>Prvi koraci</span></a><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="sub"><a href="docker.html" target="doc">Pokretanje uz Docker</a><a href="docker-performance.html" target="doc">Zašto je Docker bio spor</a><a href="local-setup.html" target="doc">Pokretanje bez Dockera</a><a href="environment-variables.html" target="doc">Promenljive okruženja</a></div></details>
+<details><summary><a href="architecture.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01"/></svg><span>Arhitektura</span></a><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="sub"><a href="architecture-docker.html" target="doc">Uz Docker</a><a href="architecture-virtualmin.html" target="doc">Direktno na serveru, uz Virtualmin</a></div></details>
+<details><summary><a href="basic-slim-setup.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4c-2 0-3 1-3 3v2c0 1.2-.8 2-2 2 1.2 0 2 .8 2 2v4c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.2.8 2 2 2-1.2 0-2 .8-2 2v4c0 2-1 3-3 3"/></svg><span>Osnove Slim aplikacije</span></a><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="sub"><a href="slimphp-installation.html" target="doc">Instalacija i prva ruta</a><a href="project-structure.html" target="doc">Struktura projekta</a><a href="decoupling.html" target="doc">Razbijanje index.php</a><a href="layers.html" target="doc">Kontroleri, servisi i repozitorijumi</a></div></details>
+<details><summary><a href="api-documentation.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg><span>Dokumentacija API-ja</span></a><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="sub"><a href="swagger-php.html" target="doc">SwaggerPHP korak po korak</a><a href="swagger-ui.html" target="doc">Rad sa Swagger UI-jem</a></div></details>
+<a href="dashboard.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg><span>Admin panel</span></a>
+<a href="security.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Bezbednost</span></a>
+<details><summary><a href="deployment.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><span>Postavljanje na server</span></a><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="sub"><a href="deploy-build-script.html" target="doc">Pomoću build skripte</a><a href="build-script.html" target="doc">Build skripta red po red</a><a href="deploy-docker.html" target="doc">Docker na VPS-u</a></div></details>
+<a href="phpunit.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span>PHPUnit</span></a>
+<a href="read-more.html" target="doc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h8"/></svg><span>Za dalje čitanje</span></a></div><a class="side-gh" href="https://github.com/bxStefan/inventory-system-backend" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="../img/logos.svg#github"/></svg>Izvorni kod na GitHubu</a>
 </nav>
-<main>
-<article>
-
-<h1>Uvod</h1>
-<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
-
-
-<h2 id="overview">Ukratko</h2>
-<p>Ovo je dokumentacija za backend jednog veb sistema za inventar: REST API napisan u PHP-u, na Slim frejmvorku. Firme čuvaju opremu po prostorijama, radnici su raspoređeni u timove, a timovi rade popis tako što svaki predmet potvrde skeniranjem njegovog QR koda.</p>
-<div class="stack">
-<div><span class="tile"><svg viewBox="0 0 24 24" style="color:#777BB4"><use href="../img/logos.svg#php"/></svg></span><span>PHP 8.2</span></div><div><span class="tile"><img src="../img/slim-mark.png" alt="" class="slim"></span><span>Slim 4</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#003545"><use href="../img/logos.svg#mariadb"/></svg></span><span>MariaDB 11.4</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#2496ED"><use href="../img/logos.svg#docker"/></svg></span><span>Docker</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#009639"><use href="../img/logos.svg#nginx"/></svg></span><span>nginx</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#885630"><use href="../img/logos.svg#composer"/></svg></span><span>Composer</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#4E9A2B"><use href="../img/logos.svg#swagger"/></svg></span><span>Swagger UI</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#000000"><use href="../img/logos.svg#jsonwebtokens"/></svg></span><span>JWT</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#DD2C00"><use href="../img/logos.svg#firebase"/></svg></span><span>Firebase</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#3C9CD7"><use href="../img/logos.svg#phpunit"/></svg></span><span>PHPUnit</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#E34F26"><use href="../img/logos.svg#html5"/></svg></span><span>HTML</span></div><div><span class="tile"><svg viewBox="0 0 24 24" style="color:#F7DF1E"><use href="../img/logos.svg#javascript"/></svg></span><span>JavaScript</span></div>
-</div>
-<h2 id="about">O čemu je reč</h2>
-<p>Ovde ćete saznati kako je projekat sklopljen i kako da ga sami pokrenete: kako se stek podiže uz Docker i podešava, kako izgleda Slim aplikacija podeljena na slojeve, kako se API dokumentuje pomoću swagger-php-a, kako se pišu unit testovi i kako se priprema build za postavljanje na server.</p>
-<p>Svako poglavlje objašnjava i zašto se nešto radi, a ne samo kako. Možete čitati redom ili odmah skočiti na temu koja vam treba.</p>
-<ul class="covers"><li><a href="getting-started.html"><span class="tile"><svg viewBox="0 0 24 24" style="color:#2496ED"><use href="../img/logos.svg#docker"/></svg></span><span><b>Prvi koraci</b><small>Pokrenite projekat uz Docker ili na sopstvenoj PHP instalaciji.</small></span></a></li><li><a href="architecture.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg></span><span><b>Arhitektura</b><small>Mašine na kojima sistem radi, uz Docker ili uz Virtualmin, kao UML dijagrami.</small></span></a></li><li><a href="basic-slim-setup.html"><span class="tile"><img src="../img/slim-mark.png" alt="" class="slim"></span><span><b>Osnove Slim aplikacije</b><small>Od jednog index.php do Slim aplikacije u slojevima.</small></span></a></li><li><a href="api-documentation.html"><span class="tile"><svg viewBox="0 0 24 24" style="color:#4E9A2B"><use href="../img/logos.svg#swagger"/></svg></span><span><b>Dokumentacija API-ja</b><small>Anotacije, živa OpenAPI specifikacija i Swagger UI.</small></span></a></li><li><a href="dashboard.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg></span><span><b>Admin panel</b><small>Kontrolni panel za administratore: token, API referenca, linkovi.</small></span></a></li><li><a href="security.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><span><b>Bezbednost</b><small>Ko sme šta da pozove i kako API i server drže sve ostale napolju.</small></span></a></li><li><a href="deployment.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg></span><span><b>Postavljanje na server</b><small>Postavljanje API-ja na server, build skriptom ili uz Docker.</small></span></a></li><li><a href="phpunit.html"><span class="tile"><svg viewBox="0 0 24 24" style="color:#3C9CD7"><use href="../img/logos.svg#phpunit"/></svg></span><span><b>PHPUnit</b><small>Pisanje i pokretanje unit testova.</small></span></a></li><li><a href="read-more.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h8"/></svg></span><span><b>Za dalje čitanje</b><small>Zvanična dokumentacija alata koje koristimo.</small></span></a></li></ul>
-<h2 id="upgrading">Nadogradnja</h2>
-<p>Ako samo želite da isprobate projekat, instalirajte tačno one verzije koje su zapisane u <code>composer.lock</code> i pratite <a href="getting-started.html">Prve korake</a>.</p>
-<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-kw">composer</span> install</code></pre></div>
-<p>Ako želite da nadogradite zavisnosti, napravite kopiju projekta i nadograđujte paket po paket, pokrećući aplikaciju posle svakog koraka. Za sam PHP pogledajte <a href="https://php.watch/versions">PHP Watch</a>, za Slim <a href="https://www.slimframework.com/docs/v4/start/upgrade.html">uputstvo za nadogradnju</a>, a za sve ostalo <a href="https://packagist.org/">Packagist</a> ili repozitorijum paketa.</p>
-<h2 id="legal-note">Pravna napomena</h2>
-<p>Dokumentacija je napisana za studente VTŠ Subotica, za predmete kao što su Veb programiranje i Napredno veb programiranje, i deo je završnog rada. Slobodno je koristite i delite. Kod je objavljen pod licencom <a href="https://github.com/bxStefan/inventory-system-backend/blob/insys-refresh/LICENSE">GPLv3</a>.</p>
-<p>Frontend je zaseban React projekat: <a href="https://github.com/cofi333/inventory-system-frontend">inventory-system-frontend</a>.</p>
-
-<nav class="pager"><span></span><a class="next" href="getting-started.html"><small>Sledeće</small>Prvi koraci</a></nav>
-</article>
-</main>
-<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#overview">Ukratko</a><a href="#about">O čemu je reč</a><a href="#upgrading">Nadogradnja</a><a href="#legal-note">Pravna napomena</a></aside>
+<main class="view"><iframe name="doc" src="introduction.html" title="Inventory System dokumentacija"></iframe></main>
 </div>
 <script src="../assets/search-index.sr.js"></script>
 <script src="../assets/docs.js"></script>

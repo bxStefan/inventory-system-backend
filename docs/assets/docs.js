@@ -11,30 +11,78 @@
     diagram: 'Diagram', closeDiagram: 'Close enlarged diagram',
   };
 
-  // language link: open the other language at the same section
-  document.querySelector('.top .lang')?.addEventListener('click', ev => {
-    if (!location.hash || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
-    ev.preventDefault();
-    location.href = ev.currentTarget.href + location.hash;
-  });
+  // Two kinds of document load this file:
+  //   the shell (index.html, body.app): top bar, sidebar, search, and an iframe named "doc" that shows one page;
+  //   a page (body.page): the article, shown inside that iframe.
+  // The shell's address says which page and section is open: index.html#/security.html#roles
+  const isShell = document.body.classList.contains('app');
+  const shellApi = (() => { try { return window.parent !== window && window.parent.DocsShell; } catch (e) { return null; } })();
 
-  // theme switch: light <-> dark, remembered per browser
+  // ---------------------------------------------------------------- the shell
+  const frame = isShell ? document.querySelector('iframe[name=doc]') : null;
+  const home = document.body.dataset.home;
+  const menu = document.querySelector('.menu');
+  const langLink = document.querySelector('.top .lang');
+  const langBase = langLink?.getAttribute('href');
+  const closeNav = () => { document.body.classList.remove('nav-open'); menu?.setAttribute('aria-expanded', 'false'); };
+  // "#/security.html#roles" -> "security.html#roles"; anything else is the first page
+  const routeOf = hash => { const m = /^#\/([\w-]+\.html)(#[\w-]*)?$/.exec(hash); return m ? m[1] + (m[2] || '') : home; };
+  const frameRoute = () => { try { const l = frame.contentWindow.location; return l.pathname.split('/').pop() + l.hash; } catch (e) { return null; } };
+
+  const sync = () => {
+    const route = frameRoute();
+    if (!route) return;
+    const file = route.split('#')[0];
+    if ('#/' + route !== location.hash) history.replaceState(null, '', route === home ? location.pathname : '#/' + route);
+    try { document.title = frame.contentDocument.title; } catch (e) {}
+    if (langLink) langLink.href = langBase + (route === home ? '' : '#/' + route);
+    for (const a of document.querySelectorAll('.side a[target=doc]')) {
+      const on = a.getAttribute('href') === file;
+      a.classList.toggle('on', on);
+      if (on) { a.setAttribute('aria-current', 'page'); const d = a.closest('details'); if (d) d.open = true; }
+      else a.removeAttribute('aria-current');
+    }
+  };
+  const go = href => { frame.contentWindow.location.href = href; };
+
+  if (isShell) {
+    // our own shell inside the iframe (a link to index.html): show it once, at the top
+    if (shellApi) window.parent.location.replace(location.href);
+    if (routeOf(location.hash) !== home) frame.src = routeOf(location.hash);
+    frame.addEventListener('load', () => {
+      sync();
+      closeNav();
+      try { frame.contentWindow.addEventListener('hashchange', sync); } catch (e) {}
+    });
+    // an address typed or pasted while the docs are open
+    window.addEventListener('hashchange', () => { const r = routeOf(location.hash); if (r !== frameRoute()) frame.contentWindow.location.replace(r); });
+    menu?.addEventListener('click', () => menu.setAttribute('aria-expanded', String(document.body.classList.toggle('nav-open'))));
+    document.querySelector('.view')?.addEventListener('click', closeNav);
+  }
+
+  // theme switch: light <-> dark, remembered per browser, applied to the shell and the page in it
+  const setTheme = t => {
+    root.dataset.theme = t;
+    try { if (frame) frame.contentDocument.documentElement.dataset.theme = t; } catch (e) {}
+  };
   document.querySelector('.theme')?.addEventListener('click', () => {
     const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
+    setTheme(dark ? 'light' : 'dark');
     try { localStorage.setItem('docs-theme', root.dataset.theme); } catch (e) {}
   });
 
-  // chapter tree on phones
-  const menu = document.querySelector('.menu');
-  menu?.addEventListener('click', () => {
-    const open = document.body.classList.toggle('nav-open');
-    menu.setAttribute('aria-expanded', String(open));
-  });
-  document.querySelector('main')?.addEventListener('click', () => {
-    document.body.classList.remove('nav-open');
-    menu?.setAttribute('aria-expanded', 'false');
-  });
+  // ---------------------------------------------------------------- a page inside the shell
+  if (shellApi) {
+    // links to other sites leave the docs in the whole window, not inside the iframe
+    for (const a of document.querySelectorAll('a[href]'))
+      if (a.origin !== location.origin && /^https?:/.test(a.protocol)) a.target = '_top';
+    // shortcuts and clicks belong to the shell
+    document.addEventListener('keydown', ev => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+      if (((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') || (ev.key === '/' && !typing)) { ev.preventDefault(); shellApi.openSearch(); }
+    });
+    document.addEventListener('click', () => shellApi.closeNav());
+  }
 
   // copy buttons on code blocks
   for (const btn of document.querySelectorAll('.copy')) {
@@ -86,7 +134,7 @@
       const href = e.p + (e.a ? '#' + e.a : '');
       const where = e.a ? e.t : L.page;
       const text = terms.length ? snippet(e.x, terms[0]) : e.x.slice(0, 140);
-      return '<li><a href="' + esc(href) + '"' + (i === 0 ? ' class="sel"' : '') + '><b>' + mark(e.s, terms) + '</b><small>' + esc(where) + '</small>' +
+      return '<li><a href="' + esc(href) + '" target="doc"' + (i === 0 ? ' class="sel"' : '') + '><b>' + mark(e.s, terms) + '</b><small>' + esc(where) + '</small>' +
         (text ? '<span>' + mark(text, terms) + '</span>' : '') + '</a></li>';
     }).join('');
   };
@@ -114,7 +162,7 @@
       input.addEventListener('keydown', ev => {
         if (ev.key === 'ArrowDown') { ev.preventDefault(); move(1); }
         else if (ev.key === 'ArrowUp') { ev.preventDefault(); move(-1); }
-        else if (ev.key === 'Enter') { const a = list.querySelectorAll('a')[sel]; if (a) { ev.preventDefault(); close(); location.href = a.href; } }
+        else if (ev.key === 'Enter') { const a = list.querySelectorAll('a')[sel]; if (a) { ev.preventDefault(); close(); go(a.href); } }
       });
       box.addEventListener('click', ev => { if (ev.target === box) close(); });
       list.addEventListener('click', ev => { if (ev.target.closest('a')) close(); });
@@ -126,7 +174,8 @@
     input.focus();
   };
   document.querySelector('.search-btn')?.addEventListener('click', open);
-  document.addEventListener('keydown', ev => {
+  if (isShell) window.DocsShell = { openSearch: open, closeNav };
+  if (isShell) document.addEventListener('keydown', ev => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); box?.classList.contains('open') ? close() : open(); }
     else if (ev.key === '/' && !typing) { ev.preventDefault(); open(); }
