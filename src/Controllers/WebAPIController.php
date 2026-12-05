@@ -2763,7 +2763,7 @@ class WebAPIController
 	 *     path="/api/tasks/{task_id}/report",
 	 *     operationId="generateTaskReport",
 	 *     summary="Get a task report as PDF",
-	 *     description="Public. Renders the task's progress and scanned items, with the company's details, into a PDF and streams it inline to the browser.",
+	 *     description="Renders the task's progress and scanned items, with the company's details, into a PDF and streams it inline. Employers (of the task's company) and admins only. Needs the JWT, so a plain link can't open it: fetch it with the Authorization header and open the PDF blob.",
 	 *     tags={"Tasks"},
 	 *     @OA\Parameter(
 	 *         name="task_id",

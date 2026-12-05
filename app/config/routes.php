@@ -125,6 +125,6 @@ return function (Slim $app) {
 	$app->get('/api/tasks/{task_id}/status', [API::class, 'taskCurrentStatus'])->add($company);
 	$app->post('/api/tasks/{task_id}/end', [API::class, 'endTask'])->add($company);
 	$app->post('/api/tasks/{task_id}/archive', [API::class, 'archiveTask'])->add($company)->add($employer);
-	$app->get('/api/tasks/{task_id}/report', [API::class, 'generateTaskReport']);
+	$app->get('/api/tasks/{task_id}/report', [API::class, 'generateTaskReport'])->add($company)->add($employer);
 	#endregion
 };

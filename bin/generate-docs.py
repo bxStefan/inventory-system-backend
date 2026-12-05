@@ -764,8 +764,7 @@ page("layers.html", f'''
 {code("php", '''$ignorePath = [
     "/api/auth",
     "/api/logs/access",
-    "/api/tasks/reminders",
-    "/api/tasks/[0-9]+/report"
+    "/api/tasks/reminders"
 ];''', "app/config/config.php")}
 <p>A valid token is not enough for every route. The token also carries a {c("role")}: {c("admin")}, {c("employer")} or {c("worker")}. Routes that only some roles may use get the {c("RequireRole")} middleware in {c("routes.php")}, which answers 403 to everyone else. Admins may call everything.</p>
 {code("php", '''$admin = new RequireRole('admin');

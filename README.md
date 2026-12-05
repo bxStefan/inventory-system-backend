@@ -215,7 +215,6 @@ Send the JWT from `POST /api/auth/login` (or `POST /api/auth/admin/login`) as `A
 - everything under `/api/auth`
 - `POST /api/logs/access`
 - `POST /api/tasks/reminders` (called by a cron job)
-- `GET /api/tasks/{task_id}/report`
 
 The token's `role` also decides what you may call (`Middleware\RequireRole` on the route, 403 otherwise). Admins may call everything.
 
@@ -291,7 +290,7 @@ Employers and workers are also kept inside their own company: every company, wor
 | GET | `/api/tasks/{task_id}/status` | Get a task's progress |
 | POST | `/api/tasks/{task_id}/end` | End a task |
 | POST | `/api/tasks/{task_id}/archive` | Archive an ended task |
-| GET | `/api/tasks/{task_id}/report?company_id=` | Get a task report as PDF |
+| GET | `/api/tasks/{task_id}/report?company_id=` | Get a task report as PDF (needs the JWT: fetch it with the `Authorization` header and open the PDF blob, a plain link won't work) |
 
 Request and response bodies are documented in the Swagger UI.
 
@@ -361,7 +360,7 @@ The old camelCase routes were removed with no aliases, so clients (the React fro
 | `GET /api/Tasks/taskCurrentStatus/{task_id}` | `GET /api/tasks/{task_id}/status` | |
 | `POST /api/Tasks/endTask` | `POST /api/tasks/{task_id}/end` | `task_id` moves to the path |
 | `POST /api/Tasks/archiveTask` | `POST /api/tasks/{task_id}/archive` | `task_id` moves to the path |
-| `GET /api/Tasks/generateTaskReport/{task_id}/{company_id}` | `GET /api/tasks/{task_id}/report?company_id={company_id}` | `company_id` moves to the query string |
+| `GET /api/Tasks/generateTaskReport/{task_id}/{company_id}` | `GET /api/tasks/{task_id}/report?company_id={company_id}` | `company_id` moves to the query string; now needs the JWT, so the frontend must fetch it instead of linking to it |
 | `GET /getDoc` | removed | `GET /openapi.json` regenerates `public/swagger/openapi.json` automatically |
 
 "Moves to the path" means the path ID is used. A matching ID still sent in the body is accepted but ignored.

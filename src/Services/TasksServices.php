@@ -224,9 +224,9 @@ class TasksServices
 
 		//read template and replace content
 		$rawTemplate = file_get_contents('../templates/reports/TaskReport.html');
-		$rawTemplate = str_replace("{{company_name}}", $company['company_name'], $rawTemplate);
-		$rawTemplate = str_replace("{{company_address}}", $company['company_address'], $rawTemplate);
-		$rawTemplate = str_replace("{{contact_info}}", $company['company_mail'], $rawTemplate);
+		$rawTemplate = str_replace("{{company_name}}", htmlspecialchars((string)$company['company_name'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $rawTemplate);
+		$rawTemplate = str_replace("{{company_address}}", htmlspecialchars((string)$company['company_address'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $rawTemplate);
+		$rawTemplate = str_replace("{{contact_info}}", htmlspecialchars((string)$company['company_mail'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $rawTemplate);
 		$rawTemplate = str_replace("{{company_logo_url}}", 'https://firebasestorage.googleapis.com/v0/b/inventorysystem-68162.appspot.com/o/staticContent%2Flogo.png?alt=media&token=50e47acc-b63b-4d6e-9435-177109bd1f00', $rawTemplate);
 
 		$rawTemplate = str_replace("{{ total_items }}", $reqBody['total_items'], $rawTemplate);
@@ -235,15 +235,20 @@ class TasksServices
 		$rawTemplate = str_replace("{{ start_date }}", $reqBody['start_date'], $rawTemplate);
 		$rawTemplate = str_replace("{{ report_date }}", date("d.m.Y H:i:s", time()), $rawTemplate);
 
+		// values typed by users go into HTML that dompdf renders with remote loading on, so escape
+		// them, and only load pictures over http(s): a raw value could inject markup or make the
+		// server fetch file:// paths or internal URLs
+		$e = fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 		$tableRows = "";
 		for($i = 0; $i < count($reqBody['scanned_items']); $i++)
 		{
-			$image = $reqBody['scanned_items'][$i]['additional_picture'] == null ? "https://placehold.co/100" : $reqBody['scanned_items'][$i]['additional_picture'];
-			$itemName = $reqBody['scanned_items'][$i]['item_name'];
-			$serialNo = $reqBody['scanned_items'][$i]['serial_no'];
-			$cof = $reqBody['scanned_items'][$i]['country_of_origin'];
-			$ds = $reqBody['scanned_items'][$i]['date_scanned'];
-			$an = $reqBody['scanned_items'][$i]['additional_note'];
+			$picture = (string)$reqBody['scanned_items'][$i]['additional_picture'];
+			$image = $e(preg_match('#^https?://#i', $picture) ? $picture : "https://placehold.co/100");
+			$itemName = $e($reqBody['scanned_items'][$i]['item_name']);
+			$serialNo = $e($reqBody['scanned_items'][$i]['serial_no']);
+			$cof = $e($reqBody['scanned_items'][$i]['country_of_origin']);
+			$ds = $e($reqBody['scanned_items'][$i]['date_scanned']);
+			$an = $e($reqBody['scanned_items'][$i]['additional_note']);
 			$singleRow = "<tr>
 							<td class='img-cell'><img src='$image' alt='placeholder' width='120' height='auto'/></td>
 							<td>$itemName</td>
