@@ -151,10 +151,9 @@ DB_USER=inventory        # any user except root — MariaDB creates it on first 
 LOCAL_STORAGE_URL=/var/www/html/public/
 ```
 
-Install dependencies inside the container (so they resolve against PHP 8.2 and land in the `vendor` volume), then start the stack. Run the `composer install` line again whenever `composer.lock` changes
+Start the stack. Packages are installed inside the container, against PHP 8.2, into the `vendor` volume: on every start the PHP container checks whether `composer.lock` changed since the last install and runs `composer install` if it did, so after pulling new packages a rebuild (or just a restart) is enough
 
 ```bash
-  docker compose run --rm php composer install
   docker compose up -d --build
 ```
 

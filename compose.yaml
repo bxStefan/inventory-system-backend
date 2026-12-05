@@ -17,9 +17,13 @@ services:
       - .:/var/www/html
       # vendor/ lives in a Docker volume, not in the bind-mounted project folder: on Docker Desktop
       # for Windows/macOS every file access through the bind mount is slow, and a request loads
-      # ~200 files from vendor/ (about 0.8 s per request when it was bind-mounted). Install
-      # packages with `docker compose run --rm php composer install`; the host's vendor/ is not used.
+      # ~200 files from vendor/ (about 0.8 s per request when it was bind-mounted). The container
+      # runs composer install on start whenever composer.lock changed (docker/php/entrypoint.sh, copied into the image);
+      # the host's vendor/ is not used.
       - vendor:/var/www/html/vendor
+    environment:
+      # 1 leaves dev packages (PHPUnit) out, for servers; set it in .env
+      COMPOSER_NO_DEV: ${COMPOSER_NO_DEV:-0}
     depends_on:
       mariadb:
         condition: service_healthy

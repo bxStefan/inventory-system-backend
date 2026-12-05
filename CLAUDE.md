@@ -15,10 +15,9 @@ vendor/bin/phpunit                   # run all tests (config: phpunit.xml, suite
 vendor/bin/phpunit --filter testName tests/Unit/TokenUtilityTest.php   # run a single test
 ```
 
-Docker alternative (`compose.yaml`: nginx → php-fpm 8.2 → MariaDB 11.4, repo bind-mounted at `/var/www/html` except `vendor/`, which is the named volume `vendor` because file access through a Docker Desktop bind mount costs ~15 ms per file and made every request take ~0.85 s (now ~65 ms), plus phpMyAdmin on `localhost:${PMA_HOST_PORT:-8080}` (MariaDB and phpMyAdmin are published on `127.0.0.1` only, never `0.0.0.0`; on a server reach them through an SSH tunnel), which the admin dashboard links to):
+Docker alternative (`compose.yaml`: nginx → php-fpm 8.2 → MariaDB 11.4, repo bind-mounted at `/var/www/html` except `vendor/`, which is the named volume `vendor` because file access through a Docker Desktop bind mount costs ~15 ms per file and made every request take ~0.85 s (now ~15–65 ms). The volume is kept in step by the image's entrypoint (`docker/php/entrypoint.sh`, copied to `/usr/local/bin/insys-entrypoint`): on every start it compares `sha1(composer.lock)` plus `COMPOSER_NO_DEV` with `vendor/.installed-from-lock` and runs `composer install` only when they differ, so a rebuild or restart after a lock change is enough; `COMPOSER_NO_DEV=1` in `.env` leaves dev packages out on servers. `.gitattributes` keeps `*.sh` at LF line endings, plus phpMyAdmin on `localhost:${PMA_HOST_PORT:-8080}` (MariaDB and phpMyAdmin are published on `127.0.0.1` only, never `0.0.0.0`; on a server reach them through an SSH tunnel), which the admin dashboard links to):
 
 ```bash
-docker compose run --rm php composer install   # fills the vendor volume; the host's vendor/ is not used by the container
 docker compose up -d --build                   # API on localhost:8000, MariaDB on localhost:${DB_HOST_PORT:-3306}
 docker compose exec php vendor/bin/phpunit
 ```

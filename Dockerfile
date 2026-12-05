@@ -19,3 +19,10 @@ COPY . .
 RUN composer dump-autoload --optimize \
     && mkdir -p public/tmp \
     && chown -R www-data:www-data public/tmp
+
+# keeps the vendor volume in step with composer.lock on every start (see the script); copied out of
+# /var/www/html so the bind mount in compose.yaml can't hide it or drop its executable bit
+COPY docker/php/entrypoint.sh /usr/local/bin/insys-entrypoint
+RUN chmod +x /usr/local/bin/insys-entrypoint
+ENTRYPOINT ["insys-entrypoint"]
+CMD ["php-fpm"]

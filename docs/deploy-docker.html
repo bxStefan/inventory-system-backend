@@ -57,8 +57,9 @@ sudo usermod <span class="t-ann">-aG</span> docker <span class="t-var">$USER</sp
 <span class="t-var">MAIN_URL_FE</span>=<span class="t-str">https://app.example.com</span>
 <span class="t-var">DB_HOST</span>=<span class="t-str">mariadb</span>
 <span class="t-var">DB_USER</span>=<span class="t-str">inventory</span>
-<span class="t-var">DB_PASSWORD</span>=<span class="t-str">a-long-random-password</span></code></pre></div>
-<p><code>firebase.json</code> and the database dump are not in Git, so copy them from your computer:</p>
+<span class="t-var">DB_PASSWORD</span>=<span class="t-str">a-long-random-password</span>
+<span class="t-var">COMPOSER_NO_DEV</span>=<span class="t-str">1</span></code></pre></div>
+<p><code>COMPOSER_NO_DEV=1</code> leaves development packages such as PHPUnit out of the server's install. <code>firebase.json</code> and the database dump are not in Git, so copy them from your computer:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code>scp firebase.json your-user@api.example.com:inventory-system-backend/
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/</code></pre></div>
 <div class="callout warn"><b>Warning</b><div>Set <code>IS_DEV=false</code>. Otherwise error responses show file paths and code details to anyone.</div></div>
@@ -75,9 +76,8 @@ scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/i
     ports: !reset []          # the database is never published</code></pre></div>
 <p><code>!override</code> and <code>!reset</code> replace the port lists from <code>compose.yaml</code> instead of adding to them. They need Docker Compose 2.24 or newer, which the install script above gives you.</p>
 <h2 id="6-start">6. Start the stack</h2>
-<p>On Linux the PHP container runs as the <code>www-data</code> user (id 33), so give it the upload folder first. Then install packages without dev dependencies and start:</p>
+<p>On Linux the PHP container runs as the <code>www-data</code> user (id 33), so give it the upload folder first. Then start the stack; the PHP container installs the packages on its first start:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">mkdir</span> <span class="t-ann">-p</span> public/tmp &amp;&amp; sudo chown <span class="t-ann">-R</span> 33:33 public/tmp
-<span class="t-kw">docker</span> compose run <span class="t-ann">--rm</span> php composer install <span class="t-ann">--no-dev</span> <span class="t-ann">--optimize-autoloader</span>
 <span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span>
 <span class="t-kw">docker</span> compose ps</code></pre></div>
 <p>All three containers should show as running. <code>curl -I http://127.0.0.1:8000/swagger/</code> on the server should answer with <code>200 OK</code>.</p>
@@ -98,9 +98,8 @@ sudo ufw enable</code></pre></div>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code>ssh <span class="t-ann">-L</span> 8080:127.0.0.1:8080 your-user@api.example.com</code></pre></div>
 <p>While that connection is open, <a href="http://localhost:8080">localhost:8080</a> on your computer shows the server's phpMyAdmin, so the admin dashboard's link works too.</p>
 <h2 id="updating">Updating</h2>
-<p>When there is new code, pull it and rebuild:</p>
+<p>When there is new code, pull it and rebuild. If <code>composer.lock</code> changed, the PHP container installs the new packages as it starts:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">git</span> pull
-<span class="t-kw">docker</span> compose run <span class="t-ann">--rm</span> php composer install <span class="t-ann">--no-dev</span> <span class="t-ann">--optimize-autoloader</span>
 <span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
 <h2 id="backups-and-cron">Backups and scheduled jobs</h2>
 <p>Save a copy of the database regularly. This writes a dump with the credentials the container already knows:</p>

@@ -313,8 +313,8 @@ page("docker.html", f'''
 <p>The repository doesn't contain a schema. Put a {c(".sql")} dump into {c("docker/mariadb/init/")} and MariaDB imports it the first time it starts.</p>
 {note(f"The dump is imported only into an empty database volume. To import it again, remove the volume with {c('docker compose down -v')}.")}
 {h2("4-start", "4. Install dependencies and start")}
-{code("bash", "docker compose run --rm php composer install\ndocker compose up -d --build")}
-<p>Composer runs inside the container so packages are installed for the same PHP version the app uses. They go into a Docker volume instead of your project folder, so run the first line again whenever {c("composer.lock")} changes. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
+{code("bash", "docker compose up -d --build")}
+<p>The PHP container installs the packages itself, for the same PHP version the app uses, into a Docker volume instead of your project folder. Each time it starts it checks whether {c("composer.lock")} changed since the last install and runs {c("composer install")} only then, so after new packages arrive a rebuild or a restart is all it takes. The first start takes a minute while Composer downloads everything. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
 <p>phpMyAdmin starts with the stack at <a href="http://localhost:8080">localhost:8080</a>. Sign in with your {c("DB_USER")} and {c("DB_PASSWORD")}.</p>
 {h2("possible-problems", "Possible problems")}
 <p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set {c("DB_HOST_PORT=3307")} in {c(".env")} and start again.</p>
@@ -1007,8 +1007,9 @@ MAIN_URL_BE=https://api.example.com
 MAIN_URL_FE=https://app.example.com
 DB_HOST=mariadb
 DB_USER=inventory
-DB_PASSWORD=a-long-random-password""")}
-<p>{c("firebase.json")} and the database dump are not in Git, so copy them from your computer:</p>
+DB_PASSWORD=a-long-random-password
+COMPOSER_NO_DEV=1""")}
+<p>{c("COMPOSER_NO_DEV=1")} leaves development packages such as PHPUnit out of the server's install. {c("firebase.json")} and the database dump are not in Git, so copy them from your computer:</p>
 {code("bash", """scp firebase.json your-user@api.example.com:inventory-system-backend/
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/""")}
 {note(f"Set {c('IS_DEV=false')}. Otherwise error responses show file paths and code details to anyone.", "warn")}
@@ -1017,9 +1018,8 @@ scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/i
 {code("text", COMPOSE_OVERRIDE, "compose.override.yaml")}
 <p>{c("!override")} and {c("!reset")} replace the port lists from {c("compose.yaml")} instead of adding to them. They need Docker Compose 2.24 or newer, which the install script above gives you.</p>
 {h2("6-start", "6. Start the stack")}
-<p>On Linux the PHP container runs as the {c("www-data")} user (id 33), so give it the upload folder first. Then install packages without dev dependencies and start:</p>
+<p>On Linux the PHP container runs as the {c("www-data")} user (id 33), so give it the upload folder first. Then start the stack; the PHP container installs the packages on its first start:</p>
 {code("bash", """mkdir -p public/tmp && sudo chown -R 33:33 public/tmp
-docker compose run --rm php composer install --no-dev --optimize-autoloader
 docker compose up -d --build
 docker compose ps""")}
 <p>All three containers should show as running. {c("curl -I http://127.0.0.1:8000/swagger/")} on the server should answer with {c("200 OK")}.</p>
@@ -1040,9 +1040,8 @@ sudo ufw enable""")}
 {code("bash", "ssh -L 8080:127.0.0.1:8080 your-user@api.example.com")}
 <p>While that connection is open, <a href="http://localhost:8080">localhost:8080</a> on your computer shows the server's phpMyAdmin, so the admin dashboard's link works too.</p>
 {h2("updating", "Updating")}
-<p>When there is new code, pull it and rebuild:</p>
+<p>When there is new code, pull it and rebuild. If {c("composer.lock")} changed, the PHP container installs the new packages as it starts:</p>
 {code("bash", """git pull
-docker compose run --rm php composer install --no-dev --optimize-autoloader
 docker compose up -d --build""")}
 {h2("backups-and-cron", "Backups and scheduled jobs")}
 <p>Save a copy of the database regularly. This writes a dump with the credentials the container already knows:</p>

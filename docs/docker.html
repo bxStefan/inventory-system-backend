@@ -51,9 +51,8 @@
 <p>The repository doesn't contain a schema. Put a <code>.sql</code> dump into <code>docker/mariadb/init/</code> and MariaDB imports it the first time it starts.</p>
 <div class="callout note"><b>Note</b><div>The dump is imported only into an empty database volume. To import it again, remove the volume with <code>docker compose down -v</code>.</div></div>
 <h2 id="4-start">4. Install dependencies and start</h2>
-<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose run <span class="t-ann">--rm</span> php composer install
-<span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
-<p>Composer runs inside the container so packages are installed for the same PHP version the app uses. They go into a Docker volume instead of your project folder, so run the first line again whenever <code>composer.lock</code> changes. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
+<div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-kw">docker</span> compose up <span class="t-ann">-d</span> <span class="t-ann">--build</span></code></pre></div>
+<p>The PHP container installs the packages itself, for the same PHP version the app uses, into a Docker volume instead of your project folder. Each time it starts it checks whether <code>composer.lock</code> changed since the last install and runs <code>composer install</code> only then, so after new packages arrive a rebuild or a restart is all it takes. The first start takes a minute while Composer downloads everything. Open <a href="http://localhost:8000/swagger/">localhost:8000/swagger/</a> and you should see the API documentation.</p>
 <p>phpMyAdmin starts with the stack at <a href="http://localhost:8080">localhost:8080</a>. Sign in with your <code>DB_USER</code> and <code>DB_PASSWORD</code>.</p>
 <h2 id="possible-problems">Possible problems</h2>
 <p><b>Port 3306 is already in use.</b> Another MySQL is running on your machine. Set <code>DB_HOST_PORT=3307</code> in <code>.env</code> and start again.</p>
