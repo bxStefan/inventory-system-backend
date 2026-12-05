@@ -30,7 +30,8 @@ class AdminsServices
 	public function loginAdmin(array $credentials): array {
 		$isValid = $this->validator->validateAdminCredentials($credentials);
 
-		if (!$isValid)
+		// the validator returns true or an error array, and an array is truthy
+		if ($isValid !== true)
 			return $isValid;
 
 		$admin = $this->adminRepository->getAdminByEmail($credentials);

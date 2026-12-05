@@ -63,7 +63,7 @@ sudo usermod <span class="t-ann">-aG</span> docker <span class="t-var">$USER</sp
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/</code></pre></div>
 <div class="callout warn"><b>Warning</b><div>Set <code>IS_DEV=false</code>. Otherwise error responses show file paths and code details to anyone.</div></div>
 <h2 id="5-override">5. Adjust Docker for production</h2>
-<p><code>compose.yaml</code> is made for development: it publishes the API on port 8000, phpMyAdmin on 8080 and the database on 3306 to the whole network. Docker opens those ports past the firewall, so on a public server we close them. Create <code>compose.override.yaml</code> next to it; Docker Compose reads it automatically:</p>
+<p><code>compose.yaml</code> is made for development: it publishes the API on port 8000 to the whole network, and phpMyAdmin on 8080 and the database on 3306 to the server itself (<code>127.0.0.1</code>). Docker opens published ports past the firewall, so on a public server we also keep the API behind Caddy and don't publish the database at all. Create <code>compose.override.yaml</code> next to it; Docker Compose reads it automatically:</p>
 <div class="code"><div class="code-bar"><span>compose.override.yaml</span><button class="copy" type="button">Copy</button></div><pre><code>services:
   nginx:
     ports: !override

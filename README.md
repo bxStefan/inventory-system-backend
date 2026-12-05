@@ -158,9 +158,9 @@ Install dependencies inside the container (so they resolve against PHP 8.2), the
   docker compose up -d --build
 ```
 
-The API is served at `http://localhost:8000`, and MariaDB is reachable from the host on port `3306` with the `DB_USER`/`DB_PASSWORD` credentials. If something on your machine already uses `3306` (e.g. a local MySQL), set `DB_HOST_PORT` in `.env` to another port such as `3307`.
+The API is served at `http://localhost:8000`, and MariaDB is reachable from this machine only (bound to `127.0.0.1`) on port `3306` with the `DB_USER`/`DB_PASSWORD` credentials. If something on your machine already uses `3306` (e.g. a local MySQL), set `DB_HOST_PORT` in `.env` to another port such as `3307`.
 
-phpMyAdmin runs at `http://localhost:8080` (sign in with `DB_USER`/`DB_PASSWORD`); the admin dashboard links to it. Set `PMA_HOST_PORT` in `.env` to use another port, and update the `pma` link in `public/dashboard/index.html` to match.
+phpMyAdmin runs at `http://localhost:8080`, also bound to `127.0.0.1` so other machines can't reach it (sign in with `DB_USER`/`DB_PASSWORD`; on a server, use an SSH tunnel: `ssh -L 8080:127.0.0.1:8080 user@server`); the admin dashboard links to it. Set `PMA_HOST_PORT` in `.env` to use another port, and update the `pma` link in `public/dashboard/index.html` to match.
 
 > The repo doesn't ship a database schema. Put a `.sql` dump in `docker/mariadb/init/` before the first `docker compose up` and MariaDB will import it. It only runs on an empty data volume, so use `docker compose down -v` to re-import.
 
@@ -223,6 +223,8 @@ The token's `role` also decides what you may call (`Middleware\RequireRole` on t
 - **Any signed-in role:** everything else (profile, pictures, password, own tasks, scanning, task status and end).
 
 `GET /api/users/{worker_id}/archived-tasks` takes the role from the token, and workers and employers can only read their own archive.
+
+Repeated failed sign-ins are slowed down on `POST /api/auth/login` and `POST /api/auth/admin/login`: after 5 wrong passwords for the same e-mail from one IP address, or 20 failures from one IP address in total, within 15 minutes, the API answers `429 Too Many Requests` with a `Retry-After` header (seconds) until the oldest failures are 15 minutes old. A successful sign-in clears the counter for that e-mail.
 
 Employers and workers are also kept inside their own company: every company, worker, room, item, team or task id in the path, query string or body must belong to the caller's company, otherwise the API answers 403 (also for ids that don't exist). Profile, password and picture routes only accept the caller's own `worker_id`, and the profile can't move a user to another company. Admins are not limited.
 

@@ -535,7 +535,7 @@ page("architecture-docker.html", f'''
 <ul>
 <li>There is no Caddy and no HTTPS: the API answers on <a href="http://localhost:8000">localhost:8000</a>, and the React app runs from its own dev server.</li>
 <li>The project folder is mounted into the containers instead of copied, so a saved file is live at once.</li>
-<li>MariaDB is published on port 3306 (or {c("DB_HOST_PORT")}) so you can connect with a database client.</li>
+<li>MariaDB is published on port 3306 (or {c("DB_HOST_PORT")}) so you can connect with a database client. Like phpMyAdmin, it listens on {c("127.0.0.1")} only, so other computers on the network can't reach it.</li>
 </ul>
 {note(f"The local stack also starts phpMyAdmin on <a href='http://localhost:8080'>localhost:8080</a>, for looking at the database while you work. It's a tool, not part of the system, so the diagrams leave it out.", "tip")}
 ''', wide=True)
@@ -776,6 +776,7 @@ $app->post('/api/rooms', [API::class, 'addRoom'])->add($employer);''', "app/conf
 {code("php", '''$company = $app->getContainer()->get(RequireCompanyAccess::class);
 
 $app->delete('/api/rooms/{room_id}', [API::class, 'deleteRoom'])->add($company)->add($employer);''', "app/config/routes.php")}
+<p>The two login routes also carry {c("LoginThrottle")}, which slows down password guessing. After 5 wrong passwords for one e-mail from one IP address, or 20 failed logins from one IP address, within 15 minutes, the API answers {c("429 Too Many Requests")} with a {c("Retry-After")} header. It counts per IP address on purpose: a lock on the account alone would let anyone lock a real user out just by typing wrong passwords for them.</p>
 {note("Hiding a page in the frontend doesn't protect anything: anyone can send the request to the API directly. The check has to happen on the server, and the role must come from the token, never from a parameter in the request.", "warn")}
 {h2("new-endpoint", "Adding an endpoint")}
 <ol class="steps">
@@ -1005,7 +1006,7 @@ DB_PASSWORD=a-long-random-password""")}
 scp dump.sql your-user@api.example.com:inventory-system-backend/docker/mariadb/init/""")}
 {note(f"Set {c('IS_DEV=false')}. Otherwise error responses show file paths and code details to anyone.", "warn")}
 {h2("5-override", "5. Adjust Docker for production")}
-<p>{c("compose.yaml")} is made for development: it publishes the API on port 8000, phpMyAdmin on 8080 and the database on 3306 to the whole network. Docker opens those ports past the firewall, so on a public server we close them. Create {c("compose.override.yaml")} next to it; Docker Compose reads it automatically:</p>
+<p>{c("compose.yaml")} is made for development: it publishes the API on port 8000 to the whole network, and phpMyAdmin on 8080 and the database on 3306 to the server itself ({c("127.0.0.1")}). Docker opens published ports past the firewall, so on a public server we also keep the API behind Caddy and don't publish the database at all. Create {c("compose.override.yaml")} next to it; Docker Compose reads it automatically:</p>
 {code("text", COMPOSE_OVERRIDE, "compose.override.yaml")}
 <p>{c("!override")} and {c("!reset")} replace the port lists from {c("compose.yaml")} instead of adding to them. They need Docker Compose 2.24 or newer, which the install script above gives you.</p>
 {h2("6-start", "6. Start the stack")}

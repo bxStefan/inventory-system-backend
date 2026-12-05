@@ -67,7 +67,7 @@
 <ul>
 <li>There is no Caddy and no HTTPS: the API answers on <a href="http://localhost:8000">localhost:8000</a>, and the React app runs from its own dev server.</li>
 <li>The project folder is mounted into the containers instead of copied, so a saved file is live at once.</li>
-<li>MariaDB is published on port 3306 (or <code>DB_HOST_PORT</code>) so you can connect with a database client.</li>
+<li>MariaDB is published on port 3306 (or <code>DB_HOST_PORT</code>) so you can connect with a database client. Like phpMyAdmin, it listens on <code>127.0.0.1</code> only, so other computers on the network can't reach it.</li>
 </ul>
 <div class="callout tip"><b>Tip</b><div>The local stack also starts phpMyAdmin on <a href='http://localhost:8080'>localhost:8080</a>, for looking at the database while you work. It's a tool, not part of the system, so the diagrams leave it out.</div></div>
 

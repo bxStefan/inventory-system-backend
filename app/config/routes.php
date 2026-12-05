@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Slim\App as Slim;
 use Controllers\WebAPIController as API;
+use Middleware\LoginThrottle;
 use Middleware\RequireCompanyAccess;
 use Middleware\RequireRole;
 
@@ -30,6 +31,7 @@ return function (Slim $app) {
 	$employer = new RequireRole('admin', 'employer');
 	$company = $app->getContainer()->get(RequireCompanyAccess::class);
 	$self = $company->withSelf();
+	$throttle = new LoginThrottle(); // 429 after repeated failed logins
 
 	#region Main
 	$app->get('/', [API::class, 'index']);
@@ -38,8 +40,8 @@ return function (Slim $app) {
 	#endregion
 
 	#region Auth (public)
-	$app->post('/api/auth/login', [API::class, 'loginUser']);
-	$app->post('/api/auth/admin/login', [API::class, 'loginAdmin']);
+	$app->post('/api/auth/login', [API::class, 'loginUser'])->add($throttle);
+	$app->post('/api/auth/admin/login', [API::class, 'loginAdmin'])->add($throttle);
 	$app->post('/api/auth/register', [API::class, 'registerUser']);
 	$app->get('/api/auth/activate/{token}', [API::class, 'activateUserAccount']);
 	$app->post('/api/auth/forgot-password', [API::class, 'sendPasswordResetMail']);
