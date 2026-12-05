@@ -20,7 +20,7 @@ def src(rel):
     """Read a project file to quote it in the docs."""
     return (ROOT / rel).read_text(encoding="utf-8")
 (OUT / "assets").mkdir(exist_ok=True)
-MODIFIED = "4 December 2026"  # "Last modified" on every page; update when the content changes
+MODIFIED = "5 December 2026"  # "Last modified" on every page; update when the content changes
 REPO = "https://github.com/bxStefan/inventory-system-backend"
 README_API = REPO + "/blob/insys-refresh/README.md#api-reference"
 
@@ -820,12 +820,12 @@ class WebAPIController { /* ... */ }''')}
 public function getItemsByRoom(Request $request, Response $response, array $args): Response''')}
 {note("Keep each annotation next to its method. When they live in a separate file, they drift apart from the code.", "tip")}
 {h2("4-serve", "4. Serve the spec from Slim")}
-<p>Two routes turn the annotations into JSON:</p>
-{code("php", '''$app->get('/openapi.json', [API::class, 'getOpenApiSpec']);   // live spec for Swagger UI
-$app->get('/generate-docs', [API::class, 'generateDocs']);     // saves it to public/swagger/openapi.json''')}
-<p>{c("/openapi.json")} calls {c("OpenApi\\Generator::scan()")} on {c("src/")}. A scan takes a couple of seconds, so the result is cached in the system's temp folder and rebuilt only when a PHP file in {c("src/")} changes. That way Swagger UI always shows the code as it is now.</p>
+<p>One route turns the annotations into JSON:</p>
+{code("php", '''$app->get('/openapi.json', [API::class, 'getOpenApiSpec']);   // live spec for Swagger UI''')}
+<p>{c("/openapi.json")} calls {c("OpenApi\\Generator::scan()")} on {c("src/")}. A scan takes a couple of seconds, so the result is saved to {c("public/swagger/openapi.json")} and rebuilt only when a PHP file in {c("src/")} is newer than that file. That way Swagger UI always shows the code as it is now, and the copy in the repository stays up to date without a separate step.</p>
 {code("php", '''$openapi = Generator::scan([$srcDir])->toJson();
-file_put_contents($cacheFile, $openapi, LOCK_EX);''')}
+file_put_contents($specFile, $openapi, LOCK_EX);''')}
+{note("Don't add a public route that forces a rebuild. Anyone could call it over and over, and each call makes the server scan the code and write a file. Rebuilding only when the code changed gives the same result without that risk.", "warn")}
 {h2("5-swagger-ui", "5. Point Swagger UI to the spec")}
 <p>Swagger UI's files live in {c("public/swagger/")}. In {c("swagger-initializer.js")}, the {c("url")} option points to our route instead of the example Petstore API:</p>
 {code("php", '''window.ui = SwaggerUIBundle({
@@ -885,7 +885,7 @@ page("dashboard.html", f'''
 <p>The three cards underneath are shortcuts to the API reference, these docs and the InSystem app.</p>
 {h2("api-reference", "API reference")}
 {shot("dashboard-api-reference.webp", "The API reference page: Swagger UI inside the control panel, with the endpoint search box and the FirebaseStorage endpoints", "Swagger UI inside the panel.")}
-<p>This is the same Swagger UI as at {c("/swagger/")} (see <a href="swagger-ui.html">Using Swagger UI</a>), shown inside the panel. It loads the live spec from {c("/openapi.json")}, so it always matches the code. Opening it also calls {c("GET /generate-docs")}, which saves the spec to {c("public/swagger/openapi.json")} in the repository.</p>
+<p>This is the same Swagger UI as at {c("/swagger/")} (see <a href="swagger-ui.html">Using Swagger UI</a>), shown inside the panel. It loads the live spec from {c("/openapi.json")}, so it always matches the code, and that route also keeps {c("public/swagger/openapi.json")} in the repository up to date.</p>
 <p>To call protected endpoints, copy your token on the Overview, click <b>Authorize</b> in Swagger UI and paste it.</p>
 {h2("signing-out", "Signing out")}
 {shot("dashboard-sign-out.webp", "The sign-out dialog with Cancel and Sign out buttons", "Signing out asks first.", 400)}

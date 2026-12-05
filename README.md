@@ -198,15 +198,7 @@ To run a single test
   GET /openapi.json
 ```
 
-Builds the spec from the PHPDoc annotations on `WebAPIController` methods and returns it. This is what the Swagger UI loads, so the docs always match the running code. The result is cached in the system temp directory and rebuilt only when a PHP file under `src/` (or `MAIN_URL_BE`) changes. No token required.
-
-### Regenerate the committed OpenAPI file
-
-```http
-  GET /generate-docs
-```
-
-Writes the same spec to `public/swagger/openapi.json` (the copy kept in the repo) and returns it.
+Builds the spec from the PHPDoc annotations on `WebAPIController` methods and returns it. This is what the Swagger UI loads, so the docs always match the running code. The result is saved to `public/swagger/openapi.json` (the copy kept in the repo), which doubles as the cache: it is rebuilt only when a PHP file under `src/` is newer than it or `MAIN_URL_BE` changes, so requests can't force a rescan. No token required.
 
 ### Conventions
 
@@ -360,7 +352,7 @@ The old camelCase routes were removed with no aliases, so clients (the React fro
 | `POST /api/Tasks/endTask` | `POST /api/tasks/{task_id}/end` | `task_id` moves to the path |
 | `POST /api/Tasks/archiveTask` | `POST /api/tasks/{task_id}/archive` | `task_id` moves to the path |
 | `GET /api/Tasks/generateTaskReport/{task_id}/{company_id}` | `GET /api/tasks/{task_id}/report?company_id={company_id}` | `company_id` moves to the query string |
-| `GET /getDoc` | `GET /generate-docs` | |
+| `GET /getDoc` | removed | `GET /openapi.json` regenerates `public/swagger/openapi.json` automatically |
 
 "Moves to the path" means the path ID is used. A matching ID still sent in the body is accepted but ignored.
 

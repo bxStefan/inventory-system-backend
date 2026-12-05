@@ -21,7 +21,6 @@ return function (Slim $app) {
 	#region Main
 	$app->get('/', [API::class, 'index']);
 	$app->get('/dashboard', [API::class, 'dashboard']);
-	$app->get('/generate-docs', [API::class, 'generateDocs']);
 	$app->get('/openapi.json', [API::class, 'getOpenApiSpec']); // live spec loaded by Swagger UI
 	#endregion
 

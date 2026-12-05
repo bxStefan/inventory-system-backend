@@ -247,9 +247,6 @@
 		document.title = `InSystem | ${VIEWS[view].title}`;
 		if (location.hash.slice(1) !== view) history.replaceState(null, "", `#${view}`);
 
-		// keeps public/swagger/openapi.json in step with the annotations; the UI itself loads the live /openapi.json
-		if (view === "swagger") fetch("/generate-docs").catch(() => {});
-
 		loading.className = "loading";
 		requestAnimationFrame(() => { if (!loading.classList.contains("done")) loading.classList.add("on"); });
 		frame.src = VIEWS[view].src;

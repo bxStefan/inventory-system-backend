@@ -32,7 +32,7 @@
 <article>
 
 <h1>Admin dashboard</h1>
-<p class="mod">Last modified: 4 December 2026</p>
+<p class="mod">Last modified: 5 December 2026</p>
 
 
 <p>The API comes with a small control panel for admins. It is a plain HTML site in <code>public/login/</code> and <code>public/dashboard/</code>, served by the same nginx or Apache as the API, so it needs no build step and no extra server. In one place, an admin gets their API token, tries the endpoints in Swagger UI and opens the docs, the database and the app.</p>
@@ -61,7 +61,7 @@
 <p>The three cards underneath are shortcuts to the API reference, these docs and the InSystem app.</p>
 <h2 id="api-reference">API reference</h2>
 <figure class="shot"><img src="img/dashboard-api-reference.webp" alt="The API reference page: Swagger UI inside the control panel, with the endpoint search box and the FirebaseStorage endpoints" loading="lazy"><figcaption>Swagger UI inside the panel.</figcaption></figure>
-<p>This is the same Swagger UI as at <code>/swagger/</code> (see <a href="swagger-ui.html">Using Swagger UI</a>), shown inside the panel. It loads the live spec from <code>/openapi.json</code>, so it always matches the code. Opening it also calls <code>GET /generate-docs</code>, which saves the spec to <code>public/swagger/openapi.json</code> in the repository.</p>
+<p>This is the same Swagger UI as at <code>/swagger/</code> (see <a href="swagger-ui.html">Using Swagger UI</a>), shown inside the panel. It loads the live spec from <code>/openapi.json</code>, so it always matches the code, and that route also keeps <code>public/swagger/openapi.json</code> in the repository up to date.</p>
 <p>To call protected endpoints, copy your token on the Overview, click <b>Authorize</b> in Swagger UI and paste it.</p>
 <h2 id="signing-out">Signing out</h2>
 <figure class="shot"><img src="img/dashboard-sign-out.webp" alt="The sign-out dialog with Cancel and Sign out buttons" loading="lazy" style="max-width:400px"><figcaption>Signing out asks first.</figcaption></figure>

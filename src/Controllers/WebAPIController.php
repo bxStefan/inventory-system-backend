@@ -105,18 +105,9 @@ class WebAPIController
 			->withStatus(302);
 	}
 
-	public function generateDocs(Request $request, Response $response): Response
-	{
-		$openapi = $this->buildOpenApiSpec();
-		file_put_contents("../public/swagger/openapi.json", $openapi);
-		$response->getBody()->write($openapi);
-		return $response
-			->withHeader('Content-type', 'application/json');
-	}
-
 	/**
-	 * Live OpenAPI spec for Swagger UI, built from the annotations in src/ instead of the
-	 * committed public/swagger/openapi.json, so the docs always match the running code.
+	 * Live OpenAPI spec for Swagger UI, built from the annotations in src/, so the docs always
+	 * match the running code. Rebuilding also refreshes the committed public/swagger/openapi.json.
 	 */
 	public function getOpenApiSpec(Request $request, Response $response): Response
 	{
@@ -127,9 +118,9 @@ class WebAPIController
 	}
 
 	/**
-	 * Scanning src/ takes seconds, so the result is cached in the system temp dir and rebuilt
-	 * only when a PHP file under src/ is newer than the cache. MAIN_URL_BE is part of the cache
-	 * key because it is the spec's server URL.
+	 * Scanning src/ takes seconds, so public/swagger/openapi.json doubles as the cache: it is
+	 * rebuilt only when a PHP file under src/ is newer than it, or when its server URL no longer
+	 * matches MAIN_URL_BE. A request can't force a rebuild, only trigger one after the code changed.
 	 */
 	private function buildOpenApiSpec(): string
 	{
@@ -141,14 +132,20 @@ class WebAPIController
 				$latestChange = max($latestChange, $file->getMTime());
 		}
 
-		$cacheFile = sys_get_temp_dir() . '/insys-openapi-' . md5($srcDir . '|' . $_ENV['MAIN_URL_BE']) . '.json';
-		clearstatcache(true, $cacheFile);
-		// strictly newer: a source edit in the same second as the cache write still triggers a rebuild
-		if (is_file($cacheFile) && filemtime($cacheFile) > $latestChange)
-			return file_get_contents($cacheFile);
+		$specFile = dirname(__DIR__, 2) . '/public/swagger/openapi.json';
+		clearstatcache(true, $specFile);
+		// strictly newer: a source edit in the same second as the write still triggers a rebuild
+		if (is_file($specFile) && filemtime($specFile) > $latestChange) {
+			$cached = file_get_contents($specFile);
+			$serverUrl = json_decode($cached, true)['servers'][0]['url'] ?? null;
+			if ($serverUrl === $_ENV['MAIN_URL_BE'])
+				return $cached;
+		}
 
 		$openapi = Generator::scan([$srcDir])->toJson();
-		file_put_contents($cacheFile, $openapi, LOCK_EX);
+		// serve the fresh spec even if the web server user can't write to public/swagger/
+		if (is_writable(dirname($specFile)) && (!is_file($specFile) || is_writable($specFile)))
+			file_put_contents($specFile, $openapi, LOCK_EX);
 		return $openapi;
 	}
 	#endregion

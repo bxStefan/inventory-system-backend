@@ -32,7 +32,7 @@
 <article>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="api-documentation.html">API documentation</a> / <span>SwaggerPHP step by step</span></nav>
 <h1>SwaggerPHP step by step</h1>
-<p class="mod">Last modified: 4 December 2026</p>
+<p class="mod">Last modified: 5 December 2026</p>
 
 
 <h2 id="1-install">1. Install dependencies</h2>
@@ -71,12 +71,12 @@
 <span class="t-kw">public</span> <span class="t-kw">function</span> getItemsByRoom(Request <span class="t-var">$request</span>, Response <span class="t-var">$response</span>, <span class="t-kw">array</span> <span class="t-var">$args</span>): Response</code></pre></div>
 <div class="callout tip"><b>Tip</b><div>Keep each annotation next to its method. When they live in a separate file, they drift apart from the code.</div></div>
 <h2 id="4-serve">4. Serve the spec from Slim</h2>
-<p>Two routes turn the annotations into JSON:</p>
-<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/openapi.json&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;getOpenApiSpec&#x27;</span>]);   <span class="t-com">// live spec for Swagger UI</span>
-<span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/generate-docs&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;generateDocs&#x27;</span>]);     <span class="t-com">// saves it to public/swagger/openapi.json</span></code></pre></div>
-<p><code>/openapi.json</code> calls <code>OpenApi\Generator::scan()</code> on <code>src/</code>. A scan takes a couple of seconds, so the result is cached in the system's temp folder and rebuilt only when a PHP file in <code>src/</code> changes. That way Swagger UI always shows the code as it is now.</p>
+<p>One route turns the annotations into JSON:</p>
+<div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/openapi.json&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;getOpenApiSpec&#x27;</span>]);   <span class="t-com">// live spec for Swagger UI</span></code></pre></div>
+<p><code>/openapi.json</code> calls <code>OpenApi\Generator::scan()</code> on <code>src/</code>. A scan takes a couple of seconds, so the result is saved to <code>public/swagger/openapi.json</code> and rebuilt only when a PHP file in <code>src/</code> is newer than that file. That way Swagger UI always shows the code as it is now, and the copy in the repository stays up to date without a separate step.</p>
 <div class="code"><div class="code-bar"><span>PHP</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$openapi</span> = <span class="t-cls">Generator</span>::<span class="t-fn">scan</span>([<span class="t-var">$srcDir</span>])-&gt;<span class="t-fn">toJson</span>();
-file_put_contents(<span class="t-var">$cacheFile</span>, <span class="t-var">$openapi</span>, LOCK_EX);</code></pre></div>
+file_put_contents(<span class="t-var">$specFile</span>, <span class="t-var">$openapi</span>, LOCK_EX);</code></pre></div>
+<div class="callout warn"><b>Warning</b><div>Don't add a public route that forces a rebuild. Anyone could call it over and over, and each call makes the server scan the code and write a file. Rebuilding only when the code changed gives the same result without that risk.</div></div>
 <h2 id="5-swagger-ui">5. Point Swagger UI to the spec</h2>
 <p>Swagger UI's files live in <code>public/swagger/</code>. In <code>swagger-initializer.js</code>, the <code>url</code> option points to our route instead of the example Petstore API:</p>
 <div class="code"><div class="code-bar"><span>public/swagger/swagger-initializer.js</span><button class="copy" type="button">Copy</button></div><pre><code>window.ui = SwaggerUIBundle({
