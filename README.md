@@ -225,6 +225,8 @@ The token's `role` also decides what you may call (`Middleware\RequireRole` on t
 
 `GET /api/users/{worker_id}/archived-tasks` takes the role from the token, and workers and employers can only read their own archive.
 
+Employers and workers are also kept inside their own company: every company, worker, room, item, team or task id in the path, query string or body must belong to the caller's company, otherwise the API answers 403 (also for ids that don't exist). Profile, password and picture routes only accept the caller's own `worker_id`, and the profile can't move a user to another company. Admins are not limited.
+
 ### Endpoints
 
 | Method | Path | Purpose |

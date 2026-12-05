@@ -773,13 +773,17 @@ $employer = new RequireRole('admin', 'employer');
 
 $app->get('/api/logs', [API::class, 'getAllLogs'])->add($admin);
 $app->post('/api/rooms', [API::class, 'addRoom'])->add($employer);''', "app/config/routes.php")}
+<p>The role alone isn't enough either: an employer of one company must not touch another company's rooms by changing an id in the URL. {c("RequireCompanyAccess")} looks up the company of every id in the request (path, query string and body) and answers 403 unless it is the caller's own company. Admins skip this check.</p>
+{code("php", '''$company = $app->getContainer()->get(RequireCompanyAccess::class);
+
+$app->delete('/api/rooms/{room_id}', [API::class, 'deleteRoom'])->add($company)->add($employer);''', "app/config/routes.php")}
 {note("Hiding a page in the frontend doesn't protect anything: anyone can send the request to the API directly. The check has to happen on the server, and the role must come from the token, never from a parameter in the request.", "warn")}
 {h2("new-endpoint", "Adding an endpoint")}
 <ol class="steps">
 <li>Add the route to {c("routes.php")}. Paths are lowercase, kebab-case and plural, with ids in the path, like {c("/api/rooms/{room_id}/items")}.</li>
 <li>Add the method to {c("WebAPIController")}, with its Swagger annotation (see <a href="swagger-php.html">SwaggerPHP step by step</a>).</li>
 <li>Put the logic in the service and the query in the repository.</li>
-<li>If only some roles may call it, add {c("->add($admin)")} or {c("->add($employer)")} to the route.</li>
+<li>If only some roles may call it, add {c("->add($admin)")} or {c("->add($employer)")} to the route. If it reads or changes company data, add {c("->add($company)")} before that.</li>
 <li>Only if the route must work without logging in, add it to {c("$ignorePath")}.</li>
 </ol>
 ''')

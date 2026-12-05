@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Slim\App as Slim;
 use Controllers\WebAPIController as API;
+use Middleware\RequireCompanyAccess;
 use Middleware\RequireRole;
 
 /*
@@ -18,12 +19,17 @@ use Middleware\RequireRole;
  * Auth gating for these paths is configured in app/config/config.php: every /api route outside
  * $ignorePath needs a valid JWT. Routes that only some roles may call also get a RequireRole
  * middleware ($admin, $employer); routes without one are open to any signed-in role.
- * Admins are allowed everywhere, since they operate the system through Swagger UI.
+ * Routes that touch company data also get $company (RequireCompanyAccess): every id in the
+ * request must belong to the caller's company. $self also requires a {worker_id} in the path
+ * to be the caller's own id. Admins are allowed everywhere, since they operate the system
+ * through Swagger UI.
  */
 return function (Slim $app) {
 
 	$admin = new RequireRole('admin');
 	$employer = new RequireRole('admin', 'employer');
+	$company = $app->getContainer()->get(RequireCompanyAccess::class);
+	$self = $company->withSelf();
 
 	#region Main
 	$app->get('/', [API::class, 'index']);
@@ -44,18 +50,18 @@ return function (Slim $app) {
 	#region Users
 	$app->get('/api/users', [API::class, 'getAllUsers'])->add($admin);
 	$app->post('/api/users', [API::class, 'createUser'])->add($admin);
-	$app->get('/api/users/{worker_id}', [API::class, 'getUserInfo']);
+	$app->get('/api/users/{worker_id}', [API::class, 'getUserInfo'])->add($company);
 	$app->put('/api/users/{worker_id}', [API::class, 'updateUserByAdmin'])->add($admin);
-	$app->put('/api/users/{worker_id}/profile', [API::class, 'updateUserData']);
-	$app->put('/api/users/{worker_id}/password', [API::class, 'setNewPassword']);
+	$app->put('/api/users/{worker_id}/profile', [API::class, 'updateUserData'])->add($self);
+	$app->put('/api/users/{worker_id}/password', [API::class, 'setNewPassword'])->add($self);
 	$app->post('/api/users/{worker_id}/ban', [API::class, 'banUser'])->add($admin);
 	$app->post('/api/users/{worker_id}/unban', [API::class, 'revokeUserAccess'])->add($admin);
-	$app->post('/api/users/{worker_id}/pictures', [API::class, 'uploadUserPicture']);
-	$app->delete('/api/users/{worker_id}/pictures/{picture_name}', [API::class, 'deleteUserPicture']);
-	$app->put('/api/users/{worker_id}/current-task/{task_id}', [API::class, 'enrollUserToTask']);
-	$app->delete('/api/users/{worker_id}/current-task', [API::class, 'removeUserFromTask']);
-	$app->get('/api/users/{worker_id}/tasks', [API::class, 'getAllTasksForWorker']);
-	$app->get('/api/users/{worker_id}/archived-tasks', [API::class, 'getArchivedTasksByUser']);
+	$app->post('/api/users/{worker_id}/pictures', [API::class, 'uploadUserPicture'])->add($self);
+	$app->delete('/api/users/{worker_id}/pictures/{picture_name}', [API::class, 'deleteUserPicture'])->add($self);
+	$app->put('/api/users/{worker_id}/current-task/{task_id}', [API::class, 'enrollUserToTask'])->add($company);
+	$app->delete('/api/users/{worker_id}/current-task', [API::class, 'removeUserFromTask'])->add($company);
+	$app->get('/api/users/{worker_id}/tasks', [API::class, 'getAllTasksForWorker'])->add($company);
+	$app->get('/api/users/{worker_id}/archived-tasks', [API::class, 'getArchivedTasksByUser'])->add($company);
 	#endregion
 
 	#region Logs
@@ -74,51 +80,51 @@ return function (Slim $app) {
 	#region Companies
 	$app->get('/api/companies', [API::class, 'getAllCompanies'])->add($admin);
 	$app->post('/api/companies', [API::class, 'addCompany'])->add($admin);
-	$app->get('/api/companies/{company_id}', [API::class, 'getCompanyById']);
+	$app->get('/api/companies/{company_id}', [API::class, 'getCompanyById'])->add($company);
 	$app->put('/api/companies/{company_id}', [API::class, 'updateCompany'])->add($admin);
 	$app->delete('/api/companies/{company_id}', [API::class, 'deleteCompany'])->add($admin);
 	$app->post('/api/companies/{company_id}/restore', [API::class, 'restoreCompany'])->add($admin);
-	$app->get('/api/companies/{company_id}/rooms', [API::class, 'getAllRoomsByCompanyId'])->add($employer);
-	$app->get('/api/companies/{company_id}/teams', [API::class, 'getAllTeamsInCompany'])->add($employer);
-	$app->get('/api/companies/{company_id}/active-workers', [API::class, 'getActiveWorkersInCompany'])->add($employer);
-	$app->get('/api/companies/{company_id}/tasks', [API::class, 'getAllTasksByCompany'])->add($employer);
+	$app->get('/api/companies/{company_id}/rooms', [API::class, 'getAllRoomsByCompanyId'])->add($company)->add($employer);
+	$app->get('/api/companies/{company_id}/teams', [API::class, 'getAllTeamsInCompany'])->add($company)->add($employer);
+	$app->get('/api/companies/{company_id}/active-workers', [API::class, 'getActiveWorkersInCompany'])->add($company)->add($employer);
+	$app->get('/api/companies/{company_id}/tasks', [API::class, 'getAllTasksByCompany'])->add($company)->add($employer);
 	#endregion
 
 	#region Rooms
 	$app->get('/api/rooms', [API::class, 'getAllRooms'])->add($admin);
-	$app->post('/api/rooms', [API::class, 'addRoom'])->add($employer);
-	$app->put('/api/rooms/{room_id}', [API::class, 'updateRoom'])->add($employer);
-	$app->delete('/api/rooms/{room_id}', [API::class, 'deleteRoom'])->add($employer);
-	$app->get('/api/rooms/{room_id}/has-active-tasks', [API::class, 'checkRoomForActiveTasks'])->add($employer);
-	$app->get('/api/rooms/{room_id}/items', [API::class, 'getItemsByRoom'])->add($employer);
+	$app->post('/api/rooms', [API::class, 'addRoom'])->add($company)->add($employer);
+	$app->put('/api/rooms/{room_id}', [API::class, 'updateRoom'])->add($company)->add($employer);
+	$app->delete('/api/rooms/{room_id}', [API::class, 'deleteRoom'])->add($company)->add($employer);
+	$app->get('/api/rooms/{room_id}/has-active-tasks', [API::class, 'checkRoomForActiveTasks'])->add($company)->add($employer);
+	$app->get('/api/rooms/{room_id}/items', [API::class, 'getItemsByRoom'])->add($company)->add($employer);
 	#endregion
 
 	#region Items
-	$app->post('/api/items', [API::class, 'createNewItems'])->add($employer);
-	$app->put('/api/items/{item_id}', [API::class, 'updateItem'])->add($employer);
-	$app->delete('/api/items/{item_id}', [API::class, 'deleteItem'])->add($employer);
-	$app->post('/api/items/{item_id}/scan', [API::class, 'scanItem']);
+	$app->post('/api/items', [API::class, 'createNewItems'])->add($company)->add($employer);
+	$app->put('/api/items/{item_id}', [API::class, 'updateItem'])->add($company)->add($employer);
+	$app->delete('/api/items/{item_id}', [API::class, 'deleteItem'])->add($company)->add($employer);
+	$app->post('/api/items/{item_id}/scan', [API::class, 'scanItem'])->add($company);
 	#endregion
 
 	#region QR codes
-	$app->post('/api/qr-codes', [API::class, 'generateQRCode'])->add($employer);
-	$app->get('/api/qr-codes/scan-check', [API::class, 'checkScannedQRCode']);
+	$app->post('/api/qr-codes', [API::class, 'generateQRCode'])->add($company)->add($employer);
+	$app->get('/api/qr-codes/scan-check', [API::class, 'checkScannedQRCode'])->add($company);
 	#endregion
 
 	#region Teams
-	$app->post('/api/teams', [API::class, 'createNewTeam'])->add($employer);
-	$app->delete('/api/teams/{team_id}', [API::class, 'deleteTeam'])->add($employer);
-	$app->get('/api/teams/{team_id}/members', [API::class, 'getTeamMembers'])->add($employer);
-	$app->post('/api/teams/{team_id}/members', [API::class, 'addTeamMembers'])->add($employer);
-	$app->delete('/api/teams/{team_id}/members/{team_member_id}', [API::class, 'removeTeamMemberFromTeam'])->add($employer);
+	$app->post('/api/teams', [API::class, 'createNewTeam'])->add($company)->add($employer);
+	$app->delete('/api/teams/{team_id}', [API::class, 'deleteTeam'])->add($company)->add($employer);
+	$app->get('/api/teams/{team_id}/members', [API::class, 'getTeamMembers'])->add($company)->add($employer);
+	$app->post('/api/teams/{team_id}/members', [API::class, 'addTeamMembers'])->add($company)->add($employer);
+	$app->delete('/api/teams/{team_id}/members/{team_member_id}', [API::class, 'removeTeamMemberFromTeam'])->add($company)->add($employer);
 	#endregion
 
 	#region Tasks
-	$app->post('/api/tasks', [API::class, 'addTask'])->add($employer);
+	$app->post('/api/tasks', [API::class, 'addTask'])->add($company)->add($employer);
 	$app->post('/api/tasks/reminders', [API::class, 'notifyUsersAboutUpcomingTask']);
-	$app->get('/api/tasks/{task_id}/status', [API::class, 'taskCurrentStatus']);
-	$app->post('/api/tasks/{task_id}/end', [API::class, 'endTask']);
-	$app->post('/api/tasks/{task_id}/archive', [API::class, 'archiveTask'])->add($employer);
+	$app->get('/api/tasks/{task_id}/status', [API::class, 'taskCurrentStatus'])->add($company);
+	$app->post('/api/tasks/{task_id}/end', [API::class, 'endTask'])->add($company);
+	$app->post('/api/tasks/{task_id}/archive', [API::class, 'archiveTask'])->add($company)->add($employer);
 	$app->get('/api/tasks/{task_id}/report', [API::class, 'generateTaskReport']);
 	#endregion
 };

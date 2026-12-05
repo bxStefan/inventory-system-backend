@@ -76,13 +76,17 @@
 
 <span class="t-var">$app</span>-&gt;<span class="t-fn">get</span>(<span class="t-str">&#x27;/api/logs&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;getAllLogs&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$admin</span>);
 <span class="t-var">$app</span>-&gt;<span class="t-fn">post</span>(<span class="t-str">&#x27;/api/rooms&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;addRoom&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$employer</span>);</code></pre></div>
+<p>The role alone isn't enough either: an employer of one company must not touch another company's rooms by changing an id in the URL. <code>RequireCompanyAccess</code> looks up the company of every id in the request (path, query string and body) and answers 403 unless it is the caller's own company. Admins skip this check.</p>
+<div class="code"><div class="code-bar"><span>app/config/routes.php</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$company</span> = <span class="t-var">$app</span>-&gt;<span class="t-fn">getContainer</span>()-&gt;<span class="t-fn">get</span>(<span class="t-cls">RequireCompanyAccess</span>::<span class="t-kw">class</span>);
+
+<span class="t-var">$app</span>-&gt;<span class="t-fn">delete</span>(<span class="t-str">&#x27;/api/rooms/{room_id}&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;deleteRoom&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$company</span>)-&gt;<span class="t-fn">add</span>(<span class="t-var">$employer</span>);</code></pre></div>
 <div class="callout warn"><b>Warning</b><div>Hiding a page in the frontend doesn't protect anything: anyone can send the request to the API directly. The check has to happen on the server, and the role must come from the token, never from a parameter in the request.</div></div>
 <h2 id="new-endpoint">Adding an endpoint</h2>
 <ol class="steps">
 <li>Add the route to <code>routes.php</code>. Paths are lowercase, kebab-case and plural, with ids in the path, like <code>/api/rooms/{room_id}/items</code>.</li>
 <li>Add the method to <code>WebAPIController</code>, with its Swagger annotation (see <a href="swagger-php.html">SwaggerPHP step by step</a>).</li>
 <li>Put the logic in the service and the query in the repository.</li>
-<li>If only some roles may call it, add <code>-&gt;add($admin)</code> or <code>-&gt;add($employer)</code> to the route.</li>
+<li>If only some roles may call it, add <code>-&gt;add($admin)</code> or <code>-&gt;add($employer)</code> to the route. If it reads or changes company data, add <code>-&gt;add($company)</code> before that.</li>
 <li>Only if the route must work without logging in, add it to <code>$ignorePath</code>.</li>
 </ol>
 
