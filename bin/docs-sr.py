@@ -4,7 +4,7 @@
 # language link lands on the same section. Write it as a Serbian text, not a word-for-word translation.
 
 UI["sr"] = {"site": "Inventory System dokumentacija", "copy": "Kopiraj", "note": "Napomena", "tip": "Savet", "warn": "Pažnja",
-            "menu": "Prikaži teme", "search": "Pretraga", "search_label": "Pretraži dokumentaciju (Ctrl+K)", "theme": "Promeni temu",
+            "menu": "Prikaži teme", "search": "Pretraži dokumentaciju…", "search_label": "Pretraži dokumentaciju (Ctrl+K)", "theme": "Promeni temu",
             "topics": "Teme", "gh": "Izvorni kod na GitHubu", "crumbs": "Putanja", "prev": "Prethodno", "next": "Sledeće",
             "toc": "Na ovoj stranici", "modified": "Poslednja izmena", "enlarge": "Uvećaj dijagram",
             "months": ["januara", "februara", "marta", "aprila", "maja", "juna", "jula", "avgusta", "septembra", "oktobra", "novembra", "decembra"]}

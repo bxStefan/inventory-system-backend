@@ -36,7 +36,7 @@ LANG = "en"
 LANGS = {"en": ("EN", "Read in English"), "sr": ("SR", "Na srpskom")}  # code and label of the language link, in that language
 UI = {
     "en": {"site": "Inventory System Docs", "copy": "Copy", "note": "Note", "tip": "Tip", "warn": "Warning", "menu": "Show topics",
-           "search": "Search", "search_label": "Search the docs (Ctrl+K)", "theme": "Switch theme", "topics": "Topics", "gh": "Source on GitHub",
+           "search": "Search the docs…", "search_label": "Search the docs (Ctrl+K)", "theme": "Switch theme", "topics": "Topics", "gh": "Source on GitHub",
            "crumbs": "Breadcrumb", "prev": "Previous", "next": "Next", "toc": "On this page", "modified": "Last modified", "enlarge": "Enlarge diagram",
            "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]},
 }
@@ -206,23 +206,24 @@ def shell():
     """index.html: top bar, sidebar and the iframe the pages load into (routing in docs.js)."""
     site = ui("site")
     other = "sr" if LANG == "en" else "en"
-    other_href = "sr/index.html" if LANG == "en" else "../index.html"
+    other_href = "sr/" if LANG == "en" else "../"
     en_href, sr_href = ("index.html", "sr/index.html") if LANG == "en" else ("../index.html", "index.html")
     index_js = "assets/search-index.js" if LANG == "en" else "assets/search-index.sr.js"
     write("index.html", head(site, f'<link rel="alternate" hreflang="en" href="{en_href}">\n<link rel="alternate" hreflang="sr" href="{sr_href}">\n') + f'''
 <body class="app" data-home="{HOME}" data-site="{site}">
+<nav class="side" aria-label="{ui("topics")}">
+<a class="brand" href="./"><img src="img/favicon.svg" alt=""><span>{site}</span></a>
+{sidebar()}
+</nav>
+<div class="frame">
 <header class="top">
   <button class="menu" type="button" aria-label="{ui("menu")}" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="name" href="index.html"><img src="img/favicon.svg" alt="">{site}</a>
+  <a class="name" href="./"><img src="img/favicon.svg" alt="">{site}</a>
+  <button class="search-btn" type="button" aria-label="{ui("search_label")}"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>{ui("search")}</span><span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></button>
   <span class="grow"></span>
-  <button class="search-btn" type="button" aria-label="{ui("search_label")}"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"/></svg><span>{ui("search")}</span><kbd>Ctrl K</kbd></button>
   <a class="lang" href="{other_href}" hreflang="{other}" lang="{other}" title="{LANGS[other][1]}" aria-label="{LANGS[other][1]}"><svg viewBox="0 0 24 24"><path d="{GLOBE}"/></svg><span>{LANGS[other][0]}</span></a>
   <button class="theme" type="button" aria-label="{ui("theme")}"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" class="fill"/></svg></button>
 </header>
-<div class="frame">
-<nav class="side" aria-label="{ui("topics")}">
-{sidebar()}
-</nav>
 <main class="view"><iframe name="doc" src="{HOME}" title="{site}"></iframe></main>
 </div>
 <script src="{index_js}"></script>

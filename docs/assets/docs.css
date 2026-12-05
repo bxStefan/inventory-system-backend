@@ -35,35 +35,40 @@ img{max-width:100%}
 code,pre{font-variant-ligatures:none;font-family:"Oxygen Mono",ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
-/* top bar */
-.top{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:8px;padding:0 16px 0 20px;background:var(--top);color:#fff}
-.top .name{display:flex;align-items:center;gap:10px;color:#fff;font-weight:600;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .name img{width:26px;height:26px}
-.top .grow{flex:1}
-.top button,.top .gh{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:8px;background:none;color:#fff;cursor:pointer}
-.top button:hover,.top .gh:hover{background:#ffffff1f}
-.top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
-.top .gh svg{fill:currentColor;stroke:none}
-.top .theme .fill{fill:currentColor;stroke:none}
-.top .menu{display:none}
-/* language link next to the theme button: a globe and the other language's code */
-.top .lang{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-radius:8px;color:#fff;font:600 13px Poppins,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-.top .lang:hover{background:#ffffff1f;text-decoration:none}
-.top .lang svg{width:18px;height:18px}
-.search-btn{display:flex!important;align-items:center;width:auto!important;gap:10px;padding:0 8px 0 12px;margin-right:4px;background:#ffffff14!important;color:#c9ccd1!important;font:13.5px Poppins,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-.search-btn:hover{background:#ffffff24!important;color:#fff!important}
-.search-btn svg{width:17px!important;height:17px!important}
-.search-btn span{min-width:150px;text-align:left}
-kbd{font:12px "Oxygen Mono",ui-monospace,Consolas,monospace;padding:2px 6px;border-radius:5px;border:1px solid #ffffff33;color:inherit}
-
-/* the shell (index.html): top bar over the chapter tree and the iframe */
-body.app{height:100vh;height:100dvh;display:grid;grid-template-rows:56px minmax(0,1fr);overflow:hidden}
-.frame{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:0}
+/* the shell (index.html): the sidebar, with the brand on top, beside a column of top bar and iframe */
+body.app{height:100vh;height:100dvh;display:grid;grid-template-columns:280px minmax(0,1fr);overflow:hidden}
+.frame{display:grid;grid-template-rows:56px minmax(0,1fr);min-width:0;min-height:0}
 .view{position:relative;min-width:0;padding:0!important}
 .view iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;flex:none;height:56px;margin:0 -14px 14px;padding:0 20px;border-bottom:1px solid var(--line);color:var(--ink);font-weight:600;font-size:15px;white-space:nowrap}
+.brand:hover{text-decoration:none}
+.brand img,.top .name img{width:26px;height:26px;flex:none}
+.brand span{overflow:hidden;text-overflow:ellipsis}
+
+/* top bar: part of the reading area, no slab of its own */
+.top{display:flex;align-items:center;gap:6px;padding:0 14px 0 24px;background:var(--bg);border-bottom:1px solid var(--line);color:var(--soft)}
+.top .grow{flex:1}
+.top .name{display:none;align-items:center;gap:10px;min-width:0;color:var(--ink);font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .name:hover{text-decoration:none}
+.top button,.top .lang{display:grid;place-items:center;height:38px;min-width:38px;border:0;border-radius:10px;background:none;color:var(--soft);cursor:pointer}
+.top button:hover,.top .lang:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);text-decoration:none}
+.top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+.top .theme .fill{fill:currentColor;stroke:none}
+.top .menu{display:none}
+/* language link: a globe and the other language's code */
+.top .lang{display:flex;gap:6px;padding:0 10px;font:600 12.5px Poppins,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.top .lang svg{width:18px;height:18px}
+/* search: a quiet field that looks like what it opens */
+.top .search-btn{display:flex;align-items:center;gap:10px;flex:0 1 380px;height:38px;padding:0 6px 0 12px;border:1px solid var(--line);background:var(--chrome);color:var(--soft);font:13.5px Poppins,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;text-align:left;box-shadow:0 1px 2px #0000000a;transition:border-color .15s,background-color .15s,box-shadow .15s}
+.top .search-btn:hover{background:var(--bg);color:var(--soft);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 12%,transparent)}
+.top .search-btn svg{width:17px;height:17px;flex:none}
+.search-btn>span:not(.keys){flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.search-btn .keys{display:flex;gap:3px;flex:none}
+.search-btn kbd{display:grid;place-items:center;min-width:24px;height:22px;padding:0 5px;background:var(--bg);border-color:var(--line);border-bottom-width:2px;font-size:11px;line-height:1}
+kbd{font:12px "Oxygen Mono",ui-monospace,Consolas,monospace;padding:2px 6px;border-radius:6px;border:1px solid var(--line);color:inherit}
 
 /* the chapter tree */
-.side{overflow-y:auto;display:flex;flex-direction:column;padding:20px 14px 14px;background:var(--chrome);border-right:1px solid var(--line);font-size:14px;scrollbar-width:thin}
+.side{overflow-y:auto;display:flex;flex-direction:column;padding:0 14px 14px;background:var(--chrome);border-right:1px solid var(--line);font-size:14px;scrollbar-width:thin}
 .side .nav{flex:1;display:grid;align-content:start;gap:2px}
 .side a{display:flex;align-items:center;gap:12px;min-height:38px;padding:7px 12px;border-radius:10px;color:var(--soft);font-weight:500;line-height:1.35}
 .side a:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);text-decoration:none}
@@ -230,12 +235,10 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px
 
 @media(max-width:920px){body.page{display:block}.toc{display:none}}
 @media(max-width:860px){
+  body.app{grid-template-columns:minmax(0,1fr)}
   .top{padding:0 8px}
-  .top .name{font-size:14.5px}
-  .top .menu{display:grid}
-  .frame{display:block;height:100%}
-  .view{height:100%}
-  .side{position:fixed;left:0;top:56px;bottom:0;width:min(320px,86vw);z-index:15;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
+  .top .name,.top .menu{display:flex}
+  .side{position:fixed;left:0;top:0;bottom:0;width:min(320px,86vw);z-index:15;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
   body.nav-open .side{transform:none;visibility:visible;box-shadow:0 0 40px #00000040}
 }
 @media(max-width:600px){
@@ -286,4 +289,4 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px
 .sfoot{display:flex;gap:16px;justify-content:flex-end;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--soft)}
 .sfoot kbd{color:var(--soft);border-color:var(--line);margin-right:4px}
 @media(prefers-reduced-motion:no-preference){.sbox.open{animation:fade .15s}.sbox.open .spanel{animation:rise .2s cubic-bezier(.2,.7,.3,1)}}
-@media(max-width:860px){.search-btn span,.search-btn kbd{display:none}.search-btn{padding:0!important;width:40px!important;justify-content:center;background:none!important}.sbox{padding-top:64px}.sfoot{display:none}}
+@media(max-width:860px){.top .search-btn{flex:none;justify-content:center;width:38px;padding:0;border:0;background:none;box-shadow:none}.top .search-btn>span{display:none}.sbox{padding-top:64px}.sfoot{display:none}}

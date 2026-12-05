@@ -14,7 +14,9 @@
   // Two kinds of document load this file:
   //   the shell (index.html, body.app): top bar, sidebar, search, and an iframe named "doc" that shows one page;
   //   a page (body.page): the article, shown inside that iframe.
-  // The shell's address says which page and section is open: index.html#/security.html#roles
+  // The address bar shows the page that is open, as if it were opened on its own: security.html#roles, or the
+  // folder for the first page. Loading that address opens the page, which hands over to the shell with
+  // index.html#/security.html#roles; the shell then puts the page's own address back.
   const isShell = document.body.classList.contains('app');
   const shellApi = (() => { try { return window.parent !== window && window.parent.DocsShell; } catch (e) { return null; } })();
 
@@ -23,19 +25,27 @@
   const home = document.body.dataset.home;
   const menu = document.querySelector('.menu');
   const langLink = document.querySelector('.top .lang');
-  const langBase = langLink?.getAttribute('href');
+  const langDir = langLink?.getAttribute('href');  // the other language's folder: "sr/" or "../"
   const closeNav = () => { document.body.classList.remove('nav-open'); menu?.setAttribute('aria-expanded', 'false'); };
-  // "#/security.html#roles" -> "security.html#roles"; anything else is the first page
-  const routeOf = hash => { const m = /^#\/([\w-]+\.html)(#[\w-]*)?$/.exec(hash); return m ? m[1] + (m[2] || '') : home; };
+  const safe = route => /^[\w-]+\.html(#[\w-]*)?$/.test(route) ? route : home;
+  // the page the shell's address asks for: "#/security.html#roles" (hand-over from a page) or ".../security.html#roles"
+  const wanted = () => {
+    if (location.hash.startsWith('#/')) return safe(location.hash.slice(2));
+    const file = location.pathname.split('/').pop();
+    return safe((file && file !== 'index.html' ? file : home) + location.hash);
+  };
   const frameRoute = () => { try { const l = frame.contentWindow.location; return l.pathname.split('/').pop() + l.hash; } catch (e) { return null; } };
+  // the first page lives at the folder itself, every other page at its own file
+  const addressOf = route => route.startsWith(home + '#') || route === home ? './' + route.slice(home.length) : route;
 
   const sync = () => {
     const route = frameRoute();
     if (!route) return;
     const file = route.split('#')[0];
-    if ('#/' + route !== location.hash) history.replaceState(null, '', route === home ? location.pathname : '#/' + route);
+    const target = new URL(addressOf(route), location.href).href;
+    if (target !== location.href) history.replaceState(null, '', target);
     try { document.title = frame.contentDocument.title; } catch (e) {}
-    if (langLink) langLink.href = langBase + (route === home ? '' : '#/' + route);
+    if (langLink) langLink.href = langDir + addressOf(route).replace(/^\.\//, '');
     for (const a of document.querySelectorAll('.side a[target=doc]')) {
       const on = a.getAttribute('href') === file;
       a.classList.toggle('on', on);
@@ -48,14 +58,16 @@
   if (isShell) {
     // our own shell inside the iframe (a link to index.html): show it once, at the top
     if (shellApi) window.parent.location.replace(location.href);
-    if (routeOf(location.hash) !== home) frame.src = routeOf(location.hash);
+    const first = wanted();
+    if (first !== home) frame.src = first;
+    history.replaceState(null, '', new URL(addressOf(first), location.href).href);
     frame.addEventListener('load', () => {
       sync();
       closeNav();
       try { frame.contentWindow.addEventListener('hashchange', sync); } catch (e) {}
     });
-    // an address typed or pasted while the docs are open
-    window.addEventListener('hashchange', () => { const r = routeOf(location.hash); if (r !== frameRoute()) frame.contentWindow.location.replace(r); });
+    // a section typed or pasted into the address bar while the docs are open
+    window.addEventListener('hashchange', () => { const r = wanted(); if (r !== frameRoute()) frame.contentWindow.location.replace(r); });
     menu?.addEventListener('click', () => menu.setAttribute('aria-expanded', String(document.body.classList.toggle('nav-open'))));
     document.querySelector('.view')?.addEventListener('click', closeNav);
   }
@@ -181,7 +193,7 @@
     else if (ev.key === '/' && !typing) { ev.preventDefault(); open(); }
     else if (ev.key === 'Escape' && box?.classList.contains('open')) close();
   });
-  if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelectorAll('.search-btn kbd').forEach(k => { k.textContent = '⌘ K'; });
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelectorAll('.search-btn kbd:first-child').forEach(k => { k.textContent = '⌘'; });
 
   // diagrams: the round button opens a full-screen copy in a <dialog>, growing out of the figure
   const COLLAPSE = '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
