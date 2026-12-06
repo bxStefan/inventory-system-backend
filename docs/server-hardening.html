@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The server around the API | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<script>if(window.top===window)location.replace('index.html#/server-hardening.html'+location.hash)</script>
+<link rel="alternate" hreflang="en" href="server-hardening.html">
+<link rel="alternate" hreflang="sr" href="sr/server-hardening.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="page">
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="security.html">Security</a> / <span>The server around the API</span></nav>
+<h1>The server around the API</h1>
+<p class="mod">Last modified: 6 December 2026</p>
+
+
+<p>The checks in the API don't help much if the database answers the whole internet. This page is about the server around the API: which ports are open, what errors and headers give away, and a few smaller fixes.</p>
+<h2 id="ports">Ports: only what must be public</h2>
+<p>Every open port is a door someone can knock on. A database that answers the whole internet will get password-guessing bots within hours. So the stacks open as little as possible:</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>Development</th><th>Production</th></tr></thead>
+<tbody>
+<tr><td>API (nginx)</td><td><code>8000</code>, so you can open it in the browser</td><td><code>127.0.0.1:8000</code>, only Caddy on the same server talks to it</td></tr>
+<tr><td>MariaDB</td><td><code>127.0.0.1:3306</code></td><td>not published; the PHP container reaches it inside Docker's network</td></tr>
+<tr><td>phpMyAdmin</td><td><code>127.0.0.1:8080</code></td><td>off; when started, <code>127.0.0.1:8080</code>, reached through an SSH tunnel</td></tr>
+</tbody></table></div>
+<p>What does <code>127.0.0.1</code> do here? In a Compose file, a port written as <code>&quot;3306:3306&quot;</code> listens on every network your computer is connected to, so anyone on the same Wi-Fi, or the whole internet on a server, can connect. Written as <code>&quot;127.0.0.1:3306:3306&quot;</code> it listens only on the machine itself.</p>
+<div class="code"><div class="code-bar"><span>compose.dev.yaml</span><button class="copy" type="button">Copy</button></div><pre><code>ports:
+  - <span class="t-str">&quot;127.0.0.1:${DB_HOST_PORT:-3306}:3306&quot;</span>   <span class="t-com"># only this computer</span>
+<span class="t-com"># - &quot;3306:3306&quot;                             # the whole network: don&#x27;t</span></code></pre></div>
+<div class="callout warn"><b>Warning</b><div>A firewall like <code>ufw</code> won't save you here. Docker writes its own firewall rules for published ports, and they come before ufw's. A port you publish on all addresses is open even if ufw says it is closed. Binding to <code>127.0.0.1</code> is what actually keeps it private.</div></div>
+<h2 id="telling-less">Telling attackers less</h2>
+<p>Detailed error messages and version numbers help you debug, and they help attackers just as much: a version number tells them which known bugs to try. In production:</p>
+<ul>
+<li><code>IS_DEV=false</code> in <code>.env</code> makes errors return a plain <i>500</i> instead of the exception, the file and the line.</li>
+<li>The PHP image uses PHP's own <code>php.ini-production</code>, which doesn't print errors into responses, and <code>expose_php = Off</code> drops the <code>X-Powered-By: PHP/8.2.x</code> header.</li>
+<li>nginx has <code>server_tokens off</code>, so it says <code>Server: nginx</code> without its version.</li>
+</ul>
+<p>Hiding versions is no replacement for keeping software up to date, but there is no reason to hand out the information either.</p>
+<h2 id="smaller-things">Smaller things that add up</h2>
+<ul>
+<li><b>No route that rebuilds the docs on demand.</b> There used to be a public <code>GET /generate-docs</code> that rescanned the code and wrote a file on every call. Anyone could call it in a loop and keep the server busy. Now <code>/openapi.json</code> rebuilds only when the code changed, see <a href="swagger-php.html#4-serve">SwaggerPHP step by step</a>.</li>
+<li><b>Logs can't be faked.</b> <code>POST /api/logs/access</code> writes a login record. It used to be public, so anyone could fill the log with invented entries. Now only admins may call it. The worker login route records every attempt by itself anyway.</li>
+<li><b>The admin dashboard has a Content-Security-Policy</b>, so a script injected into it can't run. See <a href="dashboard.html#csp">Admin dashboard</a>.</li>
+<li><b>Secrets stay out of images and Git.</b> <code>.env</code> and <code>firebase.json</code> are listed in <code>.dockerignore</code> and <code>.gitignore</code>, and mounted into the container read-only.</li>
+</ul>
+
+<nav class="pager"><a class="prev" href="throttling-escaping.html"><small>Previous</small>Throttling and escaping</a><a class="next" href="deployment.html"><small>Next</small>Deployment</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#ports">Ports: only what must be public</a><a href="#telling-less">Telling attackers less</a><a href="#smaller-things">Smaller things that add up</a></aside>
+<script src="assets/docs.js"></script>
+</body>
+</html>

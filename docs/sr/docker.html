@@ -78,7 +78,7 @@
 <span class="t-kw">docker</span> compose logs <span class="t-ann">-f</span> php         <span class="t-com"># prati izlaz PHP-a (Ctrl+C za kraj)</span>
 <span class="t-kw">docker</span> compose exec php bash       <span class="t-com"># otvori shell u PHP kontejneru</span>
 <span class="t-kw">docker</span> compose down                <span class="t-com"># zaustavi i ukloni kontejnere (podaci ostaju)</span></code></pre></div>
-<div class="callout note"><b>Napomena</b><div>Baza i phpMyAdmin slušaju samo na <code>127.0.0.1</code>, pa ostali računari na vašem Wi-Fi-ju ne mogu do njih. Inače bi ih Docker otvorio celoj mreži, mimo firewalla. Više o tome u poglavlju <a href='security.html#ports'>Bezbednost</a>.</div></div>
+<div class="callout note"><b>Napomena</b><div>Baza i phpMyAdmin slušaju samo na <code>127.0.0.1</code>, pa ostali računari na vašem Wi-Fi-ju ne mogu do njih. Inače bi ih Docker otvorio celoj mreži, mimo firewalla. Više o tome u poglavlju <a href='server-hardening.html#ports'>Bezbednost</a>.</div></div>
 <h2 id="possible-problems">Mogući problemi</h2>
 <p><b>Port 3306 je zauzet.</b> Na računaru vam već radi neki drugi MySQL. Podesite <code>DB_HOST_PORT=3307</code> u <code>.env</code> i pokrenite ponovo. Zauzet je port 8080? Podesite <code>PMA_HOST_PORT</code>.</p>
 <p><b>Izmena u PHP-u ništa ne menja.</b> Kontejner i dalje pokreće staru kopiju. Pokrenite <code>docker compose up -d --build</code>.</p>

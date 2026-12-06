@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ograničavanje i escapovanje | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<script>if(window.top===window)location.replace('index.html#/throttling-escaping.html'+location.hash)</script>
+<link rel="alternate" hreflang="en" href="../throttling-escaping.html">
+<link rel="alternate" hreflang="sr" href="throttling-escaping.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="page">
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="security.html">Bezbednost</a> / <span>Ograničavanje i escapovanje</span></nav>
+<h1>Ograničavanje i escapovanje</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<p>Dva napada kojima ne treba ukraden token: pogađanje lozinki na formi za prijavu i kucanje markupa u polje od kojeg server kasnije pravi PDF.</p>
+<h2 id="throttling">Ograničavanje prijava: kočnica za pogađanje</h2>
+<p>Forma za prijavu odgovara na jedno pitanje: da li je ova lozinka tačna? Bez ograničenja, program može da je pita hiljadu puta u minuti, redom sa spiska čestih lozinki. To je <i>brute-force</i> napad i slabe lozinke mu brzo podlegnu.</p>
+<p>Obe rute za prijavu imaju <code>app/middleware/throttle.php</code>. On broji neuspešne prijave u poslednjih 15 minuta:</p>
+<div class="tbl"><table>
+<thead><tr><th>Ograničenje</th><th>Sprečava</th></tr></thead>
+<tbody>
+<tr><td>5 neuspeha za jedan mejl sa jedne IP adrese</td><td>Pogađanje lozinke jedne osobe</td></tr>
+<tr><td>20 neuspeha sa jedne IP adrese, za bilo koje mejlove</td><td>Isprobavanje jedne česte lozinke na mnogo naloga</td></tr>
+</tbody></table></div>
+<p>Kada se ograničenje pređe, API lozinku više ni ne proverava. Odgovara sa <code>429 Too Many Requests</code>, a zaglavlje <code>Retry-After</code> kaže koliko sekundi treba čekati:</p>
+<div class="code"><div class="code-bar"><span>Odgovor</span><button class="copy" type="button">Kopiraj</button></div><pre><code>HTTP/1.1 429 Too Many Requests
+Retry-After: 742
+Content-Type: application/json
+
+{&quot;status&quot;:429,&quot;message&quot;:&quot;Too Many Requests&quot;,&quot;description&quot;:&quot;Too many failed sign-in attempts. Try again in 13 minutes.&quot;}</code></pre></div>
+<p>Uspešna prijava briše brojač za taj mejl. Zašto jednostavno ne zaključati nalog posle pet pogrešnih lozinki? Zato što bi onda svako ko zna vaš mejl mogao da vas zaključa, samo tako što namerno kuca pogrešne lozinke. Kada je brojanje vezano za IP adresu, napadač uglavnom zaključava samog sebe.</p>
+<p>Brojači su mali JSON fajlovi u sistemskom privremenom folderu, pa nije potrebna tabela u bazi. Važe za jedan server, a u Dockeru nestaju kada se PHP kontejner ponovo napravi, što je za prozor od 15 minuta sasvim u redu.</p>
+<div class="callout note"><b>Napomena</b><div>Ograničenje koristi <code>REMOTE_ADDR</code>, adresu onoga ko je otvorio vezu, i ignoriše zaglavlje <code>X-Forwarded-For</code>, jer klijent u zaglavlje može da upiše bilo šta. Međutim, iza reverse proxyja kao što je Caddy, veza dolazi od proxyja, pa svi posetioci izgledaju kao ista adresa i ograničenje po IP-u sve ih broji zajedno. Uobičajeno rešenje je verovati prosleđenoj adresi od sopstvenog proxyja (i samo od njega); nginx-ov <a href='https://nginx.org/en/docs/http/ngx_http_realip_module.html'>realip modul</a> radi baš to.</div></div>
+<h2 id="report">Escapovanje: izveštaj o zadatku</h2>
+<p><code>GET /api/tasks/{task_id}/report</code> pravi PDF od zadatka. Servis popunjava HTML šablon imenom firme, nazivima predmeta, napomenama i slikama, a biblioteka <code>dompdf</code> to iscrtava. Te vrednosti su uneli korisnici. Kada bi se ubacile u HTML takve kakve jesu, predmet nazvan <code>&lt;h1&gt;Hello&lt;/h1&gt;</code> pretvorio bi se u naslov, a adresa slike kao <code>file:///etc/passwd</code> naterala bi server da sopstvene fajlove učita u PDF.</p>
+<p>Zato se svaka vrednost <b>escapuje</b> pre nego što uđe u HTML, a slike se učitavaju samo sa <code>http</code> ili <code>https</code> adresa:</p>
+<div class="code"><div class="code-bar"><span>src/Services/TasksServices.php (skraćeno)</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-var">$e</span> = <span class="t-kw">fn</span>(<span class="t-var">$value</span>) =&gt; htmlspecialchars((<span class="t-kw">string</span>)<span class="t-var">$value</span>, ENT_QUOTES | ENT_HTML5, <span class="t-str">&#x27;UTF-8&#x27;</span>);
+
+<span class="t-var">$picture</span> = (<span class="t-kw">string</span>)<span class="t-var">$item</span>[<span class="t-str">&#x27;additional_picture&#x27;</span>];
+<span class="t-var">$image</span> = <span class="t-var">$e</span>(preg_match(<span class="t-str">&#x27;#^https?://#i&#x27;</span>, <span class="t-var">$picture</span>) ? <span class="t-var">$picture</span> : <span class="t-str">&quot;https://placehold.co/100&quot;</span>);
+<span class="t-var">$itemName</span> = <span class="t-var">$e</span>(<span class="t-var">$item</span>[<span class="t-str">&#x27;item_name&#x27;</span>]);</code></pre></div>
+<p><code>htmlspecialchars</code> pretvara <code>&lt;</code> u <code>&amp;lt;</code> i tako dalje, pa se tekst prikazuje kao tekst i nikad se ne čita kao markup. Ruta za izveštaj traži i token, ulogu poslodavca i proveru firme: ranije je svako mogao da preuzme izveštaj bilo koje firme samo pogađanjem id-ja zadatka.</p>
+<div class="callout tip"><b>Savet</b><div>Pravilo palca: escapujte u trenutku kada podatke ubacujete u drugi jezik (HTML, SQL, shell komandu), i to za taj jezik. Za SQL repozitorijumi koriste prepared statements, koji rade isti posao.</div></div>
+
+<nav class="pager"><a class="prev" href="access-control.html"><small>Prethodno</small>Ko sme šta da poziva</a><a class="next" href="server-hardening.html"><small>Sledeće</small>Server oko API-ja</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#throttling">Ograničavanje prijava: kočnica za pogađanje</a><a href="#report">Escapovanje: izveštaj o zadatku</a></aside>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

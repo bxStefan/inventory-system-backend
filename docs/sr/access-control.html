@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ko sme šta da poziva | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<script>if(window.top===window)location.replace('index.html#/access-control.html'+location.hash)</script>
+<link rel="alternate" hreflang="en" href="../access-control.html">
+<link rel="alternate" hreflang="sr" href="access-control.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="page">
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="security.html">Bezbednost</a> / <span>Ko sme šta da poziva</span></nav>
+<h1>Ko sme šta da poziva</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<p>Pre nego što kontroler vidi zahtev ka <code>/api</code>, zahtev prolazi kroz najviše tri provere: ispravan token, dozvoljenu ulogu i, kada su u pitanju podaci firme, pravu firmu. Četvrto pravilo čuva ono što pripada jednoj osobi. Primer sa Anom koja briše prostorije potiče iz dela <a href="security.html#think-like-an-attacker">Razmišljajte kao napadač</a>.</p>
+<h2 id="token">Token: ko ste vi?</h2>
+<p>Kada se prijavite, API vam daje <b>JWT</b> (JSON Web Token). U njemu je nekoliko podataka o vama, recimo vaš id i uloga, a potpisan je sa <code>JWT_SECRET</code> iz <code>.env</code>. JWT možete da pročitate (nalepite ga na <a href="https://jwt.io/">jwt.io</a>), ali ne možete da ga promenite: izmena i jednog slova kvari potpis, a API ga odbija sa <code>401 Unauthorized</code>.</p>
+<p>Svaka ruta pod <code>/api</code> traži ispravan token, osim onih nekoliko navedenih u <code>$ignorePath</code> u <code>app/config/config.php</code>: sve pod <code>/api/auth</code> (prijava, registracija, aktivacija naloga, promena zaboravljene lozinke) i dnevni poziv za podsetnike. Kako je middleware podešen, prikazano je u delu <a href="layers.html#authorization">Kome treba token</a>.</p>
+<h2 id="roles">Uloge: smete li to?</h2>
+<p>Ispravan token dokazuje ko ste, a ne šta smete. To kaže tvrdnja <code>role</code> u tokenu:</p>
+<div class="tbl"><table>
+<thead><tr><th>Uloga</th><th>Ko</th><th>Sme da koristi</th></tr></thead>
+<tbody>
+<tr><td><code>admin</code></td><td>Ljudi koji vode sistem, čuvaju se u tabeli <code>admins</code></td><td>Sve, za svaku firmu: firme, korisnike, logove</td></tr>
+<tr><td><code>employer</code></td><td>Rukovodilac firme</td><td>Prostorije, predmete, timove i zadatke svoje firme</td></tr>
+<tr><td><code>worker</code></td><td>Onaj ko radi popis</td><td>Svoje zadatke i profil, i skeniranje predmeta</td></tr>
+</tbody></table></div>
+<p>Provera je u <code>app/middleware/role.php</code>. To je funkcija koja prima dozvoljene uloge i vraća middleware:</p>
+<div class="code"><div class="code-bar"><span>app/middleware/role.php</span><button class="copy" type="button">Kopiraj</button></div><pre><code>&lt;?php
+
+<span class="t-kw">declare</span>(strict_types=<span class="t-num">1</span>);
+
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ResponseInterface <span class="t-kw">as</span> Response;
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ServerRequestInterface <span class="t-kw">as</span> Request;
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Server</span>\RequestHandlerInterface <span class="t-kw">as</span> Handler;
+<span class="t-kw">use</span> <span class="t-cls">Slim</span>\<span class="t-cls">Psr7</span>\Response <span class="t-kw">as</span> SlimResponse;
+
+<span class="t-com">/*
+ * Role check, attached per route in app/config/routes.php: $role(&#x27;admin&#x27;) or
+ * $role(&#x27;admin&#x27;, &#x27;employer&#x27;) gives a route middleware that lets a request through only when the
+ * JWT&#x27;s &quot;role&quot; claim is one of the given roles, and answers 403 otherwise. It reads the decoded
+ * token that authorization.php puts in the &quot;token&quot; request attribute, so it only works on
+ * routes that need a JWT.
+ */</span>
+<span class="t-kw">return</span> <span class="t-kw">function</span> (<span class="t-kw">string</span> ...<span class="t-var">$roles</span>): Closure {
+	<span class="t-kw">return</span> <span class="t-kw">function</span> (Request <span class="t-var">$request</span>, Handler <span class="t-var">$handler</span>) <span class="t-kw">use</span> (<span class="t-var">$roles</span>): Response {
+		<span class="t-var">$token</span> = (<span class="t-kw">array</span>)(<span class="t-var">$request</span>-&gt;<span class="t-fn">getAttribute</span>(<span class="t-str">&#x27;token&#x27;</span>) ?? []);
+		<span class="t-var">$role</span> = <span class="t-var">$token</span>[<span class="t-str">&#x27;role&#x27;</span>] ?? <span class="t-kw">null</span>;
+
+		<span class="t-kw">if</span> (is_string(<span class="t-var">$role</span>) &amp;&amp; in_array(<span class="t-var">$role</span>, <span class="t-var">$roles</span>, <span class="t-kw">true</span>))
+			<span class="t-kw">return</span> <span class="t-var">$handler</span>-&gt;<span class="t-fn">handle</span>(<span class="t-var">$request</span>);
+
+		<span class="t-var">$response</span> = <span class="t-kw">new</span> SlimResponse(<span class="t-num">403</span>);
+		<span class="t-var">$response</span>-&gt;<span class="t-fn">getBody</span>()-&gt;<span class="t-fn">write</span>(json_encode([
+			<span class="t-str">&#x27;status&#x27;</span> =&gt; <span class="t-num">403</span>,
+			<span class="t-str">&#x27;message&#x27;</span> =&gt; <span class="t-str">&#x27;Forbidden&#x27;</span>,
+			<span class="t-str">&#x27;description&#x27;</span> =&gt; <span class="t-str">&#x27;Your account is not allowed to use this endpoint&#x27;</span>,
+		]));
+		<span class="t-kw">return</span> <span class="t-var">$response</span>-&gt;<span class="t-fn">withHeader</span>(<span class="t-str">&#x27;Content-Type&#x27;</span>, <span class="t-str">&#x27;application/json&#x27;</span>);
+	};
+};</code></pre></div>
+<p><code>routes.php</code> od nje pravi dva middleware-a, <code>$admin</code> i <code>$employer</code> (poslodavac ili admin), i kači ih pomoću <code>-&gt;add()</code> na rute kojima trebaju. Radnik koji pokuša da napravi prostoriju dobija:</p>
+<div class="code"><div class="code-bar"><span>403 Forbidden</span><button class="copy" type="button">Kopiraj</button></div><pre><code>{
+    <span class="t-var">&quot;status&quot;</span>: <span class="t-num">403</span>,
+    <span class="t-var">&quot;message&quot;</span>: <span class="t-str">&quot;Forbidden&quot;</span>,
+    <span class="t-var">&quot;description&quot;</span>: <span class="t-str">&quot;Your account is not allowed to use this endpoint&quot;</span>
+}</code></pre></div>
+<div class="callout warn"><b>Pažnja</b><div>Uloga se čita iz tokena, koji je API sam potpisao. Nikad je ne uzimajte iz tela zahteva ili query stringa: tada bi svako mogao jednostavno da pošalje <code>role=admin</code>.</div></div>
+<h2 id="company">Firma: jesu li to vaši podaci?</h2>
+<p>Vratimo se Ani iz dela <a href="security.html#think-like-an-attacker">Razmišljajte kao napadač</a>. Ona je poslodavac, pa joj provera uloge dozvoljava da briše prostorije. Ali prostorija 8 pripada drugoj firmi. Bez još jedne provere mogla bi da je obriše, ili da čita tuđe predmete samo tako što redom menja id-jeve. Ova vrsta greške je toliko česta da ima ime: <i>insecure direct object reference</i>, ili IDOR.</p>
+<p><code>app/middleware/company.php</code> zatvara tu rupu. Pre nego što zahtev stigne do kontrolera, on:</p>
+<ol class="steps">
+<li>sakuplja svaki id koji se pominje u zahtevu, u putanji, query stringu i telu: <code>company_id</code>, <code>worker_id</code>, <code>room_id</code>, <code>item_id</code>, <code>team_id</code>, <code>task_id</code> i svaki id u listi <code>workers_ids</code>;</li>
+<li>pita bazu kojoj firmi pripada svaki od njih, malim upitima iz <code>Repositories\AccessRepository</code>;</li>
+<li>pronalazi firmu samog pozivaoca, takođe u bazi;</li>
+<li>propušta zahtev samo ako se sve poklapa. U suprotnom odgovara sa <code>403</code> i porukom <i>This record belongs to another company</i>.</li>
+</ol>
+<p>Administratori preskaču ovu proveru, jer brinu o svim firmama. Nekoliko detalja je namerno takvo:</p>
+<ul>
+<li><b>Firma pozivaoca se čita iz baze, a ne iz tokena.</b> Token važi satima. Ako neko u međuvremenu pređe u drugu firmu, baza to već zna, a token ne.</li>
+<li><b>I id koji ne postoji dobija 403</b>, a ne 404. Inače bi se kroz telo zahteva mogla napraviti prostorija za id firme koji nije vaš, a svako bi mogao da otkrije koji id-jevi postoje, posmatrajući koji se odgovori razlikuju.</li>
+<li><b>Proverava se i telo zahteva.</b> Bez toga bi Ana mogla da napravi tim u firmi 1 i da u njega preko <code>workers_ids</code> ubaci radnika iz firme 2.</li>
+</ul>
+<p>Većina ruta koje diraju podatke firme ima ovu proveru, zajedno sa proverom uloge:</p>
+<div class="code"><div class="code-bar"><span>app/config/routes.php</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">delete</span>(<span class="t-str">&#x27;/api/rooms/{room_id}&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;deleteRoom&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$company</span>)-&gt;<span class="t-fn">add</span>(<span class="t-var">$employer</span>);</code></pre></div>
+<div class="callout tip"><b>Savet</b><div>Slim pokreće middleware rute obrnutim redom: onaj dodat poslednji izvršava se prvi. Zato se ovde provera uloge izvršava pre provere firme, pa radnik ne izazove ni upit ka bazi.</div></div>
+<h2 id="self">Samo vi</h2>
+<p>Neke stvari pripadaju osobi, a ne firmi. Anin kolega radi u istoj firmi, ali ipak ne sme da joj promeni lozinku ili obriše profilnu sliku. Takve rute koriste <code>$self</code>, proveru firme sa još jednim pravilom: <code>{worker_id}</code> u putanji mora da bude id samog pozivaoca.</p>
+<div class="code"><div class="code-bar"><span>app/config/routes.php</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">put</span>(<span class="t-str">&#x27;/api/users/{worker_id}/password&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;setNewPassword&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$self</span>);</code></pre></div>
+<p>Pošto se proverava i telo, ni <code>PUT /api/users/{worker_id}/profile</code> ne može da se iskoristi da sebe prebacite u drugu firmu slanjem drugačijeg <code>company_id</code>.</p>
+
+<nav class="pager"><a class="prev" href="security.html"><small>Prethodno</small>Bezbednost</a><a class="next" href="throttling-escaping.html"><small>Sledeće</small>Ograničavanje i escapovanje</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#token">Token: ko ste vi?</a><a href="#roles">Uloge: smete li to?</a><a href="#company">Firma: jesu li to vaši podaci?</a><a href="#self">Samo vi</a></aside>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -28,7 +28,7 @@
 <figure class="shot"><img src="../img/dashboard-login.webp" alt="Stranica za prijavu administratora: izometrijska ilustracija magacina levo i forma za prijavu desno" loading="lazy"><figcaption>Stranica za prijavu na <code>/dash/login/</code>.</figcaption></figure>
 <p>Otvorite <a href="http://localhost:8000/dash/login/">localhost:8000/dash/login/</a> i prijavite se administratorskim nalogom. Administratori se čuvaju u tabeli <code>admins</code>, odvojeno od radnika, pa mejl i lozinka radnika ovde ne prolaze; radnici koriste aplikaciju InSystem.</p>
 <p>Stare adrese i dalje rade: <code>/</code> i <code>/login</code> preusmeravaju na <code>/dash/login/</code>, a <code>/dashboard</code> na <code>/dash/</code>. To su male Slim rute, pa obeleživači od pre nego što je panel prešao u <code>public/dash/</code> i dalje rade.</p>
-<p>Posle previše pogrešnih lozinki zaredom stranica prikazuje <i>Too many failed sign-in attempts</i>: prijava je na nekoliko minuta <a href="security.html#throttling">ograničena</a>.</p>
+<p>Posle previše pogrešnih lozinki zaredom stranica prikazuje <i>Too many failed sign-in attempts</i>: prijava je na nekoliko minuta <a href="throttling-escaping.html#throttling">ograničena</a>.</p>
 <p>Stranica šalje formu na <code>POST /api/auth/admin/login</code> i vraćeni JWT čuva u pregledačevom <code>sessionStorage</code>, pod ključem <code>token</code>. To skladište pripada jednoj kartici: zatvaranjem kartice se odjavljujete, a druga kartica traži novu prijavu. Ako otvorite <code>/login</code> dok ste prijavljeni, odmah vas prebacuje na panel.</p>
 <p>Token važi 8 sati. Panel ga proverava jednom u minuti i vraća vas na stranicu za prijavu kada istekne.</p>
 <h2 id="layout">Raspored</h2>

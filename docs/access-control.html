@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who may call what | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<script>if(window.top===window)location.replace('index.html#/access-control.html'+location.hash)</script>
+<link rel="alternate" hreflang="en" href="access-control.html">
+<link rel="alternate" hreflang="sr" href="sr/access-control.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="page">
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="security.html">Security</a> / <span>Who may call what</span></nav>
+<h1>Who may call what</h1>
+<p class="mod">Last modified: 6 December 2026</p>
+
+
+<p>Before the controller sees a request to <code>/api</code>, it passes up to three checks: a valid token, an allowed role and, for company data, the right company. A fourth rule protects what belongs to a single person. The example of Ana deleting rooms comes from <a href="security.html#think-like-an-attacker">Think like an attacker</a>.</p>
+<h2 id="token">The token: who are you?</h2>
+<p>When you log in, the API gives you a <b>JWT</b> (JSON Web Token). It holds a few facts about you, such as your id and your role, and it is signed with <code>JWT_SECRET</code> from <code>.env</code>. You can read a JWT (paste one into <a href="https://jwt.io/">jwt.io</a>), but you can't change it: changing even one letter breaks the signature, and the API rejects it with <code>401 Unauthorized</code>.</p>
+<p>Every route under <code>/api</code> needs a valid token, except the few listed in <code>$ignorePath</code> in <code>app/config/config.php</code>: everything under <code>/api/auth</code> (logging in, registering, activating an account, resetting a password) and the daily reminder call. How the middleware is set up is shown in <a href="layers.html#authorization">Who needs a token</a>.</p>
+<h2 id="roles">Roles: may you do this?</h2>
+<p>A valid token proves who you are, not what you may do. The token's <code>role</code> claim says that:</p>
+<div class="tbl"><table>
+<thead><tr><th>Role</th><th>Who</th><th>May use</th></tr></thead>
+<tbody>
+<tr><td><code>admin</code></td><td>The people running the system, stored in the <code>admins</code> table</td><td>Everything, for every company: companies, users, logs</td></tr>
+<tr><td><code>employer</code></td><td>A company's manager</td><td>Their company's rooms, items, teams and tasks</td></tr>
+<tr><td><code>worker</code></td><td>Someone doing the stocktaking</td><td>Their own tasks and profile, and scanning items</td></tr>
+</tbody></table></div>
+<p>The check lives in <code>app/middleware/role.php</code>. It is a function that takes the allowed roles and returns a middleware:</p>
+<div class="code"><div class="code-bar"><span>app/middleware/role.php</span><button class="copy" type="button">Copy</button></div><pre><code>&lt;?php
+
+<span class="t-kw">declare</span>(strict_types=<span class="t-num">1</span>);
+
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ResponseInterface <span class="t-kw">as</span> Response;
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ServerRequestInterface <span class="t-kw">as</span> Request;
+<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Server</span>\RequestHandlerInterface <span class="t-kw">as</span> Handler;
+<span class="t-kw">use</span> <span class="t-cls">Slim</span>\<span class="t-cls">Psr7</span>\Response <span class="t-kw">as</span> SlimResponse;
+
+<span class="t-com">/*
+ * Role check, attached per route in app/config/routes.php: $role(&#x27;admin&#x27;) or
+ * $role(&#x27;admin&#x27;, &#x27;employer&#x27;) gives a route middleware that lets a request through only when the
+ * JWT&#x27;s &quot;role&quot; claim is one of the given roles, and answers 403 otherwise. It reads the decoded
+ * token that authorization.php puts in the &quot;token&quot; request attribute, so it only works on
+ * routes that need a JWT.
+ */</span>
+<span class="t-kw">return</span> <span class="t-kw">function</span> (<span class="t-kw">string</span> ...<span class="t-var">$roles</span>): Closure {
+	<span class="t-kw">return</span> <span class="t-kw">function</span> (Request <span class="t-var">$request</span>, Handler <span class="t-var">$handler</span>) <span class="t-kw">use</span> (<span class="t-var">$roles</span>): Response {
+		<span class="t-var">$token</span> = (<span class="t-kw">array</span>)(<span class="t-var">$request</span>-&gt;<span class="t-fn">getAttribute</span>(<span class="t-str">&#x27;token&#x27;</span>) ?? []);
+		<span class="t-var">$role</span> = <span class="t-var">$token</span>[<span class="t-str">&#x27;role&#x27;</span>] ?? <span class="t-kw">null</span>;
+
+		<span class="t-kw">if</span> (is_string(<span class="t-var">$role</span>) &amp;&amp; in_array(<span class="t-var">$role</span>, <span class="t-var">$roles</span>, <span class="t-kw">true</span>))
+			<span class="t-kw">return</span> <span class="t-var">$handler</span>-&gt;<span class="t-fn">handle</span>(<span class="t-var">$request</span>);
+
+		<span class="t-var">$response</span> = <span class="t-kw">new</span> SlimResponse(<span class="t-num">403</span>);
+		<span class="t-var">$response</span>-&gt;<span class="t-fn">getBody</span>()-&gt;<span class="t-fn">write</span>(json_encode([
+			<span class="t-str">&#x27;status&#x27;</span> =&gt; <span class="t-num">403</span>,
+			<span class="t-str">&#x27;message&#x27;</span> =&gt; <span class="t-str">&#x27;Forbidden&#x27;</span>,
+			<span class="t-str">&#x27;description&#x27;</span> =&gt; <span class="t-str">&#x27;Your account is not allowed to use this endpoint&#x27;</span>,
+		]));
+		<span class="t-kw">return</span> <span class="t-var">$response</span>-&gt;<span class="t-fn">withHeader</span>(<span class="t-str">&#x27;Content-Type&#x27;</span>, <span class="t-str">&#x27;application/json&#x27;</span>);
+	};
+};</code></pre></div>
+<p><code>routes.php</code> makes two of them, <code>$admin</code> and <code>$employer</code> (employer or admin), and hangs them on the routes that need them with <code>-&gt;add()</code>. A worker who tries to create a room gets:</p>
+<div class="code"><div class="code-bar"><span>403 Forbidden</span><button class="copy" type="button">Copy</button></div><pre><code>{
+    <span class="t-var">&quot;status&quot;</span>: <span class="t-num">403</span>,
+    <span class="t-var">&quot;message&quot;</span>: <span class="t-str">&quot;Forbidden&quot;</span>,
+    <span class="t-var">&quot;description&quot;</span>: <span class="t-str">&quot;Your account is not allowed to use this endpoint&quot;</span>
+}</code></pre></div>
+<div class="callout warn"><b>Warning</b><div>The role is read from the token, which the API signed itself. Never take it from the request body or the query string: then anyone could simply send <code>role=admin</code>.</div></div>
+<h2 id="company">Company: is it your data?</h2>
+<p>Back to Ana from <a href="security.html#think-like-an-attacker">Think like an attacker</a>. She is an employer, so the role check lets her delete rooms. But room 8 belongs to another company. Without another check, she could delete it, or read another company's items just by counting through ids. This kind of bug is so common it has a name: <i>insecure direct object reference</i>, or IDOR.</p>
+<p><code>app/middleware/company.php</code> closes that hole. Before the request reaches the controller, it:</p>
+<ol class="steps">
+<li>collects every id the request mentions, in the path, the query string and the body: <code>company_id</code>, <code>worker_id</code>, <code>room_id</code>, <code>item_id</code>, <code>team_id</code>, <code>task_id</code>, and every id in a <code>workers_ids</code> list;</li>
+<li>asks the database which company each of them belongs to, using the small queries in <code>Repositories\AccessRepository</code>;</li>
+<li>looks up the caller's own company, also in the database;</li>
+<li>lets the request through only if all of them match. Otherwise it answers <code>403</code> with <i>This record belongs to another company</i>.</li>
+</ol>
+<p>Admins skip the check, because they look after all companies. A few details are deliberate:</p>
+<ul>
+<li><b>The caller's company comes from the database, not from the token.</b> A token is valid for hours. If someone moves to another company in the meantime, the database already knows; the token doesn't.</li>
+<li><b>An id that doesn't exist also gets 403</b>, not 404. Otherwise a body could create a room for a company id that isn't yours, and anyone could find out which ids exist by watching which answers differ.</li>
+<li><b>The body is checked too.</b> Without that, Ana could create a team in company 1 and put a worker from company 2 into it through <code>workers_ids</code>.</li>
+</ul>
+<p>Most routes that touch company data carry it, together with a role check:</p>
+<div class="code"><div class="code-bar"><span>app/config/routes.php</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">delete</span>(<span class="t-str">&#x27;/api/rooms/{room_id}&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;deleteRoom&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$company</span>)-&gt;<span class="t-fn">add</span>(<span class="t-var">$employer</span>);</code></pre></div>
+<div class="callout tip"><b>Tip</b><div>Slim runs route middleware in reverse order: the one added last runs first. So here the role check runs before the company check, and a worker never even causes a database lookup.</div></div>
+<h2 id="self">Only yourself</h2>
+<p>Some things belong to a person, not to a company. A colleague of Ana's works in the same company, but still mustn't change her password or delete her profile picture. Routes like these use <code>$self</code>, the company check with one more rule: a <code>{worker_id}</code> in the path must be the caller's own id.</p>
+<div class="code"><div class="code-bar"><span>app/config/routes.php</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">put</span>(<span class="t-str">&#x27;/api/users/{worker_id}/password&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;setNewPassword&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$self</span>);</code></pre></div>
+<p>Because the body is checked as well, <code>PUT /api/users/{worker_id}/profile</code> also can't be used to move yourself into another company by sending a different <code>company_id</code>.</p>
+
+<nav class="pager"><a class="prev" href="security.html"><small>Previous</small>Security</a><a class="next" href="throttling-escaping.html"><small>Next</small>Throttling and escaping</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#token">The token: who are you?</a><a href="#roles">Roles: may you do this?</a><a href="#company">Company: is it your data?</a><a href="#self">Only yourself</a></aside>
+<script src="assets/docs.js"></script>
+</body>
+</html>

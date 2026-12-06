@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Throttling and escaping | Inventory System Docs</title>
+<link rel="icon" href="img/favicon.svg">
+<script>if(window.top===window)location.replace('index.html#/throttling-escaping.html'+location.hash)</script>
+<link rel="alternate" hreflang="en" href="throttling-escaping.html">
+<link rel="alternate" hreflang="sr" href="sr/throttling-escaping.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="page">
+<main>
+<article>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="security.html">Security</a> / <span>Throttling and escaping</span></nav>
+<h1>Throttling and escaping</h1>
+<p class="mod">Last modified: 6 December 2026</p>
+
+
+<p>Two attacks that need no stolen token: guessing passwords on the login form, and typing markup into a field that the server later turns into a PDF.</p>
+<h2 id="throttling">Login throttling: slowing down guessing</h2>
+<p>A login form answers one question: is this password right? Without a limit, a program can ask it thousands of times a minute with a list of common passwords. That is a <i>brute-force</i> attack, and weak passwords fall to it quickly.</p>
+<p>Both login routes carry <code>app/middleware/throttle.php</code>. It counts failed logins over the last 15 minutes:</p>
+<div class="tbl"><table>
+<thead><tr><th>Limit</th><th>Stops</th></tr></thead>
+<tbody>
+<tr><td>5 failures for one e-mail from one IP address</td><td>Guessing one person's password</td></tr>
+<tr><td>20 failures from one IP address, any e-mails</td><td>Trying one common password on many accounts</td></tr>
+</tbody></table></div>
+<p>Past a limit, the API doesn't even check the password. It answers <code>429 Too Many Requests</code>, and the <code>Retry-After</code> header says how many seconds to wait:</p>
+<div class="code"><div class="code-bar"><span>Response</span><button class="copy" type="button">Copy</button></div><pre><code>HTTP/1.1 429 Too Many Requests
+Retry-After: 742
+Content-Type: application/json
+
+{&quot;status&quot;:429,&quot;message&quot;:&quot;Too Many Requests&quot;,&quot;description&quot;:&quot;Too many failed sign-in attempts. Try again in 13 minutes.&quot;}</code></pre></div>
+<p>A successful login clears the counter for that e-mail. Why not simply lock the account after five wrong passwords? Because then anyone who knows your e-mail could lock you out, just by typing wrong passwords on purpose. Tying the count to the IP address means the attacker mostly locks out themselves.</p>
+<p>The counters are small JSON files in the system's temp folder, so no database table is needed. They are per server, and in Docker they disappear when the PHP container is recreated, which is fine for a 15-minute window.</p>
+<div class="callout note"><b>Note</b><div>The throttle uses <code>REMOTE_ADDR</code>, the address of whoever opened the connection, and ignores the <code>X-Forwarded-For</code> header, because a client can write anything into a header. Behind a reverse proxy such as Caddy, though, the connection comes from the proxy, so every visitor looks like the same address and the per-IP limit counts everyone together. Trusting the forwarded address from your own proxy (and only from it) is the usual fix; nginx's <a href='https://nginx.org/en/docs/http/ngx_http_realip_module.html'>realip module</a> does exactly that.</div></div>
+<h2 id="report">Escaping: the task report</h2>
+<p><code>GET /api/tasks/{task_id}/report</code> turns a task into a PDF. The service fills an HTML template with the company's name, item names, notes and pictures, and the <code>dompdf</code> library renders it. Those values were typed by users. Put into HTML as they are, an item called <code>&lt;h1&gt;Hello&lt;/h1&gt;</code> would turn into a heading, and a picture address like <code>file:///etc/passwd</code> would make the server read its own files into the PDF.</p>
+<p>So every value is <b>escaped</b> before it goes into the HTML, and pictures are loaded only from <code>http</code> or <code>https</code> addresses:</p>
+<div class="code"><div class="code-bar"><span>src/Services/TasksServices.php (shortened)</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$e</span> = <span class="t-kw">fn</span>(<span class="t-var">$value</span>) =&gt; htmlspecialchars((<span class="t-kw">string</span>)<span class="t-var">$value</span>, ENT_QUOTES | ENT_HTML5, <span class="t-str">&#x27;UTF-8&#x27;</span>);
+
+<span class="t-var">$picture</span> = (<span class="t-kw">string</span>)<span class="t-var">$item</span>[<span class="t-str">&#x27;additional_picture&#x27;</span>];
+<span class="t-var">$image</span> = <span class="t-var">$e</span>(preg_match(<span class="t-str">&#x27;#^https?://#i&#x27;</span>, <span class="t-var">$picture</span>) ? <span class="t-var">$picture</span> : <span class="t-str">&quot;https://placehold.co/100&quot;</span>);
+<span class="t-var">$itemName</span> = <span class="t-var">$e</span>(<span class="t-var">$item</span>[<span class="t-str">&#x27;item_name&#x27;</span>]);</code></pre></div>
+<p><code>htmlspecialchars</code> turns <code>&lt;</code> into <code>&amp;lt;</code> and so on, so the text is shown as text and never read as markup. The report route also needs a token, the employer role and the company check: before, anyone could download any company's report just by guessing a task id.</p>
+<div class="callout tip"><b>Tip</b><div>The rule of thumb: escape at the moment you put data into another language (HTML, SQL, a shell command), for that language. For SQL, the repositories use prepared statements, which do the same job.</div></div>
+
+<nav class="pager"><a class="prev" href="access-control.html"><small>Previous</small>Who may call what</a><a class="next" href="server-hardening.html"><small>Next</small>The server around the API</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#throttling">Login throttling: slowing down guessing</a><a href="#report">Escaping: the task report</a></aside>
+<script src="assets/docs.js"></script>
+</body>
+</html>

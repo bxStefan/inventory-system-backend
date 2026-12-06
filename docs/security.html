@@ -23,145 +23,15 @@
 
 
 <p>Our React app only shows people the buttons they are allowed to press. That is good manners, not protection. Anyone can open the browser's developer tools, copy a request, change a number in it and send it again, or skip the app entirely and talk to the API with <code>curl</code>. So the API itself has to decide, for every request, whether to answer it.</p>
-<p>This page follows a request through the checks it meets, then looks at the server around the API. Each section says what could go wrong without the check, because that is the easiest way to remember why it is there.</p>
+<p>This chapter follows a request through the checks it meets, then looks at the server around the API. Each part says what could go wrong without the check, because that is the easiest way to remember why it is there.</p>
 <ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>Request</b><small></small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2"/></svg></span><b>Throttle</b><small>login only</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#000000"><use href="img/logos.svg#jsonwebtokens"/></svg></span><b>Token</b><small>who are you?</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><b>Role</b><small>may your role do this?</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/></svg></span><b>Company</b><small>is it your company's data?</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span><b>Service</b><small>does the work</small></li></ol>
 <h2 id="think-like-an-attacker">Think like an attacker</h2>
 <p>Imagine Ana, an employer at company 1. Her app deletes a room with this request:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Copy</button></div><pre><code>curl <span class="t-ann">-X</span> DELETE https://api.example.com/api/rooms/7 \
      <span class="t-ann">-H</span> <span class="t-str">&quot;Authorization: Bearer &lt;Ana&#x27;s token&gt;&quot;</span></code></pre></div>
-<p>What if she changes <code>7</code> to <code>8</code>, a room that belongs to another company? Or a worker copies the request and sends it with their own token? Or someone with no account at all tries? Each of the checks below answers one of these questions.</p>
-<h2 id="token">1. The token: who are you?</h2>
-<p>When you log in, the API gives you a <b>JWT</b> (JSON Web Token). It holds a few facts about you, such as your id and your role, and it is signed with <code>JWT_SECRET</code> from <code>.env</code>. You can read a JWT (paste one into <a href="https://jwt.io/">jwt.io</a>), but you can't change it: changing even one letter breaks the signature, and the API rejects it with <code>401 Unauthorized</code>.</p>
-<p>Every route under <code>/api</code> needs a valid token, except the few listed in <code>$ignorePath</code> in <code>app/config/config.php</code>: everything under <code>/api/auth</code> (logging in, registering, activating an account, resetting a password) and the daily reminder call. How the middleware is set up is shown in <a href="layers.html#authorization">Who needs a token</a>.</p>
-<h2 id="roles">2. Roles: may you do this?</h2>
-<p>A valid token proves who you are, not what you may do. The token's <code>role</code> claim says that:</p>
-<div class="tbl"><table>
-<thead><tr><th>Role</th><th>Who</th><th>May use</th></tr></thead>
-<tbody>
-<tr><td><code>admin</code></td><td>The people running the system, stored in the <code>admins</code> table</td><td>Everything, for every company: companies, users, logs</td></tr>
-<tr><td><code>employer</code></td><td>A company's manager</td><td>Their company's rooms, items, teams and tasks</td></tr>
-<tr><td><code>worker</code></td><td>Someone doing the stocktaking</td><td>Their own tasks and profile, and scanning items</td></tr>
-</tbody></table></div>
-<p>The check lives in <code>app/middleware/role.php</code>. It is a function that takes the allowed roles and returns a middleware:</p>
-<div class="code"><div class="code-bar"><span>app/middleware/role.php</span><button class="copy" type="button">Copy</button></div><pre><code>&lt;?php
-
-<span class="t-kw">declare</span>(strict_types=<span class="t-num">1</span>);
-
-<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ResponseInterface <span class="t-kw">as</span> Response;
-<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ServerRequestInterface <span class="t-kw">as</span> Request;
-<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Server</span>\RequestHandlerInterface <span class="t-kw">as</span> Handler;
-<span class="t-kw">use</span> <span class="t-cls">Slim</span>\<span class="t-cls">Psr7</span>\Response <span class="t-kw">as</span> SlimResponse;
-
-<span class="t-com">/*
- * Role check, attached per route in app/config/routes.php: $role(&#x27;admin&#x27;) or
- * $role(&#x27;admin&#x27;, &#x27;employer&#x27;) gives a route middleware that lets a request through only when the
- * JWT&#x27;s &quot;role&quot; claim is one of the given roles, and answers 403 otherwise. It reads the decoded
- * token that authorization.php puts in the &quot;token&quot; request attribute, so it only works on
- * routes that need a JWT.
- */</span>
-<span class="t-kw">return</span> <span class="t-kw">function</span> (<span class="t-kw">string</span> ...<span class="t-var">$roles</span>): Closure {
-	<span class="t-kw">return</span> <span class="t-kw">function</span> (Request <span class="t-var">$request</span>, Handler <span class="t-var">$handler</span>) <span class="t-kw">use</span> (<span class="t-var">$roles</span>): Response {
-		<span class="t-var">$token</span> = (<span class="t-kw">array</span>)(<span class="t-var">$request</span>-&gt;<span class="t-fn">getAttribute</span>(<span class="t-str">&#x27;token&#x27;</span>) ?? []);
-		<span class="t-var">$role</span> = <span class="t-var">$token</span>[<span class="t-str">&#x27;role&#x27;</span>] ?? <span class="t-kw">null</span>;
-
-		<span class="t-kw">if</span> (is_string(<span class="t-var">$role</span>) &amp;&amp; in_array(<span class="t-var">$role</span>, <span class="t-var">$roles</span>, <span class="t-kw">true</span>))
-			<span class="t-kw">return</span> <span class="t-var">$handler</span>-&gt;<span class="t-fn">handle</span>(<span class="t-var">$request</span>);
-
-		<span class="t-var">$response</span> = <span class="t-kw">new</span> SlimResponse(<span class="t-num">403</span>);
-		<span class="t-var">$response</span>-&gt;<span class="t-fn">getBody</span>()-&gt;<span class="t-fn">write</span>(json_encode([
-			<span class="t-str">&#x27;status&#x27;</span> =&gt; <span class="t-num">403</span>,
-			<span class="t-str">&#x27;message&#x27;</span> =&gt; <span class="t-str">&#x27;Forbidden&#x27;</span>,
-			<span class="t-str">&#x27;description&#x27;</span> =&gt; <span class="t-str">&#x27;Your account is not allowed to use this endpoint&#x27;</span>,
-		]));
-		<span class="t-kw">return</span> <span class="t-var">$response</span>-&gt;<span class="t-fn">withHeader</span>(<span class="t-str">&#x27;Content-Type&#x27;</span>, <span class="t-str">&#x27;application/json&#x27;</span>);
-	};
-};</code></pre></div>
-<p><code>routes.php</code> makes two of them, <code>$admin</code> and <code>$employer</code> (employer or admin), and hangs them on the routes that need them with <code>-&gt;add()</code>. A worker who tries to create a room gets:</p>
-<div class="code"><div class="code-bar"><span>403 Forbidden</span><button class="copy" type="button">Copy</button></div><pre><code>{
-    <span class="t-var">&quot;status&quot;</span>: <span class="t-num">403</span>,
-    <span class="t-var">&quot;message&quot;</span>: <span class="t-str">&quot;Forbidden&quot;</span>,
-    <span class="t-var">&quot;description&quot;</span>: <span class="t-str">&quot;Your account is not allowed to use this endpoint&quot;</span>
-}</code></pre></div>
-<div class="callout warn"><b>Warning</b><div>The role is read from the token, which the API signed itself. Never take it from the request body or the query string: then anyone could simply send <code>role=admin</code>.</div></div>
-<h2 id="company">3. Company: is it your data?</h2>
-<p>Back to Ana. She is an employer, so the role check lets her delete rooms. But room 8 belongs to another company. Without another check, she could delete it, or read another company's items just by counting through ids. This kind of bug is so common it has a name: <i>insecure direct object reference</i>, or IDOR.</p>
-<p><code>app/middleware/company.php</code> closes that hole. Before the request reaches the controller, it:</p>
-<ol class="steps">
-<li>collects every id the request mentions, in the path, the query string and the body: <code>company_id</code>, <code>worker_id</code>, <code>room_id</code>, <code>item_id</code>, <code>team_id</code>, <code>task_id</code>, and every id in a <code>workers_ids</code> list;</li>
-<li>asks the database which company each of them belongs to, using the small queries in <code>Repositories\AccessRepository</code>;</li>
-<li>looks up the caller's own company, also in the database;</li>
-<li>lets the request through only if all of them match. Otherwise it answers <code>403</code> with <i>This record belongs to another company</i>.</li>
-</ol>
-<p>Admins skip the check, because they look after all companies. A few details are deliberate:</p>
-<ul>
-<li><b>The caller's company comes from the database, not from the token.</b> A token is valid for hours. If someone moves to another company in the meantime, the database already knows; the token doesn't.</li>
-<li><b>An id that doesn't exist also gets 403</b>, not 404. Otherwise a body could create a room for a company id that isn't yours, and anyone could find out which ids exist by watching which answers differ.</li>
-<li><b>The body is checked too.</b> Without that, Ana could create a team in company 1 and put a worker from company 2 into it through <code>workers_ids</code>.</li>
-</ul>
-<p>Most routes that touch company data carry it, together with a role check:</p>
-<div class="code"><div class="code-bar"><span>app/config/routes.php</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">delete</span>(<span class="t-str">&#x27;/api/rooms/{room_id}&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;deleteRoom&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$company</span>)-&gt;<span class="t-fn">add</span>(<span class="t-var">$employer</span>);</code></pre></div>
-<div class="callout tip"><b>Tip</b><div>Slim runs route middleware in reverse order: the one added last runs first. So here the role check runs before the company check, and a worker never even causes a database lookup.</div></div>
-<h2 id="self">4. Only yourself</h2>
-<p>Some things belong to a person, not to a company. A colleague of Ana's works in the same company, but still mustn't change her password or delete her profile picture. Routes like these use <code>$self</code>, the company check with one more rule: a <code>{worker_id}</code> in the path must be the caller's own id.</p>
-<div class="code"><div class="code-bar"><span>app/config/routes.php</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">put</span>(<span class="t-str">&#x27;/api/users/{worker_id}/password&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;setNewPassword&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$self</span>);</code></pre></div>
-<p>Because the body is checked as well, <code>PUT /api/users/{worker_id}/profile</code> also can't be used to move yourself into another company by sending a different <code>company_id</code>.</p>
-<h2 id="throttling">5. Login throttling: slowing down guessing</h2>
-<p>A login form answers one question: is this password right? Without a limit, a program can ask it thousands of times a minute with a list of common passwords. That is a <i>brute-force</i> attack, and weak passwords fall to it quickly.</p>
-<p>Both login routes carry <code>app/middleware/throttle.php</code>. It counts failed logins over the last 15 minutes:</p>
-<div class="tbl"><table>
-<thead><tr><th>Limit</th><th>Stops</th></tr></thead>
-<tbody>
-<tr><td>5 failures for one e-mail from one IP address</td><td>Guessing one person's password</td></tr>
-<tr><td>20 failures from one IP address, any e-mails</td><td>Trying one common password on many accounts</td></tr>
-</tbody></table></div>
-<p>Past a limit, the API doesn't even check the password. It answers <code>429 Too Many Requests</code>, and the <code>Retry-After</code> header says how many seconds to wait:</p>
-<div class="code"><div class="code-bar"><span>Response</span><button class="copy" type="button">Copy</button></div><pre><code>HTTP/1.1 429 Too Many Requests
-Retry-After: 742
-Content-Type: application/json
-
-{&quot;status&quot;:429,&quot;message&quot;:&quot;Too Many Requests&quot;,&quot;description&quot;:&quot;Too many failed sign-in attempts. Try again in 13 minutes.&quot;}</code></pre></div>
-<p>A successful login clears the counter for that e-mail. Why not simply lock the account after five wrong passwords? Because then anyone who knows your e-mail could lock you out, just by typing wrong passwords on purpose. Tying the count to the IP address means the attacker mostly locks out themselves.</p>
-<p>The counters are small JSON files in the system's temp folder, so no database table is needed. They are per server, and in Docker they disappear when the PHP container is recreated, which is fine for a 15-minute window.</p>
-<div class="callout note"><b>Note</b><div>The throttle uses <code>REMOTE_ADDR</code>, the address of whoever opened the connection, and ignores the <code>X-Forwarded-For</code> header, because a client can write anything into a header. Behind a reverse proxy such as Caddy, though, the connection comes from the proxy, so every visitor looks like the same address and the per-IP limit counts everyone together. Trusting the forwarded address from your own proxy (and only from it) is the usual fix; nginx's <a href='https://nginx.org/en/docs/http/ngx_http_realip_module.html'>realip module</a> does exactly that.</div></div>
-<h2 id="report">6. Escaping: the task report</h2>
-<p><code>GET /api/tasks/{task_id}/report</code> turns a task into a PDF. The service fills an HTML template with the company's name, item names, notes and pictures, and the <code>dompdf</code> library renders it. Those values were typed by users. Put into HTML as they are, an item called <code>&lt;h1&gt;Hello&lt;/h1&gt;</code> would turn into a heading, and a picture address like <code>file:///etc/passwd</code> would make the server read its own files into the PDF.</p>
-<p>So every value is <b>escaped</b> before it goes into the HTML, and pictures are loaded only from <code>http</code> or <code>https</code> addresses:</p>
-<div class="code"><div class="code-bar"><span>src/Services/TasksServices.php (shortened)</span><button class="copy" type="button">Copy</button></div><pre><code><span class="t-var">$e</span> = <span class="t-kw">fn</span>(<span class="t-var">$value</span>) =&gt; htmlspecialchars((<span class="t-kw">string</span>)<span class="t-var">$value</span>, ENT_QUOTES | ENT_HTML5, <span class="t-str">&#x27;UTF-8&#x27;</span>);
-
-<span class="t-var">$picture</span> = (<span class="t-kw">string</span>)<span class="t-var">$item</span>[<span class="t-str">&#x27;additional_picture&#x27;</span>];
-<span class="t-var">$image</span> = <span class="t-var">$e</span>(preg_match(<span class="t-str">&#x27;#^https?://#i&#x27;</span>, <span class="t-var">$picture</span>) ? <span class="t-var">$picture</span> : <span class="t-str">&quot;https://placehold.co/100&quot;</span>);
-<span class="t-var">$itemName</span> = <span class="t-var">$e</span>(<span class="t-var">$item</span>[<span class="t-str">&#x27;item_name&#x27;</span>]);</code></pre></div>
-<p><code>htmlspecialchars</code> turns <code>&lt;</code> into <code>&amp;lt;</code> and so on, so the text is shown as text and never read as markup. The report route also needs a token, the employer role and the company check: before, anyone could download any company's report just by guessing a task id.</p>
-<div class="callout tip"><b>Tip</b><div>The rule of thumb: escape at the moment you put data into another language (HTML, SQL, a shell command), for that language. For SQL, the repositories use prepared statements, which do the same job.</div></div>
-<h2 id="ports">7. Ports: only what must be public</h2>
-<p>Every open port is a door someone can knock on. A database that answers the whole internet will get password-guessing bots within hours. So the stacks open as little as possible:</p>
-<div class="tbl"><table>
-<thead><tr><th></th><th>Development</th><th>Production</th></tr></thead>
-<tbody>
-<tr><td>API (nginx)</td><td><code>8000</code>, so you can open it in the browser</td><td><code>127.0.0.1:8000</code>, only Caddy on the same server talks to it</td></tr>
-<tr><td>MariaDB</td><td><code>127.0.0.1:3306</code></td><td>not published; the PHP container reaches it inside Docker's network</td></tr>
-<tr><td>phpMyAdmin</td><td><code>127.0.0.1:8080</code></td><td>off; when started, <code>127.0.0.1:8080</code>, reached through an SSH tunnel</td></tr>
-</tbody></table></div>
-<p>What does <code>127.0.0.1</code> do here? In a Compose file, a port written as <code>&quot;3306:3306&quot;</code> listens on every network your computer is connected to, so anyone on the same Wi-Fi, or the whole internet on a server, can connect. Written as <code>&quot;127.0.0.1:3306:3306&quot;</code> it listens only on the machine itself.</p>
-<div class="code"><div class="code-bar"><span>compose.dev.yaml</span><button class="copy" type="button">Copy</button></div><pre><code>ports:
-  - <span class="t-str">&quot;127.0.0.1:${DB_HOST_PORT:-3306}:3306&quot;</span>   <span class="t-com"># only this computer</span>
-<span class="t-com"># - &quot;3306:3306&quot;                             # the whole network: don&#x27;t</span></code></pre></div>
-<div class="callout warn"><b>Warning</b><div>A firewall like <code>ufw</code> won't save you here. Docker writes its own firewall rules for published ports, and they come before ufw's. A port you publish on all addresses is open even if ufw says it is closed. Binding to <code>127.0.0.1</code> is what actually keeps it private.</div></div>
-<h2 id="telling-less">8. Telling attackers less</h2>
-<p>Detailed error messages and version numbers help you debug, and they help attackers just as much: a version number tells them which known bugs to try. In production:</p>
-<ul>
-<li><code>IS_DEV=false</code> in <code>.env</code> makes errors return a plain <i>500</i> instead of the exception, the file and the line.</li>
-<li>The PHP image uses PHP's own <code>php.ini-production</code>, which doesn't print errors into responses, and <code>expose_php = Off</code> drops the <code>X-Powered-By: PHP/8.2.x</code> header.</li>
-<li>nginx has <code>server_tokens off</code>, so it says <code>Server: nginx</code> without its version.</li>
-</ul>
-<p>Hiding versions is no replacement for keeping software up to date, but there is no reason to hand out the information either.</p>
-<h2 id="smaller-things">Smaller things that add up</h2>
-<ul>
-<li><b>No route that rebuilds the docs on demand.</b> There used to be a public <code>GET /generate-docs</code> that rescanned the code and wrote a file on every call. Anyone could call it in a loop and keep the server busy. Now <code>/openapi.json</code> rebuilds only when the code changed, see <a href="swagger-php.html#4-serve">SwaggerPHP step by step</a>.</li>
-<li><b>Logs can't be faked.</b> <code>POST /api/logs/access</code> writes a login record. It used to be public, so anyone could fill the log with invented entries. Now only admins may call it. The worker login route records every attempt by itself anyway.</li>
-<li><b>The admin dashboard has a Content-Security-Policy</b>, so a script injected into it can't run. See <a href="dashboard.html#csp">Admin dashboard</a>.</li>
-<li><b>Secrets stay out of images and Git.</b> <code>.env</code> and <code>firebase.json</code> are listed in <code>.dockerignore</code> and <code>.gitignore</code>, and mounted into the container read-only.</li>
-</ul>
+<p>What if she changes <code>7</code> to <code>8</code>, a room that belongs to another company? Or a worker copies the request and sends it with their own token? Or someone with no account at all tries? Each of the checks in this chapter answers one of these questions.</p>
+<h2 id="what-this-covers">What this covers</h2>
+<ul class="covers"><li><a href="access-control.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>Who may call what</b><small>Token, role, company and $self: the checks every request meets before the controller.</small></span></a></li><li><a href="throttling-escaping.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2"/></svg></span><span><b>Throttling and escaping</b><small>Slowing down password guessing, and keeping user input out of the PDF's markup.</small></span></a></li><li><a href="server-hardening.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01"/></svg></span><span><b>The server around the API</b><small>Open ports, what errors and headers give away, and smaller fixes.</small></span></a></li></ul>
 <h2 id="checklist">Checklist for a new endpoint</h2>
 <ol class="steps">
 <li>Does it need a login? Almost always yes. Leave it out of <code>$ignorePath</code>.</li>
@@ -171,10 +41,10 @@ Content-Type: application/json
 <li>Try it with a token of the wrong role and with an id from another company. Both should give 403.</li>
 </ol>
 
-<nav class="pager"><a class="prev" href="dashboard.html"><small>Previous</small>Admin dashboard</a><a class="next" href="deployment.html"><small>Next</small>Deployment</a></nav>
+<nav class="pager"><a class="prev" href="dashboard.html"><small>Previous</small>Admin dashboard</a><a class="next" href="access-control.html"><small>Next</small>Who may call what</a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#think-like-an-attacker">Think like an attacker</a><a href="#token">1. The token: who are you?</a><a href="#roles">2. Roles: may you do this?</a><a href="#company">3. Company: is it your data?</a><a href="#self">4. Only yourself</a><a href="#throttling">5. Login throttling: slowing down guessing</a><a href="#report">6. Escaping: the task report</a><a href="#ports">7. Ports: only what must be public</a><a href="#telling-less">8. Telling attackers less</a><a href="#smaller-things">Smaller things that add up</a><a href="#checklist">Checklist for a new endpoint</a></aside>
+<aside class="toc" aria-label="On this page"><b>On this page</b><a href="#think-like-an-attacker">Think like an attacker</a><a href="#what-this-covers">What this covers</a><a href="#checklist">Checklist for a new endpoint</a></aside>
 <script src="assets/docs.js"></script>
 </body>
 </html>

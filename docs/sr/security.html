@@ -23,145 +23,15 @@
 
 
 <p>Naša React aplikacija ljudima prikazuje samo dugmad koju smeju da pritisnu. To je lepo ponašanje, a ne zaštita. Svako može da otvori alate za programere u pregledaču, iskopira zahtev, promeni neki broj i pošalje ga ponovo, ili da potpuno zaobiđe aplikaciju i razgovara sa API-jem preko <code>curl</code>-a. Zato sam API mora za svaki zahtev da odluči da li će na njega odgovoriti.</p>
-<p>Ova stranica prati zahtev kroz provere na koje nailazi, a zatim gleda server oko API-ja. Svaki deo kaže šta bi moglo da pođe po zlu bez te provere, jer je to najlakši način da se zapamti zašto ona postoji.</p>
+<p>Ovo poglavlje prati zahtev kroz provere na koje nailazi, a zatim gleda server oko API-ja. Svaki deo kaže šta bi moglo da pođe po zlu bez te provere, jer je to najlakši način da se zapamti zašto ona postoji.</p>
 <ol class="pipe"><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><b>Zahtev</b><small></small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2"/></svg></span><b>Ograničenje</b><small>samo za prijavu</small></li><li><span class="tile"><svg viewBox="0 0 24 24" style="color:#000000"><use href="../img/logos.svg#jsonwebtokens"/></svg></span><b>Token</b><small>ko ste vi?</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span><b>Uloga</b><small>sme li vaša uloga ovo?</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/></svg></span><b>Firma</b><small>jesu li to podaci vaše firme?</small></li><li><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span><b>Servis</b><small>obavlja posao</small></li></ol>
 <h2 id="think-like-an-attacker">Razmišljajte kao napadač</h2>
 <p>Zamislite Anu, poslodavca u firmi 1. Njena aplikacija briše prostoriju ovim zahtevom:</p>
 <div class="code"><div class="code-bar"><span>Shell</span><button class="copy" type="button">Kopiraj</button></div><pre><code>curl <span class="t-ann">-X</span> DELETE https://api.example.com/api/rooms/7 \
      <span class="t-ann">-H</span> <span class="t-str">&quot;Authorization: Bearer &lt;Anin token&gt;&quot;</span></code></pre></div>
-<p>Šta ako promeni <code>7</code> u <code>8</code>, prostoriju koja pripada drugoj firmi? Ili ako radnik iskopira zahtev i pošalje ga sa svojim tokenom? Ili ako pokuša neko ko uopšte nema nalog? Svaka od provera ispod odgovara na jedno od ovih pitanja.</p>
-<h2 id="token">1. Token: ko ste vi?</h2>
-<p>Kada se prijavite, API vam daje <b>JWT</b> (JSON Web Token). U njemu je nekoliko podataka o vama, recimo vaš id i uloga, a potpisan je sa <code>JWT_SECRET</code> iz <code>.env</code>. JWT možete da pročitate (nalepite ga na <a href="https://jwt.io/">jwt.io</a>), ali ne možete da ga promenite: izmena i jednog slova kvari potpis, a API ga odbija sa <code>401 Unauthorized</code>.</p>
-<p>Svaka ruta pod <code>/api</code> traži ispravan token, osim onih nekoliko navedenih u <code>$ignorePath</code> u <code>app/config/config.php</code>: sve pod <code>/api/auth</code> (prijava, registracija, aktivacija naloga, promena zaboravljene lozinke) i dnevni poziv za podsetnike. Kako je middleware podešen, prikazano je u delu <a href="layers.html#authorization">Kome treba token</a>.</p>
-<h2 id="roles">2. Uloge: smete li to?</h2>
-<p>Ispravan token dokazuje ko ste, a ne šta smete. To kaže tvrdnja <code>role</code> u tokenu:</p>
-<div class="tbl"><table>
-<thead><tr><th>Uloga</th><th>Ko</th><th>Sme da koristi</th></tr></thead>
-<tbody>
-<tr><td><code>admin</code></td><td>Ljudi koji vode sistem, čuvaju se u tabeli <code>admins</code></td><td>Sve, za svaku firmu: firme, korisnike, logove</td></tr>
-<tr><td><code>employer</code></td><td>Rukovodilac firme</td><td>Prostorije, predmete, timove i zadatke svoje firme</td></tr>
-<tr><td><code>worker</code></td><td>Onaj ko radi popis</td><td>Svoje zadatke i profil, i skeniranje predmeta</td></tr>
-</tbody></table></div>
-<p>Provera je u <code>app/middleware/role.php</code>. To je funkcija koja prima dozvoljene uloge i vraća middleware:</p>
-<div class="code"><div class="code-bar"><span>app/middleware/role.php</span><button class="copy" type="button">Kopiraj</button></div><pre><code>&lt;?php
-
-<span class="t-kw">declare</span>(strict_types=<span class="t-num">1</span>);
-
-<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ResponseInterface <span class="t-kw">as</span> Response;
-<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Message</span>\ServerRequestInterface <span class="t-kw">as</span> Request;
-<span class="t-kw">use</span> <span class="t-cls">Psr</span>\<span class="t-cls">Http</span>\<span class="t-cls">Server</span>\RequestHandlerInterface <span class="t-kw">as</span> Handler;
-<span class="t-kw">use</span> <span class="t-cls">Slim</span>\<span class="t-cls">Psr7</span>\Response <span class="t-kw">as</span> SlimResponse;
-
-<span class="t-com">/*
- * Role check, attached per route in app/config/routes.php: $role(&#x27;admin&#x27;) or
- * $role(&#x27;admin&#x27;, &#x27;employer&#x27;) gives a route middleware that lets a request through only when the
- * JWT&#x27;s &quot;role&quot; claim is one of the given roles, and answers 403 otherwise. It reads the decoded
- * token that authorization.php puts in the &quot;token&quot; request attribute, so it only works on
- * routes that need a JWT.
- */</span>
-<span class="t-kw">return</span> <span class="t-kw">function</span> (<span class="t-kw">string</span> ...<span class="t-var">$roles</span>): Closure {
-	<span class="t-kw">return</span> <span class="t-kw">function</span> (Request <span class="t-var">$request</span>, Handler <span class="t-var">$handler</span>) <span class="t-kw">use</span> (<span class="t-var">$roles</span>): Response {
-		<span class="t-var">$token</span> = (<span class="t-kw">array</span>)(<span class="t-var">$request</span>-&gt;<span class="t-fn">getAttribute</span>(<span class="t-str">&#x27;token&#x27;</span>) ?? []);
-		<span class="t-var">$role</span> = <span class="t-var">$token</span>[<span class="t-str">&#x27;role&#x27;</span>] ?? <span class="t-kw">null</span>;
-
-		<span class="t-kw">if</span> (is_string(<span class="t-var">$role</span>) &amp;&amp; in_array(<span class="t-var">$role</span>, <span class="t-var">$roles</span>, <span class="t-kw">true</span>))
-			<span class="t-kw">return</span> <span class="t-var">$handler</span>-&gt;<span class="t-fn">handle</span>(<span class="t-var">$request</span>);
-
-		<span class="t-var">$response</span> = <span class="t-kw">new</span> SlimResponse(<span class="t-num">403</span>);
-		<span class="t-var">$response</span>-&gt;<span class="t-fn">getBody</span>()-&gt;<span class="t-fn">write</span>(json_encode([
-			<span class="t-str">&#x27;status&#x27;</span> =&gt; <span class="t-num">403</span>,
-			<span class="t-str">&#x27;message&#x27;</span> =&gt; <span class="t-str">&#x27;Forbidden&#x27;</span>,
-			<span class="t-str">&#x27;description&#x27;</span> =&gt; <span class="t-str">&#x27;Your account is not allowed to use this endpoint&#x27;</span>,
-		]));
-		<span class="t-kw">return</span> <span class="t-var">$response</span>-&gt;<span class="t-fn">withHeader</span>(<span class="t-str">&#x27;Content-Type&#x27;</span>, <span class="t-str">&#x27;application/json&#x27;</span>);
-	};
-};</code></pre></div>
-<p><code>routes.php</code> od nje pravi dva middleware-a, <code>$admin</code> i <code>$employer</code> (poslodavac ili admin), i kači ih pomoću <code>-&gt;add()</code> na rute kojima trebaju. Radnik koji pokuša da napravi prostoriju dobija:</p>
-<div class="code"><div class="code-bar"><span>403 Forbidden</span><button class="copy" type="button">Kopiraj</button></div><pre><code>{
-    <span class="t-var">&quot;status&quot;</span>: <span class="t-num">403</span>,
-    <span class="t-var">&quot;message&quot;</span>: <span class="t-str">&quot;Forbidden&quot;</span>,
-    <span class="t-var">&quot;description&quot;</span>: <span class="t-str">&quot;Your account is not allowed to use this endpoint&quot;</span>
-}</code></pre></div>
-<div class="callout warn"><b>Pažnja</b><div>Uloga se čita iz tokena, koji je API sam potpisao. Nikad je ne uzimajte iz tela zahteva ili query stringa: tada bi svako mogao jednostavno da pošalje <code>role=admin</code>.</div></div>
-<h2 id="company">3. Firma: jesu li to vaši podaci?</h2>
-<p>Vratimo se Ani. Ona je poslodavac, pa joj provera uloge dozvoljava da briše prostorije. Ali prostorija 8 pripada drugoj firmi. Bez još jedne provere mogla bi da je obriše, ili da čita tuđe predmete samo tako što redom menja id-jeve. Ova vrsta greške je toliko česta da ima ime: <i>insecure direct object reference</i>, ili IDOR.</p>
-<p><code>app/middleware/company.php</code> zatvara tu rupu. Pre nego što zahtev stigne do kontrolera, on:</p>
-<ol class="steps">
-<li>sakuplja svaki id koji se pominje u zahtevu, u putanji, query stringu i telu: <code>company_id</code>, <code>worker_id</code>, <code>room_id</code>, <code>item_id</code>, <code>team_id</code>, <code>task_id</code> i svaki id u listi <code>workers_ids</code>;</li>
-<li>pita bazu kojoj firmi pripada svaki od njih, malim upitima iz <code>Repositories\AccessRepository</code>;</li>
-<li>pronalazi firmu samog pozivaoca, takođe u bazi;</li>
-<li>propušta zahtev samo ako se sve poklapa. U suprotnom odgovara sa <code>403</code> i porukom <i>This record belongs to another company</i>.</li>
-</ol>
-<p>Administratori preskaču ovu proveru, jer brinu o svim firmama. Nekoliko detalja je namerno takvo:</p>
-<ul>
-<li><b>Firma pozivaoca se čita iz baze, a ne iz tokena.</b> Token važi satima. Ako neko u međuvremenu pređe u drugu firmu, baza to već zna, a token ne.</li>
-<li><b>I id koji ne postoji dobija 403</b>, a ne 404. Inače bi se kroz telo zahteva mogla napraviti prostorija za id firme koji nije vaš, a svako bi mogao da otkrije koji id-jevi postoje, posmatrajući koji se odgovori razlikuju.</li>
-<li><b>Proverava se i telo zahteva.</b> Bez toga bi Ana mogla da napravi tim u firmi 1 i da u njega preko <code>workers_ids</code> ubaci radnika iz firme 2.</li>
-</ul>
-<p>Većina ruta koje diraju podatke firme ima ovu proveru, zajedno sa proverom uloge:</p>
-<div class="code"><div class="code-bar"><span>app/config/routes.php</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">delete</span>(<span class="t-str">&#x27;/api/rooms/{room_id}&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;deleteRoom&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$company</span>)-&gt;<span class="t-fn">add</span>(<span class="t-var">$employer</span>);</code></pre></div>
-<div class="callout tip"><b>Savet</b><div>Slim pokreće middleware rute obrnutim redom: onaj dodat poslednji izvršava se prvi. Zato se ovde provera uloge izvršava pre provere firme, pa radnik ne izazove ni upit ka bazi.</div></div>
-<h2 id="self">4. Samo vi</h2>
-<p>Neke stvari pripadaju osobi, a ne firmi. Anin kolega radi u istoj firmi, ali ipak ne sme da joj promeni lozinku ili obriše profilnu sliku. Takve rute koriste <code>$self</code>, proveru firme sa još jednim pravilom: <code>{worker_id}</code> u putanji mora da bude id samog pozivaoca.</p>
-<div class="code"><div class="code-bar"><span>app/config/routes.php</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-var">$app</span>-&gt;<span class="t-fn">put</span>(<span class="t-str">&#x27;/api/users/{worker_id}/password&#x27;</span>, [<span class="t-cls">API</span>::<span class="t-kw">class</span>, <span class="t-str">&#x27;setNewPassword&#x27;</span>])-&gt;<span class="t-fn">add</span>(<span class="t-var">$self</span>);</code></pre></div>
-<p>Pošto se proverava i telo, ni <code>PUT /api/users/{worker_id}/profile</code> ne može da se iskoristi da sebe prebacite u drugu firmu slanjem drugačijeg <code>company_id</code>.</p>
-<h2 id="throttling">5. Ograničavanje prijava: kočnica za pogađanje</h2>
-<p>Forma za prijavu odgovara na jedno pitanje: da li je ova lozinka tačna? Bez ograničenja, program može da je pita hiljadu puta u minuti, redom sa spiska čestih lozinki. To je <i>brute-force</i> napad i slabe lozinke mu brzo podlegnu.</p>
-<p>Obe rute za prijavu imaju <code>app/middleware/throttle.php</code>. On broji neuspešne prijave u poslednjih 15 minuta:</p>
-<div class="tbl"><table>
-<thead><tr><th>Ograničenje</th><th>Sprečava</th></tr></thead>
-<tbody>
-<tr><td>5 neuspeha za jedan mejl sa jedne IP adrese</td><td>Pogađanje lozinke jedne osobe</td></tr>
-<tr><td>20 neuspeha sa jedne IP adrese, za bilo koje mejlove</td><td>Isprobavanje jedne česte lozinke na mnogo naloga</td></tr>
-</tbody></table></div>
-<p>Kada se ograničenje pređe, API lozinku više ni ne proverava. Odgovara sa <code>429 Too Many Requests</code>, a zaglavlje <code>Retry-After</code> kaže koliko sekundi treba čekati:</p>
-<div class="code"><div class="code-bar"><span>Odgovor</span><button class="copy" type="button">Kopiraj</button></div><pre><code>HTTP/1.1 429 Too Many Requests
-Retry-After: 742
-Content-Type: application/json
-
-{&quot;status&quot;:429,&quot;message&quot;:&quot;Too Many Requests&quot;,&quot;description&quot;:&quot;Too many failed sign-in attempts. Try again in 13 minutes.&quot;}</code></pre></div>
-<p>Uspešna prijava briše brojač za taj mejl. Zašto jednostavno ne zaključati nalog posle pet pogrešnih lozinki? Zato što bi onda svako ko zna vaš mejl mogao da vas zaključa, samo tako što namerno kuca pogrešne lozinke. Kada je brojanje vezano za IP adresu, napadač uglavnom zaključava samog sebe.</p>
-<p>Brojači su mali JSON fajlovi u sistemskom privremenom folderu, pa nije potrebna tabela u bazi. Važe za jedan server, a u Dockeru nestaju kada se PHP kontejner ponovo napravi, što je za prozor od 15 minuta sasvim u redu.</p>
-<div class="callout note"><b>Napomena</b><div>Ograničenje koristi <code>REMOTE_ADDR</code>, adresu onoga ko je otvorio vezu, i ignoriše zaglavlje <code>X-Forwarded-For</code>, jer klijent u zaglavlje može da upiše bilo šta. Međutim, iza reverse proxyja kao što je Caddy, veza dolazi od proxyja, pa svi posetioci izgledaju kao ista adresa i ograničenje po IP-u sve ih broji zajedno. Uobičajeno rešenje je verovati prosleđenoj adresi od sopstvenog proxyja (i samo od njega); nginx-ov <a href='https://nginx.org/en/docs/http/ngx_http_realip_module.html'>realip modul</a> radi baš to.</div></div>
-<h2 id="report">6. Escapovanje: izveštaj o zadatku</h2>
-<p><code>GET /api/tasks/{task_id}/report</code> pravi PDF od zadatka. Servis popunjava HTML šablon imenom firme, nazivima predmeta, napomenama i slikama, a biblioteka <code>dompdf</code> to iscrtava. Te vrednosti su uneli korisnici. Kada bi se ubacile u HTML takve kakve jesu, predmet nazvan <code>&lt;h1&gt;Hello&lt;/h1&gt;</code> pretvorio bi se u naslov, a adresa slike kao <code>file:///etc/passwd</code> naterala bi server da sopstvene fajlove učita u PDF.</p>
-<p>Zato se svaka vrednost <b>escapuje</b> pre nego što uđe u HTML, a slike se učitavaju samo sa <code>http</code> ili <code>https</code> adresa:</p>
-<div class="code"><div class="code-bar"><span>src/Services/TasksServices.php (skraćeno)</span><button class="copy" type="button">Kopiraj</button></div><pre><code><span class="t-var">$e</span> = <span class="t-kw">fn</span>(<span class="t-var">$value</span>) =&gt; htmlspecialchars((<span class="t-kw">string</span>)<span class="t-var">$value</span>, ENT_QUOTES | ENT_HTML5, <span class="t-str">&#x27;UTF-8&#x27;</span>);
-
-<span class="t-var">$picture</span> = (<span class="t-kw">string</span>)<span class="t-var">$item</span>[<span class="t-str">&#x27;additional_picture&#x27;</span>];
-<span class="t-var">$image</span> = <span class="t-var">$e</span>(preg_match(<span class="t-str">&#x27;#^https?://#i&#x27;</span>, <span class="t-var">$picture</span>) ? <span class="t-var">$picture</span> : <span class="t-str">&quot;https://placehold.co/100&quot;</span>);
-<span class="t-var">$itemName</span> = <span class="t-var">$e</span>(<span class="t-var">$item</span>[<span class="t-str">&#x27;item_name&#x27;</span>]);</code></pre></div>
-<p><code>htmlspecialchars</code> pretvara <code>&lt;</code> u <code>&amp;lt;</code> i tako dalje, pa se tekst prikazuje kao tekst i nikad se ne čita kao markup. Ruta za izveštaj traži i token, ulogu poslodavca i proveru firme: ranije je svako mogao da preuzme izveštaj bilo koje firme samo pogađanjem id-ja zadatka.</p>
-<div class="callout tip"><b>Savet</b><div>Pravilo palca: escapujte u trenutku kada podatke ubacujete u drugi jezik (HTML, SQL, shell komandu), i to za taj jezik. Za SQL repozitorijumi koriste prepared statements, koji rade isti posao.</div></div>
-<h2 id="ports">7. Portovi: samo ono što mora da bude javno</h2>
-<p>Svaki otvoren port su vrata na koja neko može da pokuca. Baza koja odgovara celom internetu za nekoliko sati dobije botove koji pogađaju lozinke. Zato stekovi otvaraju što je manje moguće:</p>
-<div class="tbl"><table>
-<thead><tr><th></th><th>Razvoj</th><th>Produkcija</th></tr></thead>
-<tbody>
-<tr><td>API (nginx)</td><td><code>8000</code>, da biste ga otvorili u pregledaču</td><td><code>127.0.0.1:8000</code>, sa njim razgovara samo Caddy na istom serveru</td></tr>
-<tr><td>MariaDB</td><td><code>127.0.0.1:3306</code></td><td>nije objavljena; PHP kontejner do nje stiže kroz Dockerovu mrežu</td></tr>
-<tr><td>phpMyAdmin</td><td><code>127.0.0.1:8080</code></td><td>ugašen; kada se pokrene, <code>127.0.0.1:8080</code>, kroz SSH tunel</td></tr>
-</tbody></table></div>
-<p>Šta tu radi <code>127.0.0.1</code>? U Compose fajlu port zapisan kao <code>&quot;3306:3306&quot;</code> sluša na svakoj mreži na koju je računar povezan, pa može da se poveže svako na istom Wi-Fi-ju, a na serveru ceo internet. Zapisan kao <code>&quot;127.0.0.1:3306:3306&quot;</code>, sluša samo na samoj mašini.</p>
-<div class="code"><div class="code-bar"><span>compose.dev.yaml</span><button class="copy" type="button">Kopiraj</button></div><pre><code>ports:
-  - <span class="t-str">&quot;127.0.0.1:${DB_HOST_PORT:-3306}:3306&quot;</span>   <span class="t-com"># samo ovaj računar</span>
-<span class="t-com"># - &quot;3306:3306&quot;                             # cela mreža: nemojte</span></code></pre></div>
-<div class="callout warn"><b>Pažnja</b><div>Firewall kao što je <code>ufw</code> vas ovde neće spasiti. Docker za objavljene portove piše sopstvena pravila u firewallu, i ona idu pre ufw-ovih. Port objavljen na svim adresama otvoren je čak i kada ufw kaže da je zatvoren. Ono što ga zaista čuva privatnim je vezivanje za <code>127.0.0.1</code>.</div></div>
-<h2 id="telling-less">8. Napadaču što manje informacija</h2>
-<p>Detaljne poruke o greškama i brojevi verzija pomažu vama pri debagovanju, ali isto toliko pomažu i napadačima: broj verzije im kaže koje poznate propuste da isprobaju. U produkciji:</p>
-<ul>
-<li><code>IS_DEV=false</code> u <code>.env</code> znači da greške vraćaju običan <i>500</i> umesto izuzetka, fajla i reda.</li>
-<li>PHP image koristi PHP-ov <code>php.ini-production</code>, koji ne ispisuje greške u odgovore, a <code>expose_php = Off</code> uklanja zaglavlje <code>X-Powered-By: PHP/8.2.x</code>.</li>
-<li>nginx ima <code>server_tokens off</code>, pa piše <code>Server: nginx</code> bez verzije.</li>
-</ul>
-<p>Sakrivanje verzija ne zamenjuje redovno ažuriranje softvera, ali nema razloga da se ta informacija deli.</p>
-<h2 id="smaller-things">Sitnice koje se saberu</h2>
-<ul>
-<li><b>Nema rute koja na zahtev ponovo pravi dokumentaciju.</b> Ranije je postojala javna ruta <code>GET /generate-docs</code>, koja je pri svakom pozivu skenirala kod i pisala fajl. Svako je mogao da je poziva u petlji i drži server zauzetim. Sada <code>/openapi.json</code> ponovo pravi specifikaciju samo kada se kod promeni, pogledajte <a href="swagger-php.html#4-serve">SwaggerPHP korak po korak</a>.</li>
-<li><b>Logovi ne mogu da se falsifikuju.</b> <code>POST /api/logs/access</code> upisuje zapis o prijavi. Ranije je bio javan, pa je svako mogao da napuni log izmišljenim zapisima. Sada sme da ga pozove samo administrator. Ruta za prijavu radnika ionako sama beleži svaki pokušaj.</li>
-<li><b>Admin panel ima Content-Security-Policy</b>, pa skripta podmetnuta u njega ne može da se izvrši. Pogledajte <a href="dashboard.html#csp">Admin panel</a>.</li>
-<li><b>Tajne ne ulaze ni u image-e ni u Git.</b> <code>.env</code> i <code>firebase.json</code> su navedeni u <code>.dockerignore</code> i <code>.gitignore</code>, a u kontejner se montiraju samo za čitanje.</li>
-</ul>
+<p>Šta ako promeni <code>7</code> u <code>8</code>, prostoriju koja pripada drugoj firmi? Ili ako radnik iskopira zahtev i pošalje ga sa svojim tokenom? Ili ako pokuša neko ko uopšte nema nalog? Svaka provera iz ovog poglavlja odgovara na jedno od ovih pitanja.</p>
+<h2 id="what-this-covers">Šta ovde nalazite</h2>
+<ul class="covers"><li><a href="access-control.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>Ko sme šta da poziva</b><small>Token, uloga, firma i $self: provere kroz koje prolazi svaki zahtev pre kontrolera.</small></span></a></li><li><a href="throttling-escaping.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2"/></svg></span><span><b>Ograničavanje i escapovanje</b><small>Kako se usporava pogađanje lozinki i kako korisnički unos ne postaje deo PDF-a.</small></span></a></li><li><a href="server-hardening.html"><span class="tile ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01"/></svg></span><span><b>Server oko API-ja</b><small>Otvoreni portovi, šta odaju greške i zaglavlja, i sitnije popravke.</small></span></a></li></ul>
 <h2 id="checklist">Spisak za proveru novog endpointa</h2>
 <ol class="steps">
 <li>Da li mu treba prijava? Skoro uvek da. Ne dodajte ga u <code>$ignorePath</code>.</li>
@@ -171,10 +41,10 @@ Content-Type: application/json
 <li>Isprobajte ga sa tokenom pogrešne uloge i sa id-jem iz druge firme. Oba puta treba da dobijete 403.</li>
 </ol>
 
-<nav class="pager"><a class="prev" href="dashboard.html"><small>Prethodno</small>Admin panel</a><a class="next" href="deployment.html"><small>Sledeće</small>Postavljanje na server</a></nav>
+<nav class="pager"><a class="prev" href="dashboard.html"><small>Prethodno</small>Admin panel</a><a class="next" href="access-control.html"><small>Sledeće</small>Ko sme šta da poziva</a></nav>
 </article>
 </main>
-<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#think-like-an-attacker">Razmišljajte kao napadač</a><a href="#token">1. Token: ko ste vi?</a><a href="#roles">2. Uloge: smete li to?</a><a href="#company">3. Firma: jesu li to vaši podaci?</a><a href="#self">4. Samo vi</a><a href="#throttling">5. Ograničavanje prijava: kočnica za pogađanje</a><a href="#report">6. Escapovanje: izveštaj o zadatku</a><a href="#ports">7. Portovi: samo ono što mora da bude javno</a><a href="#telling-less">8. Napadaču što manje informacija</a><a href="#smaller-things">Sitnice koje se saberu</a><a href="#checklist">Spisak za proveru novog endpointa</a></aside>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#think-like-an-attacker">Razmišljajte kao napadač</a><a href="#what-this-covers">Šta ovde nalazite</a><a href="#checklist">Spisak za proveru novog endpointa</a></aside>
 <script src="../assets/docs.js"></script>
 </body>
 </html>

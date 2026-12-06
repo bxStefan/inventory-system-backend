@@ -28,7 +28,7 @@
 <figure class="shot"><img src="img/dashboard-login.webp" alt="The admin sign-in page: an isometric warehouse illustration on the left and the sign-in form on the right" loading="lazy"><figcaption>The sign-in page at <code>/dash/login/</code>.</figcaption></figure>
 <p>Open <a href="http://localhost:8000/dash/login/">localhost:8000/dash/login/</a> and sign in with an admin account. Admins are stored in the <code>admins</code> table, separately from workers, so a worker's email and password won't work here; workers use the InSystem app.</p>
 <p>The old addresses still work: <code>/</code> and <code>/login</code> redirect to <code>/dash/login/</code>, and <code>/dashboard</code> to <code>/dash/</code>. They are small Slim routes, so bookmarks from before the panel moved into <code>public/dash/</code> keep working.</p>
-<p>Too many wrong passwords in a row and the page shows <i>Too many failed sign-in attempts</i>: the login is <a href="security.html#throttling">throttled</a> for a few minutes.</p>
+<p>Too many wrong passwords in a row and the page shows <i>Too many failed sign-in attempts</i>: the login is <a href="throttling-escaping.html#throttling">throttled</a> for a few minutes.</p>
 <p>The page sends the form to <code>POST /api/auth/admin/login</code> and keeps the returned JWT in the browser's <code>sessionStorage</code> under <code>token</code>. That storage belongs to one tab: closing the tab signs you out, and a second tab asks you to sign in again. If you open <code>/login</code> while still signed in, it takes you straight to the dashboard.</p>
 <p>The token is valid for 8 hours. The dashboard checks it once a minute and sends you back to the sign-in page when it runs out.</p>
 <h2 id="layout">Layout</h2>

@@ -3,7 +3,7 @@
    PICTURE the project banner, real technology logos, and small logo pipelines that show how pieces connect
    COLOUR white page, light grey chrome, near-black ink, one blue for links and the current topic; logos keep their colours
    TYPE   Poppins (Google Fonts) for reading, Oxygen Mono for code with syntax colours; diagram labels stay in Oxygen,
-          because generate-docs.py lays the boxes out with Oxygen's measured widths
+          because the diagram boxes are sized to Oxygen's measured widths
    LAYOUT index.html is a shell: top bar, chapter tree on the left and an iframe; each page in it is the reading column
           plus "on this page" on the right. On phones the chapter tree slides in from the menu button */
 /* bundled fonts (SIL OFL, see fonts/), used after a locally installed copy: Oxygen for the diagrams, Oxygen Mono for code */
@@ -163,7 +163,7 @@ td code{display:inline-block;margin:2px 2px 2px 0}
 .pipe b{display:block;margin-top:10px;font-size:15px;line-height:1.3}
 .pipe small{display:block;font-size:13px;color:var(--soft);line-height:1.35}
 
-/* UML deployment diagrams (inline SVG from bin/generate-docs.py). On .wide pages the TOC is hidden and diagrams use the width of the main column */
+/* UML deployment diagrams (inline SVG in the page). On .wide pages the TOC is hidden and diagrams use the width of the main column */
 .uml{margin:24px 0 32px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
 .wide .toc{display:none}
 body.page.wide{grid-template-columns:minmax(0,1fr)}

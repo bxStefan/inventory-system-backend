@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server oko API-ja | Inventory System dokumentacija</title>
+<link rel="icon" href="../img/favicon.svg">
+<script>if(window.top===window)location.replace('index.html#/server-hardening.html'+location.hash)</script>
+<link rel="alternate" hreflang="en" href="../server-hardening.html">
+<link rel="alternate" hreflang="sr" href="server-hardening.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('docs-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="page">
+<main>
+<article>
+<nav class="crumbs" aria-label="Putanja"><a href="security.html">Bezbednost</a> / <span>Server oko API-ja</span></nav>
+<h1>Server oko API-ja</h1>
+<p class="mod">Poslednja izmena: 6. decembra 2026.</p>
+
+
+<p>Provere u API-ju ne pomažu mnogo ako baza odgovara celom internetu. Ova stranica se bavi serverom oko API-ja: koji su portovi otvoreni, šta odaju greške i zaglavlja, i nekoliko sitnijih popravki.</p>
+<h2 id="ports">Portovi: samo ono što mora da bude javno</h2>
+<p>Svaki otvoren port su vrata na koja neko može da pokuca. Baza koja odgovara celom internetu za nekoliko sati dobije botove koji pogađaju lozinke. Zato stekovi otvaraju što je manje moguće:</p>
+<div class="tbl"><table>
+<thead><tr><th></th><th>Razvoj</th><th>Produkcija</th></tr></thead>
+<tbody>
+<tr><td>API (nginx)</td><td><code>8000</code>, da biste ga otvorili u pregledaču</td><td><code>127.0.0.1:8000</code>, sa njim razgovara samo Caddy na istom serveru</td></tr>
+<tr><td>MariaDB</td><td><code>127.0.0.1:3306</code></td><td>nije objavljena; PHP kontejner do nje stiže kroz Dockerovu mrežu</td></tr>
+<tr><td>phpMyAdmin</td><td><code>127.0.0.1:8080</code></td><td>ugašen; kada se pokrene, <code>127.0.0.1:8080</code>, kroz SSH tunel</td></tr>
+</tbody></table></div>
+<p>Šta tu radi <code>127.0.0.1</code>? U Compose fajlu port zapisan kao <code>&quot;3306:3306&quot;</code> sluša na svakoj mreži na koju je računar povezan, pa može da se poveže svako na istom Wi-Fi-ju, a na serveru ceo internet. Zapisan kao <code>&quot;127.0.0.1:3306:3306&quot;</code>, sluša samo na samoj mašini.</p>
+<div class="code"><div class="code-bar"><span>compose.dev.yaml</span><button class="copy" type="button">Kopiraj</button></div><pre><code>ports:
+  - <span class="t-str">&quot;127.0.0.1:${DB_HOST_PORT:-3306}:3306&quot;</span>   <span class="t-com"># samo ovaj računar</span>
+<span class="t-com"># - &quot;3306:3306&quot;                             # cela mreža: nemojte</span></code></pre></div>
+<div class="callout warn"><b>Pažnja</b><div>Firewall kao što je <code>ufw</code> vas ovde neće spasiti. Docker za objavljene portove piše sopstvena pravila u firewallu, i ona idu pre ufw-ovih. Port objavljen na svim adresama otvoren je čak i kada ufw kaže da je zatvoren. Ono što ga zaista čuva privatnim je vezivanje za <code>127.0.0.1</code>.</div></div>
+<h2 id="telling-less">Napadaču što manje informacija</h2>
+<p>Detaljne poruke o greškama i brojevi verzija pomažu vama pri debagovanju, ali isto toliko pomažu i napadačima: broj verzije im kaže koje poznate propuste da isprobaju. U produkciji:</p>
+<ul>
+<li><code>IS_DEV=false</code> u <code>.env</code> znači da greške vraćaju običan <i>500</i> umesto izuzetka, fajla i reda.</li>
+<li>PHP image koristi PHP-ov <code>php.ini-production</code>, koji ne ispisuje greške u odgovore, a <code>expose_php = Off</code> uklanja zaglavlje <code>X-Powered-By: PHP/8.2.x</code>.</li>
+<li>nginx ima <code>server_tokens off</code>, pa piše <code>Server: nginx</code> bez verzije.</li>
+</ul>
+<p>Sakrivanje verzija ne zamenjuje redovno ažuriranje softvera, ali nema razloga da se ta informacija deli.</p>
+<h2 id="smaller-things">Sitnice koje se saberu</h2>
+<ul>
+<li><b>Nema rute koja na zahtev ponovo pravi dokumentaciju.</b> Ranije je postojala javna ruta <code>GET /generate-docs</code>, koja je pri svakom pozivu skenirala kod i pisala fajl. Svako je mogao da je poziva u petlji i drži server zauzetim. Sada <code>/openapi.json</code> ponovo pravi specifikaciju samo kada se kod promeni, pogledajte <a href="swagger-php.html#4-serve">SwaggerPHP korak po korak</a>.</li>
+<li><b>Logovi ne mogu da se falsifikuju.</b> <code>POST /api/logs/access</code> upisuje zapis o prijavi. Ranije je bio javan, pa je svako mogao da napuni log izmišljenim zapisima. Sada sme da ga pozove samo administrator. Ruta za prijavu radnika ionako sama beleži svaki pokušaj.</li>
+<li><b>Admin panel ima Content-Security-Policy</b>, pa skripta podmetnuta u njega ne može da se izvrši. Pogledajte <a href="dashboard.html#csp">Admin panel</a>.</li>
+<li><b>Tajne ne ulaze ni u image-e ni u Git.</b> <code>.env</code> i <code>firebase.json</code> su navedeni u <code>.dockerignore</code> i <code>.gitignore</code>, a u kontejner se montiraju samo za čitanje.</li>
+</ul>
+
+<nav class="pager"><a class="prev" href="throttling-escaping.html"><small>Prethodno</small>Ograničavanje i escapovanje</a><a class="next" href="deployment.html"><small>Sledeće</small>Postavljanje na server</a></nav>
+</article>
+</main>
+<aside class="toc" aria-label="Na ovoj stranici"><b>Na ovoj stranici</b><a href="#ports">Portovi: samo ono što mora da bude javno</a><a href="#telling-less">Napadaču što manje informacija</a><a href="#smaller-things">Sitnice koje se saberu</a></aside>
+<script src="../assets/docs.js"></script>
+</body>
+</html>
